@@ -26,11 +26,15 @@ async function intact(file,res){
 }
 async function download(cache,file){
  const url=new URL(file,self.registration.scope);
+ const start=performance.now();
  const res=await fetch(url,{cache:'reload',redirect:'error',priority:'low'});
  if(!await intact(file,res.clone()))throw Error('缺少离线资源或版本不符 '+file);
+ const elapsed=performance.now()-start;
  await cache.put(url,res);
+ return elapsed;
 }
 async function installEdition(cache,retry){
+ const started=performance.now();
  // Only original artwork can be shared across editions. Check the response,
  // scope and new manifest before copying; never modify the previous cache.
  const prior=self.registration.active&&(await caches.keys()).reverse().find(k=>
@@ -49,7 +53,7 @@ async function installEdition(cache,retry){
     return;
    }
   }
-  await download(cache,f);
+  return download(cache,f);
  };
  // Leave room for a gesture, a new lesson or a full reading on a cold visit.
  const scripts=files.filter(f=>!image(f));
@@ -58,7 +62,21 @@ async function installEdition(cache,retry){
   const failure=results.find(r=>r.status==='rejected');
   if(failure)throw failure.reason;
  }
- for(const file of files.filter(image))await install(file);
+ // On a slow first installation, leave gaps between large transfers so a
+ // foreground visit can use the link. Never pace upgrades, retries or repairs.
+ const art=files.filter(image);
+ let allowance=retry||self.registration.active?0:18000;
+ for(const file of art){
+  const elapsed=await install(file);
+  if(allowance>0&&elapsed>=700&&file!==art[art.length-1]){
+   const now=performance.now();
+   const pause=Math.min(elapsed,2000,allowance,started+90000-now);
+   if(pause>0){
+    await new Promise(resolve=>setTimeout(resolve,pause));
+    allowance-=Math.max(pause,performance.now()-now);
+   }
+  }
+ }
  const stored=new Set((await cache.keys()).map(r=>r.url));
  for(const url of urls.keys())if(!stored.has(url))throw Error('离线安装缺少文件 '+urls.get(url));
 }
