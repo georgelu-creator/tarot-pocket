@@ -148,6 +148,11 @@ window.TP.closePaper=started=>{
 };
 async function render(next,y=0){
   thumbnails?.disconnect();
+  // Detached images can keep downloading and block the next screen's scripts.
+  // Cancel only unfinished card art in the view that is about to be replaced.
+  for(const image of main.querySelectorAll?.('img[src^="assets/cards/"]')||[]){
+    if(!image.complete)image.removeAttribute('src');
+  }
   stopMotion(true);clearFlight();close();fan?.destroy();fan=null;session.expire();
   const me=++ticket;
   // Keep old bookmarks usable without letting an extra path segment change a reading.
@@ -617,14 +622,45 @@ function library(){
 }
 // Keep the two small source chapters ahead of the grid. Some mobile browsers
 // queue most of the 78 full-size images even with native lazy loading enabled.
-const thumbnails=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
- for(const {target,isIntersecting} of entries){
-   if(!isIntersecting||!target.isConnected||!target.dataset.art)continue;
-   target.src=target.dataset.art;
-   delete target.dataset.art;
-   thumbnails.unobserve(target);
+const thumbnails=typeof IntersectionObserver==='function'?createThumbnails():null;
+function createThumbnails(){
+ // The grid uses full artwork. Leave bandwidth for the next screen, especially
+ // when a large desktop grid is left before the first images have arrived.
+ const queued=new Set(),active=new Set();
+ function fill(){
+  while(active.size<2&&queued.size){
+   const image=queued.values().next().value;
+   queued.delete(image);
+   if(!image.isConnected||!image.dataset.art||part!=='lib')continue;
+   observer.unobserve(image);
+   active.add(image);
+   image.onload=image.onerror=()=>{
+    if(!image.complete)return;
+    image.onload=image.onerror=null;
+    active.delete(image);
+    fill();
+   };
+   image.src=image.dataset.art;
+   delete image.dataset.art;
+  }
  }
-},{rootMargin:'280px 0px'}):null;
+ const observer=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+   if(isIntersecting&&target.isConnected&&target.dataset.art)queued.add(target);
+   else queued.delete(target);
+  }
+  fill();
+ },{rootMargin:'280px 0px'});
+ return {
+  observe:image=>observer.observe(image),
+  disconnect(){
+   observer.disconnect();
+   queued.clear();
+   for(const image of active)image.onload=image.onerror=null;
+   active.clear();
+  }
+ };
+}
 const thumbnail=c=>thumbnails?`<img decoding="async" class="face" data-art="assets/cards/${c.id}.webp" alt="${esc(c.name)}" src="assets/design/card-back.svg">`:face(c,'','lazy');
 function collection(){
  thumbnails?.disconnect();
