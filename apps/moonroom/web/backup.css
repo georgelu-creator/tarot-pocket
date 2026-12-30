@@ -1,0 +1,11 @@
+.backup-panel{margin:24px 0 12px;padding:0 16px;border:1px solid var(--line);border-radius:18px;background:#ffffff80}
+.backup-panel summary{cursor:pointer;min-height:48px;padding:12px 0;color:var(--purple);font-weight:600}
+.backup-panel .hint{margin:4px 0 14px}
+.backup-panel [role=status]:not(:empty){color:var(--gold);font-size:.93rem;margin:0 0 12px}
+.backup-panel [data-backup=reset]{margin:6px 0;padding-inline:0}
+.backup-buttons{display:flex;flex-wrap:wrap;gap:10px}
+.backup-buttons button{flex:1 0 auto;min-width:6em;padding:11px 14px}
+.backup-confirm p{text-align:start}
+.backup-course{border-top:1px solid var(--line);padding:14px 0}
+.backup-course h3{font-size:1rem;color:var(--purple);margin:0 0 8px}
+.backup-course button{min-height:44px}

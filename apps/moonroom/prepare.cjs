@@ -1,0 +1,110 @@
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const dist=path.join(__dirname,'dist');
+const files=fs.readdirSync(dist,{recursive:true}).map(f=>f.replaceAll('\\','/')).filter(f=>fs.statSync(path.join(dist,f)).isFile()&&f!=='sw.js'&& !f.startsWith('.')).sort();
+// During an upgrade a previously installed worker can still own the open tab.
+// The edition link and all scripts/styles must bypass that edition's cached files.
+const index=path.join(dist,'index.html');
+const clean=fs.readFileSync(index,'utf8').replace(/\?edition=[a-f0-9]{14}(?=")/g,'');
+const digest=crypto.createHash('sha256');
+for(const file of files)digest.update(file).update(file==='index.html'?clean:fs.readFileSync(path.join(dist,file)));
+// The installer and its cache share a version. Do not write over the active worker.
+digest.update(fs.readFileSync(__filename));
+const edition=digest.digest('hex').slice(0,14),name='tp-web-offline-'+edition;
+fs.writeFileSync(index,clean.replace(/((?:src|href)="[a-z-]+\.(?:js|css))"/g,'$1?edition='+edition+'"'));
+// Hash the final index, including its edition-specific script and style URLs.
+const hashes=Object.fromEntries(files.map(f=>[f,crypto.createHash('sha256').update(fs.readFileSync(path.join(dist,f))).digest('hex')]));
+fs.writeFileSync(path.join(dist,'sw.js'),`'use strict';
+const prefix=new URL(self.registration.scope).pathname==='/alpha-1216/'?'tp-moonroom-':'tp-web-offline-';
+const version=prefix+${JSON.stringify(edition)},files=${JSON.stringify(files)};
+const hashes=${JSON.stringify(hashes)};
+const urls=new Map(files.map(p=>[new URL(p,self.registration.scope).href,p]));
+async function intact(file,res){
+ if(!res||res.status!==200||res.redirected||(file!=='index.html'&&/text\\/html/i.test(res.headers.get('content-type')||'')))return false;
+ const bytes=await res.arrayBuffer();
+ const hash=await crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')===hashes[file];
+}
+async function download(cache,file){
+ const url=new URL(file,self.registration.scope);
+ const res=await fetch(url,{cache:'reload',redirect:'error',priority:'low'});
+ if(!await intact(file,res.clone()))throw Error('缺少离线资源或版本不符 '+file);
+ await cache.put(url,res);
+}
+async function installEdition(cache,retry){
+ const install=async f=>{
+  // Reuse only verified entries from an interrupted installation.
+  if(retry&&await intact(f,await cache.match(new URL(f,self.registration.scope))))return;
+  await download(cache,f);
+ };
+ // Leave room for a gesture, a new lesson or a full reading on a cold visit.
+ const image=file=>file.startsWith('assets/cards/');
+ const scripts=files.filter(f=>!image(f));
+ for(let i=0;i<scripts.length;i+=3){
+  const results=await Promise.allSettled(scripts.slice(i,i+3).map(install));
+  const failure=results.find(r=>r.status==='rejected');
+  if(failure)throw failure.reason;
+ }
+ for(const file of files.filter(image))await install(file);
+ const stored=new Set((await cache.keys()).map(r=>r.url));
+ for(const url of urls.keys())if(!stored.has(url))throw Error('离线安装缺少文件 '+urls.get(url));
+}
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const retry=await caches.has(version),cache=await caches.open(version);
+ try{await installEdition(cache,retry)}
+ catch(error){
+  // WebKit can lose entries written by a failed worker on the next attempt.
+  // Discard only the incomplete cache just created by this attempt.
+  if(!retry)await caches.delete(version);
+  throw error;
+ }
+})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==version)await caches.delete(key);
+ await self.clients.claim();
+})()));
+// Only inspect on request. A repair never writes another edition into this one.
+async function inspect(cache){
+ const bad=[];
+ for(const [url,file] of urls){
+  if(!await intact(file,await cache.match(url)))bad.push(file);
+ }
+ return bad;
+}
+self.addEventListener('message',e=>{
+ const port=e.ports[0],data=e.data;
+ if(!port||data?.type!=='check-offline'||!e.source?.url?.startsWith(self.registration.scope))return;
+ if(prefix+data.edition!==version){port.postMessage({state:'changed'});return}
+ e.waitUntil((async()=>{
+  const cache=await caches.open(version);
+  let bad=await inspect(cache);
+  if(data.repair===true&&bad.length){
+   for(const f of bad){
+    try{await download(cache,f)}catch{ /* Report unresolved items from actual cache contents below. */ }
+   }
+   bad=await inspect(cache);
+  }
+  port.postMessage({state:'checked',remaining:bad.length});
+ })().catch(()=>port.postMessage({state:'unavailable'})));
+});
+self.addEventListener('fetch',e=>{
+ if(e.request.method!=='GET')return;
+ const requestUrl=new URL(e.request.url);
+ requestUrl.hash='';
+ if(requestUrl.search==='?edition=${edition}')requestUrl.search='';
+ if(e.request.mode==='navigate'&&requestUrl.pathname===new URL(self.registration.scope).pathname&&['?source=homescreen','?lang=zh'].includes(requestUrl.search))requestUrl.search='';
+ if(requestUrl.href===self.registration.scope)requestUrl.pathname+='index.html';
+ const url=requestUrl.href;
+ if(!urls.has(url))return;
+ e.respondWith((async()=>{
+  const cache=await caches.open(version),hit=await cache.match(url),file=urls.get(url);
+  // A damaged executable can disable the very screen that offers repair.
+  if(hit&&(!(file.endsWith('.js')||file==='index.html')||await intact(file,hit.clone())))return hit;
+  await download(cache,file);
+  const repaired=await cache.match(url);
+  if(!repaired)throw Error('离线资源未保存');
+  return repaired;
+ })().catch(()=>new Response('无法取得本版资源，请联网刷新后重试。',{
+  status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
+ })));
+});`);
+console.log(name,files.length);

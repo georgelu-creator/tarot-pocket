@@ -1,0 +1,82 @@
+/* A paper surface shared by the journey, the table and its reading.
+   The almanac and its detail dialog retain their own typesetting and inks. */
+:root {
+  --moon-ink:#302441;
+  --moon-brass:#785124;
+  --moon-fine:#916a413c;
+  --moon-surface:
+    radial-gradient(ellipse at 85% 12%,#dfd3ecad,transparent 62%),
+    radial-gradient(ellipse at 8% 99%,#f2dfc5ad,transparent 58%),
+    linear-gradient(126deg,#fffcf6,#f6f1f7);
+}
+/* Small labels can meet the mauve at the top of narrow screens. */
+.page:is(.study,.guide,.table,.result,.lib,.card,.manual,.records),.draw :is(.tit,.scene,.chip) {
+  --muted:#655a70;--gold:var(--moon-brass);
+}
+.guide .onvelvet,.result .answer,.study-shell .study-hero,.table .ritual-space {
+  background:var(--moon-surface);
+  color:var(--moon-ink);
+  box-shadow:inset 0 0 0 1px #63466f17,0 9px 24px -16px #4f385c4a;
+}
+.guide .onvelvet::after,.result .answer::after {box-shadow:inset 0 0 0 1px var(--moon-fine)}
+.guide .outline>span {
+  background:linear-gradient(150deg,#fffaf4,#efe6f3);
+  color:var(--purple);border-color:#a78a68;
+  box-shadow:inset 0 0 0 4px #fff9,inset 0 0 0 5px var(--moon-fine),0 5px 12px #57346810;
+}
+.guide .constellation,.result .constellation,.table .constellation {color:#a57233}
+.result .answertxt>span,.study-shell .study-hero .studio-alts .study-link {color:var(--purple)}
+.result .reading-story,.study-shell .study-hero p {color:#483b54}
+.result .answer .kicker,.study-shell .study-hero small {color:var(--moon-brass)}
+.study-shell {--s-ink:var(--ink);--s-muted:var(--muted);--s-accent:var(--purple)}
+.study-shell .study-hero h2 {color:var(--moon-ink)}
+.study-shell .study-hero .study-primary {background:var(--purple);color:white}
+.study-shell :is(.route-block,.route-list)[open]>summary {
+  background:radial-gradient(circle at 88% 105%,transparent 46px,var(--moon-fine) 47px,transparent 48px,transparent 59px,var(--moon-fine) 60px,transparent 61px),linear-gradient(117deg,#fffaf3,var(--wash));
+  color:var(--moon-ink);
+  box-shadow:inset 0 -1px 0 var(--moon-fine);
+}
+.study-shell :is(.route-block,.route-list)[open]>summary :is(small,.icon) {color:var(--trail)}
+/* The night class still controls immersive navigation and touch geometry. */
+body.night {
+  --line:inherit;--muted:inherit;--purple:inherit;--gold:var(--moon-brass);--ink:inherit;
+  color:var(--ink);
+  background:radial-gradient(ellipse at 92% 0%,#efe9f5,transparent 48vh),var(--paper);
+}
+.night .solid {background:var(--purple);color:white;box-shadow:0 3px 13px #4d31551a}
+.night .ghost {background:#fff9}
+.table .ritual-progress,.table .traybar,.table .fliprow figcaption,.table .ritual p {color:#5e5269}
+.ritual-progress li:not(:last-child)::after {background:var(--moon-fine)}
+.ritual-progress li>span {border-color:#998ba6}
+.ritual-progress .current,.table .pickstage>.kicker {color:var(--moon-brass)}
+.ritual-progress .current>span {background:#f8e7c7}
+.table .ritual-space {--hairline:var(--moon-fine);border-color:transparent}
+.ritual-space::after {background:#966c35}
+.ritual-space .kicker,.ritual-space .shuffle-stage-label,.ritual-space .ritual-controls button:last-child {color:var(--moon-brass)}
+.ritual-space .ritual-controls button:last-child::before {border-color:#a27b4c80}
+.ritual-space .ritual-guidance p,.ritual-space .cut-pile small,.ritual-space .ritual-controls button {color:#493858}
+.ritual-space button:focus-visible,.ritual-space .cut-pile:focus-visible .reading-back:last-of-type,
+.fan-widget button:focus-visible,.fan-widget input:focus-visible {outline-color:var(--purple)}
+.table .places i {border-color:#ac9fb8;color:#5e5269}
+.table .places .target {border-color:#a07742;color:#62401d;background:#f7e6c8}
+.fan-widget {--fan-ink:var(--ink);--fan-gold:var(--moon-brass);--fan-hair:#63466f3d}
+.fan-choices,.fan-zoom {background:#fffaf8bd}
+.fan-choices .fan-opt,.fan-zoom .fan-size {color:var(--purple)}
+.fan-choices .fan-opt[aria-pressed=true] {background:var(--purple);color:white}
+.fan-widget .fan-hint {color:#584968}
+.fan-track input.fan-range {
+  background:linear-gradient(to right,#916a4180,#92682c,#916a4180) center / calc(100% - 22px) 1px no-repeat;
+}
+/* Navy card backs and the central dial still take light lettering. */
+.fan-widget .fan-card,.fan-widget .fan-star,.fan-widget .fan-hub {
+  --fan-ink:#fff9ed;--fan-gold:#fce0a8;
+}
+.fan-widget .fan-hub {box-shadow:0 0 0 3px #fff9ed,0 0 0 4px #aa855a,0 6px 16px #47335b30}
+.fan-widget .fan-sky .fan-star.fan-current {border-color:#ffe3aa;box-shadow:0 0 0 2px #a4681d,0 0 12px 3px #e2a04880}
+@media (hover:hover) {
+  .ritual-space .ritual-controls button:hover,.fan-widget .fan-size:enabled:hover,
+  .fan-choices .fan-opt[aria-pressed=false]:hover {background:#70578412}
+}
+.page:not(.daily)~dialog::backdrop {background:#31233f61}
+.page:not(.daily)~dialog.zoom {background:var(--moon-surface);color:var(--moon-ink)}
+.page:not(.daily)~dialog.zoom .dismiss {background:#fffcf7f5;color:var(--purple);box-shadow:0 2px 8px #28153920}

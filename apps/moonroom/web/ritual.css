@@ -1,0 +1,196 @@
+/* Shared by the four stages, also when inserted inside the pick/reveal layout. */
+.ritual-progress {
+  grid-column:1/-1; align-self:center; box-sizing:border-box;
+  display:flex; align-items:center; justify-content:space-between;
+  width:min(91%,520px); margin:4px auto clamp(12px,2vh,20px); padding:0;
+  list-style:none; color:#d3c7dd; font-size:13px; line-height:1.4;
+}
+.ritual-progress li {display:flex; align-items:center; gap:6px; white-space:nowrap}
+.ritual-progress li:not(:last-child) {flex:1}
+.ritual-progress li:not(:last-child)::after {
+  content:""; height:1px; background:#dbc3933b; flex:1; margin:0 clamp(3px,1.5vw,14px) 0 0;
+}
+.ritual-progress li>span {
+  width:24px; height:24px; display:grid; place-items:center; font:13px/1 Georgia,serif;
+  border-radius:50%; border:1px solid #dfd0e14d;
+}
+.ritual-progress .current {color:#ffdda3; font-weight:600}
+.ritual-progress .current>span {border-color:currentColor; background:#ebbd6924; box-shadow:0 0 14px #efc78922}
+.ritual-progress .done>span {color:#34283e; background:#e6ca98; border-color:transparent}
+
+.ritual-space {
+  --unit:clamp(.62px,min(.25vw,.127vh),1.2px);
+  --pile-gap:calc(23 * var(--unit));
+  --hairline:#ebcfd329; --motion-delay:calc(-1 * var(--motion-elapsed,0ms));
+  box-sizing:border-box; isolation:isolate; position:relative; overflow:hidden;
+  display:grid; justify-items:center; align-content:center; text-align:center;
+  color:#fff2dd; border:1px solid #e7d0c724; border-radius:24px;
+  background:radial-gradient(ellipse at 50% 32%,#624b67 0,transparent 70%),#342b40;
+  margin-inline:auto; width:calc(100% - 2 * max(12px,env(safe-area-inset-left),env(safe-area-inset-right)));
+  max-width:660px; min-height:min(69vh,675px);
+  padding:clamp(27px,5vh,55px) 0 clamp(19px,4vh,46px);
+}
+.ritual-space::before,.ritual-space::after {
+  content:""; position:absolute; z-index:-1; pointer-events:none; border-radius:50%;
+}
+.ritual-space::before {
+  inset:20px; border:1px solid var(--hairline);
+  animation:ritual-ring-breathe 5s ease-in-out var(--motion-delay) infinite;
+}
+.ritual-space::after {
+  top:18px; left:calc(50% - 2.5px); width:5px; height:5px; background:#efdfca; box-shadow:0 0 8px #f8cc85;
+  animation:ritual-marker 3s ease-in-out var(--motion-delay) infinite;
+}
+@keyframes ritual-ring-breathe {0%,100%{opacity:.4;transform:scale(.96)}50%{opacity:.95;transform:scale(1)}}
+@keyframes ritual-marker {0%,100%{opacity:.4}50%{opacity:1}}
+.ritual-space .ritual-intro {max-width:100%; padding:5px 12px 0}
+.ritual-space .kicker {font-size:13px; font-weight:500; letter-spacing:.12em; color:#efd5ad; margin:0 0 6px}
+.ritual-space h1 {
+  font-size:clamp(18px,5vw,24px); line-height:1.5; font-weight:600; letter-spacing:.045em;
+  margin:0; text-wrap:balance;
+}
+.ritual-space .ritual-scene {
+  position:relative; display:grid; place-items:center; width:100%; min-width:0;
+  height:calc(305 * var(--unit)); margin:clamp(5px,1.8vh,22px) auto;
+}
+.ritual-space .ritual-glow,.ritual-space .ritual-glow::before,.ritual-space .ritual-glow::after {
+  position:absolute; pointer-events:none; border:1px solid var(--hairline); border-radius:50%;
+}
+.ritual-space .ritual-glow {
+  width:min(94%,calc(325 * var(--unit))); aspect-ratio:1; z-index:-1;
+  background:radial-gradient(ellipse,#b996c12b,transparent 68%);
+}
+.ritual-space .ritual-glow::before {content:""; inset:5%}
+.ritual-space .ritual-glow::after {content:""; inset:12%}
+.ritual-space .reading-back {
+  position:absolute; pointer-events:none; display:block;
+  background:#60465c url("assets/design/card-back.svg") center / 100% 100% no-repeat;
+  border-radius:6% / 3.6%; box-shadow:inset 0 0 0 1px #f2dfbb80,0 4px 9px #1a142650;
+}
+.ritual-space .ritual-pack {position:absolute; inset:0; pointer-events:none}
+.ritual-space .ritual-pack>.reading-back {
+  top:50%; left:50%; width:calc(66 * var(--unit)); height:calc(110 * var(--unit));
+  --stack-offset:calc(-.65px * var(--card-index));
+  transform:translate(-50%,-50%) translateY(var(--stack-offset)) scale(1.4);
+  animation:ritual-table-shuffle var(--motion-duration) cubic-bezier(.45,0,.2,1) var(--motion-delay) both;
+}
+/* Original 5 s sequence: fan, scatter, two crossing passes, square up. */
+@keyframes ritual-table-shuffle {
+  0%,93%,100%{transform:translate(-50%,-50%) translateY(var(--stack-offset)) scale(1.4)}
+  18%,28%{transform:translate(-50%,-50%) translate(calc(var(--fan-x) * var(--unit)),calc(var(--fan-y) * var(--unit))) rotate(var(--fan-r))}
+  42%{transform:translate(-50%,-50%) translate(calc(var(--scatter-x) * var(--unit)),calc(var(--scatter-y) * var(--unit))) rotate(var(--scatter-r))}
+  59%{transform:translate(-50%,-50%) translate(calc(var(--mix-x) * var(--unit)),calc(var(--mix-y) * var(--unit))) rotate(var(--mix-r))}
+  73%{transform:translate(-50%,-50%) translate(calc(var(--scatter-x) * var(--unit) * -.8),calc(var(--scatter-y) * var(--unit) * -.9)) rotate(calc(var(--scatter-r) + 120deg))}
+}
+
+.ritual-space .cut-piles {display:flex; align-items:center; justify-content:center; gap:var(--pile-gap)}
+.ritual-space .cut-pile {
+  appearance:none; position:relative; padding:0; border:0; background:none;
+  width:calc(89 * var(--unit)); aspect-ratio:3/5; color:inherit; border-radius:6% / 3.6%;
+  touch-action:manipulation; opacity:1; transition:transform .18s ease;
+  --to-center:calc((1 - var(--pile-index)) * (100% + var(--pile-gap)));
+}
+.ritual-space .cut-pile .reading-back {
+  inset:0; transform:translate(calc(-2px * var(--layer)),calc(-2px * var(--layer)));
+  box-shadow:inset 0 0 0 1px #f4dfb2a8,0 1px 0 #4a3851,0 4px 8px #20172f42;
+}
+.ritual-space .cut-pile small {
+  position:absolute; left:0; right:0; top:calc(100% + 10px);
+  color:#ebddeb; font-size:14px; line-height:1.5; letter-spacing:.12em;
+}
+.ritual-space button:focus-visible {outline:2px solid #f6d9a4; outline-offset:5px}
+.ritual-space .cut-pile:focus-visible .reading-back:last-of-type {outline:2px solid #f6d9a4; outline-offset:4px}
+@media (hover:hover) {
+  .ritual-space .cut-pile:hover:enabled {transform:translateY(-10px)}
+  .ritual-space .ritual-controls button:hover {background:#f4dbbd1c}
+}
+.ritual-space.is-cutting .cut-pile {
+  animation:ritual-cut var(--motion-duration) cubic-bezier(.4,0,.2,1) var(--motion-delay) both;
+}
+.ritual-space.is-cutting .cut-pile.selected {z-index:2; animation-name:ritual-cut-selected}
+.ritual-space.is-cutting .cut-pile small {visibility:hidden}
+@keyframes ritual-cut {
+  0%,18%{transform:translate(0,0)}
+  60%,100%{transform:translate(var(--to-center),5px)}
+}
+@keyframes ritual-cut-selected {
+  0%{transform:translate(0,0)}
+  27%{transform:translateY(calc(-44 * var(--unit))) rotate(-5deg)}
+  66%{transform:translate(var(--to-center),calc(-30 * var(--unit)))}
+  100%{transform:translate(var(--to-center),-7px)}
+}
+.ritual-space .ritual-guidance {display:grid; place-content:center; min-height:48px; padding:0 8px}
+.ritual-space .ritual-guidance p {color:#dfd2e2; font-size:14px; margin:0; line-height:1.65}
+.ritual-space .shuffle-stage-label {display:grid; color:#f7dba9; font-size:14px; letter-spacing:.1em}
+.ritual-space .shuffle-stage-label span {
+  grid-area:1/1;
+  animation:ritual-label-fan var(--motion-duration) linear var(--motion-delay) both;
+}
+.ritual-space .shuffle-stage-label span:nth-child(2) {animation-name:ritual-label-mix}
+.ritual-space .shuffle-stage-label span:nth-child(3) {animation-name:ritual-label-gather}
+@keyframes ritual-label-fan {0%,27%{opacity:1}31%,100%{opacity:0}}
+@keyframes ritual-label-mix {0%,28%{opacity:0}33%,71%{opacity:1}75%,100%{opacity:0}}
+@keyframes ritual-label-gather {0%,72%{opacity:0}77%,100%{opacity:1}}
+/* Keep touch targets in place when 等一等 becomes 继续洗牌. */
+.ritual-space .ritual-controls {
+  display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);
+  width:min(94%,332px); margin-top:clamp(8px,2vh,21px);
+}
+.ritual-space.is-cutting .ritual-controls {width:min(94%,249px)}
+.ritual-space .ritual-controls button {
+  font-size:13px; line-height:1.4; padding:8px 0; min-height:44px; border:0; border-radius:12px;
+  color:#dfd2e2; white-space:nowrap; cursor:pointer;
+}
+.ritual-space .ritual-controls button:last-child {position:relative; color:#ffdfaa}
+.ritual-space .ritual-controls button:last-child::before {
+  content:""; position:absolute; inset:35% auto 35% 0; border-left:1px solid #ecc48e6b;
+}
+.ritual-space.motion-paused *,.ritual-space.motion-paused::before,.ritual-space.motion-paused::after {animation-play-state:paused!important}
+
+@media(max-width:370px),(max-height:620px) {
+  .ritual-progress {font-size:12px; margin:2px auto 10px}
+  .ritual-progress li {gap:4px}
+  .ritual-progress li>span {width:22px; height:22px}
+}
+@media(max-height:480px) and (min-width:480px) {
+  .ritual-progress {max-width:425px; margin:0 auto 5px}
+  .ritual-space {
+    --unit:clamp(.52px,min(.142vw,.201vh),.92px);
+    display:grid; grid-template-columns:50% 50%; align-content:center; align-items:center;
+    padding:6px; min-height:0; max-width:800px;
+  }
+  .ritual-space::before {inset:8px}
+  .ritual-space::after {top:6px}
+  .ritual-space .ritual-scene {grid-area:1/1/4/2; margin:0}
+  .ritual-space .ritual-intro {align-self:end; padding:0 5px}
+  .ritual-space .kicker {font-size:12px; margin-bottom:3px}
+  .ritual-space h1 {font-size:clamp(16px,3.15vw,20px)}
+  .ritual-space .ritual-guidance {font-size:13px; align-self:center; min-height:0}
+  .ritual-space .ritual-controls {margin:0; align-self:start; width:min(100%,332px)}
+}
+@media (max-height:480px) and (min-width:480px) and (max-width:540px) {
+  .ritual-space .ritual-controls button {font-size:12px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .ritual-space *,.ritual-space::before,.ritual-space::after {animation:none!important; transition:none!important}
+  .ritual-space .shuffle-stage-label {display:none}
+  .ritual-space.is-cutting .cut-pile {transform:translate(var(--to-center),5px)}
+  .ritual-space.is-cutting .cut-pile.selected {transform:translate(var(--to-center),-7px)}
+}
+@media(max-height:560px) and (max-width:479px) {
+  .ritual-space {padding:14px 0 10px}
+  .ritual-space::before {inset:10px}
+  .ritual-space::after {top:8px}
+  .ritual-space .kicker {margin:0 0 2px; font-size:12px}
+  .ritual-space .ritual-scene {margin-block:2px}
+  .ritual-space .ritual-guidance {display:flex; align-items:center; gap:12px; min-height:28px}
+  .ritual-space .ritual-controls {margin-top:4px}
+}
+/* Reserve the controls' space under the instruction so the top of each pile
+   stays put when the timed cut replaces the choice. */
+@media (min-height:481px), (max-width:479px) {
+  .ritual-space[data-motion-stage="cut"] .ritual-guidance {min-height:calc(92px + clamp(8px,2vh,21px))}
+}
+@media (max-height:560px) and (max-width:479px) {
+  .ritual-space[data-motion-stage="cut"] .ritual-guidance {min-height:76px}
+}

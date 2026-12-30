@@ -1,0 +1,128 @@
+const E=window.CampusEngine, chapters=window.Curriculum.chapters, ids=chapters.flatMap(t=>t.ids);
+const storeKey=location.pathname.startsWith('/alpha-1216/')?'tp-studio-study-v2':'tp-web-study-v2';
+let raw,s,blocked=false;
+function lock(reason){
+ blocked=true;
+ root.innerHTML=`<section class="study-shell campus"><h1>已暂停保存</h1><p role="alert">${esc(reason)}。旧记录保留在本机。请检查储存空间和其他标签页，再刷新。</p><button class="campus-go">重新读取</button><button>回到自由练习</button></section>`;
+ root.querySelector('button').onclick=()=>location.reload();root.querySelector('button:last-child').onclick=leave;
+}
+try{raw=localStorage.getItem(storeKey);s=E.decode(raw)}catch{lock('无法读取或校验学习记录');return}
+const legacyMark=()=>E.sum(localStorage.getItem(storeKey.replace(/2$/,'1'))||'');
+const now=()=>Date.now(),reliable=()=>E.clock(s,now(),performance.timeOrigin+performance.now());
+const stamp=t=>t?new Date(t).toLocaleDateString('zh-CN'):'未测';
+const met=id=>!!s.completed[id]||learned(id);
+const next=()=>ids.find(id=>!met(id));
+const sideName=d=>d==='r'?'逆位':'正位';
+const orientation=d=>d==='r'?'<small>按逆位解读。上下左右以把牌转正后看到的位置为准。</small>':'';
+const facts=(id,d)=>bank[id][d].map(g=>g[0]).join(' · ');
+const pins=id=>{
+ const points=window.CardAnchors[id];
+ if(id!=='p01')return points;
+ return points.map(([x,y,detail,...rest],i)=>[x,y,i===0?'刻着五角星的圆币':detail,...rest]);
+};
+// Unfilled fields and unrecognised wording leave the recall unresolved.
+// A complete answer using other taught concepts remains evidence of a miss.
+const vocabulary=new Set(Object.values(bank).flatMap(b=>[...b.u,...b.r].flat().map(E.form)));
+function unresolved(g,values){
+ return ![0,1,2].every(i=>E.form(values[i]))||
+  g.hit.some((j,i)=>j<0&&!vocabulary.has(E.form(values[i+1])));
+}
+const text=(id,d)=>window.practiceUnit(id,d==='r');
+const btn=(action,copy,value='',style='',attrs='')=>`<button type="button" data-ca="${action}" data-value="${esc(value)}" class="${style}" ${attrs}>${copy}</button>`;
+const go=(a,c,v='')=>btn(a,c,v,'campus-go');
+const link=(a,c,v='')=>btn(a,c,v,'campus-link');
+const list=(title,content,open=false)=>`<details ${open?'open':''}><summary>${title}</summary>${content}</details>`;
+const head=(note,title)=>`<small>${note}</small><h1>${title}</h1>`;
+const note=txt=>`<p class="ca-tint">${txt}</p>`;
+const grid=html=>`<div class="ca-row">${html}</div>`;
+const progress=(n,total)=>`<progress max="${total}" value="${n}" aria-label="进度"></progress>`;
+const art=(id,d='u',mask=false,focus=-1)=>`<div class="ca-art ${mask?'ca-mask':''} ${d==='r'?'ca-rev':''}">
+ <img src="assets/cards/${id}.webp" alt="${mask?'待辨认牌面':label(id)} · ${sideName(d)}" width="210" height="350">
+ ${focus<0?'':`<i aria-hidden="true" style="left:${pins(id)[focus][0]}%;top:${pins(id)[focus][1]}%"></i>`}</div>`;
+function draw(html,{keep=false,focus='',menu=true}={}){
+ if(blocked)return;
+ root.innerHTML=`<section class="study-shell study-focus campus">${menu?grid(link('home','课程进度')+link('exams','考试')+link('leave','全部练习')):''}
+ ${reliable()?'':note('设备时间有变化。请核对后刷新，本次不增加独立证据。')}${html}</section>`;
+ const box=root.firstElementChild;
+ box.onclick=e=>{
+   const b=e.target.closest('button[data-ca]');
+   if(!b||b.disabled||!box.isConnected)return;
+   const {ca,value}=b.dataset;
+   if(s.book&&ca!=='resume'&&ca!=='pause'&&ca!=='leave'&&!ca.startsWith('paper')&&!ca.startsWith('mark')&&ca!=='reload'&&ca!=='exams')return;
+   act(ca,value,b);
+ };
+ if(!keep)window.scrollTo(0,0);
+ const target=box.querySelector(focus||'h1');
+ if(target&&!keep){target.tabIndex=-1;target.focus({preventScroll:true});if(focus)target.scrollIntoView({block:'center'})}
+}
+// Only the first write can race an empty-store import. Serialize that write with
+// restore; recheck inside the lock. Existing stores refuse in-place restoration.
+let initializing=false;
+function save(held=false){
+ if(blocked)return false;
+ if(raw===null&&!held&&window.navigator?.locks){
+  if(!initializing){
+   initializing=true;
+   window.navigator.locks.request(storeKey,()=>{initializing=false;save(true)})
+    .catch(()=>lock('无法安全建立学习记录'));
+  }
+  return true;
+ }
+ try{
+  if(raw!==localStorage.getItem(storeKey)){lock('另一个窗口已更新进度');return false}
+  if(s.book&&!reliable())s.book.valid=false;
+  if(reliable())s.last=Math.max(s.last,now());
+  // Scroll retention is transient; never leak it into a backup.
+  const value=E.encode(s.activity?.keep?{...s,activity:{...s.activity,keep:undefined}}:s);localStorage.setItem(storeKey,value);raw=value;return true;
+ }catch{lock('保存未完成');return false}
+}
+function log(id,side,skill,family,mode,ok,extra={}){
+ const at=now();
+ E.record(s,{id,side,at,skill,family,mode,ok,...extra,certified:!!extra.certified&&reliable()});
+}
+const stageEnds=[3,9,13,17];
+const chapter=id=>chapters.findIndex(t=>t.ids.includes(id));
+const gradeNames=['初识','会认','会记','会用','稳固'];
+const profile=id=>E.profile(s,id,learned(id));
+const measures=p=>[p.met,p.known,p.memory,p.usage,p.stable];
+const due=()=>{
+ const queued=E.schedule(s,now());
+ for(const id of ids)if(legacyDue(id)&&!Object.values(s.touches).some(t=>t.id===id))queued.push({id,side:'u',skill:1});
+ return queued;
+};
+function dashboard(){
+ if(s.book)return paused();
+ const all=ids.map(profile), queue=due(), misses=Object.values(s.mistakes).sort((a,b)=>b.count-a.count);
+ const today=Object.values(s.completed).filter(t=>stamp(t)===stamp(now())).length;
+ const badges=p=>measures(p).map((v,i)=>v?gradeNames[i]:'').filter(Boolean).join(' · ')||'未测';
+ const action=(t,i)=>btn('review',`<b>第 ${i+1} 项 · ${sideName(t.side)}</b>　${E.names[t.skill]}${t.count?' × '+t.count:''}`,[t.id,t.side,t.skill].join('-'));
+ const nx=next();
+ draw(head('单牌主课　／　17 主题','今天的学习')+
+   `<div class="ca-panel"><small>新牌 ${today} / ${s.plan}　·　到期 ${queue.length} 项　·　待补 ${misses.length} 项</small>
+    ${progress(all.filter(p=>p.met).length,78)}<h2>${s.activity?'接着上次的进度':queue.length?'先回想，再学新牌':nx?label(nx):'回顾与独立考试'}</h2>
+    ${go('today','继续今天课程')}${nx?link('learn','直接学新牌 · '+label(nx),nx):''}</div>`+
+   grid(gradeNames.map((x,j)=>`<span>${x}<b>${all.filter(p=>measures(p)[j]).length}</b></span>`).join(''))+
+   list('这五项如何计算',`<p>初识保留原有课程进度。会认包括无提示辨认。会记要正逆两面各有不同题族的独立回忆，至少相隔一天。会用要求两面都在新情境中找对图像依据。稳固另要间隔七天的回忆与应用。翻面、提示和练过的故事只参与练习。</p><p>本机自测依赖设备时间，无法防范修改本地记录。进度保存在本浏览器。在「记录」的备份与恢复里，单独导出新课程和答卷。常规备份不含这部分。清除网站数据将丢失记录。</p>`)+
+   list('到期复习　'+queue.length,queue.map(action).join('')||'<p>暂无到期项</p>')+
+   list('错因与补练　'+misses.length,misses.map(action).join('')||'<p>暂无待补项</p>')+
+   list('每日新牌与导学',grid([2,3,4].map(n=>btn('plan',n+' 张'+(n===s.plan?' ✓':''),n)).join(''))+btn('guide','导学与诊断'))+
+   '<h2>78 张进度</h2>'+chapters.map((t,i)=>list(`${i+1}　${t.title} · ${t.ids.filter(met).length}/${t.ids.length}`,
+    `<p>${t.aim}</p>`+t.ids.map(id=>btn('detail',`<b>${label(id)}</b><small>${badges(all[ids.indexOf(id)])}</small>`,id)).join('')+
+     (t.ids.every(met)?btn('begin','主题小考','T'+i):'')+practiceLinks(i),nx&&!queue.length&&chapter(nx)===i)).join(''));
+}
+function detail(id){
+ nameShown(id);save();
+ const p=profile(id);
+ draw(head('单牌档案 · 最近接触 '+stamp(s.lastSeen[id]),label(id))+go('learn',met(id)?'重温单牌':'开始观察',id)+
+ ['u','r'].map(d=>`<h2>${sideName(d)}</h2>`+grid(btn('flash','回想',id+'-'+d)+btn('coach','陪练',id+'-'+d))+
+ p[d].counts.map((x,i)=>btn('review',`${E.names[i]}　${x.weak?'待补':x.seen?'练过 '+x.seen+' 次':'未测'}　独立通过 ${x.independent}`,[id,d,i].join('-'))).join('')).join('')+
+ list('查看首答、重试与帮助记录',s.history.filter(e=>e.id===id).reverse().map(e=>`<p>${stamp(e.at)} · ${sideName(e.side)} · ${E.names[e.skill]} · ${e.repeat?'重试 · ':''}${e.assisted?'有提示':e.valid?'独立':e.mode==='self'?'自评':e.mode==='skip'?'跳过':e.mode==='recognition'?'辨认':'练习'} · ${e.deferred?'留待核对':e.mode==='self'&&e.assisted?'已安排补练':e.mode==='skip'?'未测':e.mode==='compare'?'已对照':e.ok?'符合':'待补'}<br><small>${esc(e.family)}</small></p>`).join(''))+
+ grid(['u','r'].map(d=>btn('train',sideName(d)+'结构填空',id+'-'+(d==='u'?12:14))).join(''))+
+ list('换项练习',taskLabels.map((x,i)=>btn('train',x,id+'-'+i)).join(''))+
+ (['c05','p08'].includes(id)?btn('lab','单牌精练 · 多选、配对与顺序',id):''));
+}
+function practiceLinks(i){
+ const paths={0:['begin','c05','p08','duo','w08','eights','s03','m00','turn'],3:['ask','roles'],8:['lead'],12:['together'],16:['solo']};
+ const names=['导学','圣杯五','星币八','双牌比较','权杖八','两张八','宝剑三','愚人','正逆','提问','位置','主线','连读','独立解阵'];
+ return (paths[i]||[]).map(k=>link('studio','选修 · '+names[Object.values(paths).flat().indexOf(k)],k)).join('');
+}

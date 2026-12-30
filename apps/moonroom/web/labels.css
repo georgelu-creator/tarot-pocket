@@ -1,0 +1,16 @@
+.choice-editor,.setting .choice-summary{
+ max-width:34rem;text-align:left;margin:10px auto 14px;
+ color:var(--purple);overflow-wrap:anywhere;
+}
+.choice-editor{border-block:1px solid var(--line);padding:0 4px}
+.choice-editor summary{cursor:pointer;line-height:1.5;padding:12px 2px;font-weight:600;min-height:46px}
+.choice-editor p{font-size:.9rem;line-height:1.55;margin:0 0 10px;color:var(--ink)}
+.choice-editor label{display:flex;align-items:center;gap:14px;padding-left:4px;margin:0 0 12px;font-weight:600}
+.choice-editor input{min-width:0;flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;font-weight:400;line-height:1.45;background:#fffcf8;color:var(--ink)}
+[data-choice-slot],.choice-summary,.reading:has(.choice-summary) .reason .kicker,.reading:has(.choice-summary) .place-link,.historyrow .choice-names{overflow-wrap:anywhere}
+.historyrow small.choice-names{display:block;color:var(--purple);font-weight:600;line-height:1.55}
+.historyrow:has(.choice-names) strong{min-width:0}
+.manual .choice-editor + .hand .slot small[data-choice-slot]{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.choice-tray,.reveal-layout figcaption.choice-caption{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%}
+.choice-share{font-size:.9rem;color:var(--purple);text-align:center}
+.answertxt .choice-summary{display:block;font-size:1rem;line-height:1.55;margin:0 0 .6rem}

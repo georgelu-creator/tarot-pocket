@@ -1,0 +1,142 @@
+const unitInput=(v)=>v.split('-');
+function act(c,v,button){
+ const a=s.activity, b=s.book, it=b?.items[b.pos], [id,d,skill]=unitInput(v);
+ if(a?.kind==='lesson'&&a.page&&c!=='resume')save();
+ switch(c){
+ case 'today':return today();
+ case 'resume':return b?paper():a?activity():dashboard();
+ case 'home':return dashboard();
+ case 'leave':return leave();
+ case 'lab':return lab(v);
+ case 'studio':return studio(v);
+ case 'detail':return detail(v);
+ case 'guide':return intro();
+ case 'plan':s.plan=+v;save();return dashboard();
+ case 'learn':return learn(v);
+ case 'pin':a.pin=+v;save();const y=window.scrollY;activity();window.scrollTo(0,y);return;
+ case 'back':a.page--;save();return activity();
+ case 'skip':s.bypass=a.id;s.bypassAt=now();return quiz(a.id,8,'picture');
+ case 'forward':
+  if(a.page===2)return quiz(a.id,8,'picture');
+  if(a.page===3)return quiz(a.id,1,'reverse');
+  a.page++;save();return activity();
+ case 'train':return quiz(id,+d);
+ case 'structureTry':return structureTry(a);
+ case 'structureChoices':a.write=false;a.hint=1;save();return activity();
+ case 'cue':a.spot=a.cueOrder[+v];save();a.keep=true;return activity();
+ case 'pick':{
+  const q=task(a.id,a.i),k=a.order[+v],at=a.picks.indexOf(k);
+  if(q.links&&a.picks[0]!==k)delete a.spot;
+  if(!q.multi&&!q.match)a.picks=[k];
+  else if(at>=0)a.picks.splice(at,1);else a.picks.push(k);
+  save();a.keep=true;return activity();
+ }
+ case 'hint':expose(a.id,task(a.id,a.i).side,[1,2,3,4,5],'练习提示');a.hint++;save();return activity();
+ case 'check':{
+  if(a.done)return;
+  const q=task(a.id,a.i);
+  const targets=a.targets||[0,1,2,3];
+  a.ok=q.match?a.picks.every((k,i)=>k===targets[i]):q.answers.every((r,i)=>r[1]===a.picks.includes(i));
+  if(a.id==='m13'&&q.visual&&a.picks.every((k,i)=>k===[0,1,3,2][targets[i]]))a.ok=true;
+  if(q.explore){
+   a.done=true;
+   expose(a.id,q.side,[1,4,5],'牌位示范');
+   s.history.push({id:a.id,side:q.side,at:now(),mode:'compare',family:q.family,picks:a.picks.slice(),skill:q.skill,assisted:true,repeat:a.retry,valid:false});
+   save();return activity();
+  }
+  if(q.links){
+   if(a.picks.length!==1||a.spot===undefined)return;
+   a.done=true;a.ok=q.links[a.picks[0]]===a.spot;
+   expose(a.id,q.side,[1,2,5],'看图对照');
+   for(const skill of [2,5]){
+    s.history.push({id:a.id,side:q.side,at:now(),mode:'compare',family:q.family,skill,
+     ...(skill===2?{selected:a.spot}:{picks:a.picks.slice()}),assisted:true,repeat:a.retry,valid:false});
+    // A guided comparison can postpone a practice reminder, never clear a
+    // mistake, replace a first attempt, or grant evidence.
+    const key=a.id+q.side+skill,t=s.touches[key];
+    if(t&&t.due<=now())t.due=now()+E.day;
+   }
+   save();return activity();
+  }
+  expose(a.id,q.side,[1,q.skill],'练习核对');a.done=true;log(a.id,q.side,q.skill,q.family,'lesson',a.ok,{assisted:!!a.hint||!!q.coached,repeat:a.retry,picks:a.picks.slice(),targets:a.targets});
+  save();return activity();
+ }
+ case 'advance':return advance(a);
+ case 'variant':return quiz(a.id,variantOf(a.id,a.i),a.flow,true);
+ case 'later':{
+  const q=a.kind==='quiz'?task(a.id,a.i):null;
+  const key=a.id+(q?.side||a.d)+(q?.skill??a.skill??1);
+  const t=s.touches[key];
+  if(t&&t.due<=now())t.due=now()+15*60000;
+  s.history.push({id:a.id,side:a.d||task(a.id,a.i).side,skill:q?.skill??a.skill??1,at:now(),mode:'skip',family:'暂缓',valid:false});if(a.kind==='quiz')return advance(a);s.activity=null;save();return dashboard();
+ }
+ case 'review':return review(id,d,+skill);
+ case 'coach':nameShown(id);expose(id,d,[1,2,4,5],'陪练');s.activity={kind:'coach',id,d,step:0};s.lastSeen[id]=now();save();return activity();
+ case 'coachNext':case 'coachEnd':a.step=c==='coachEnd'?3:a.step+1;save();return activity();
+ case 'flash':return flash(id,d);
+ case 'flip':nameShown(a.id);expose(a.id,a.d,[1,2,4],'翻面');a.reveal=true;s.lastSeen[a.id]=now();save();return activity();
+ case 'write':a.write=true;save();return activity();
+ case 'recall':{
+  if(a.reveal)return;
+  const input=values();
+  if(!input.some(Boolean)){root.querySelector('[role=alert]').hidden=false;return}
+  const g=E.grade(label(a.id),bank[a.id][a.d],a.terms=a.cue.kind==='name'?[label(a.id),...input]:input);
+  a.grade=g;a.reveal=true;
+  const family=a.cue.family;
+  const repeat=s.history.some(e=>e.family===family);
+  for(const i of [0,1]){
+   if(i===0&&(a.cue.kind==='name'||!a.terms[0])||i===1&&!a.terms.slice(1).some(Boolean))continue;
+   const assisted=!eligible(a.id,a.d,i,now())||i===1&&(a.cue.kind==='name'||!eligible(a.id,a.d,0,now()));
+   const deferred=i===1&&unresolved(g,a.terms);
+   log(a.id,a.d,i,family,'recall',i?g.points===3:g.named,{certified:!deferred,assisted,repeat,terms:a.terms,...(deferred?{deferred:true}:{})});
+  }
+  nameShown(a.id);expose(a.id,a.d,[1,2,4],'回想核对');
+  save();return activity();
+ }
+ case 'flashEnd':
+  if(v!=='done')log(a.id,a.d,a.skill??1,'self','self',v==='self',{assisted:v==='miss'});
+  s.activity=null;save();return dashboard();
+ case 'exams':return exams();
+ case 'begin':return begin(v);
+ case 'pause':if(b&&!b.rest&&it){b.draft=values();save()}return paused();
+ case 'paperContinue':b.rest=false;save();return paper();
+ case 'paperDescribe':
+  if(!it||!it.help||!(it.kind==='reserved'&&b.first&&b.cue===undefined||extraQuestion(it)?.spots))return;
+  it.help[2]=it.help[5]='文字辅助';if(it.kind==='direction')it.help[4]='文字辅助';delete b.pick;save();return paper();
+ case 'paperPick':
+  b.pick=+v;save();
+  for(const node of root.querySelectorAll('[data-ca=paperPick]'))node.setAttribute('aria-pressed',String(node===button));
+  for(const node of root.querySelectorAll('[data-marker]'))node.classList.toggle('chosen',Number(node.dataset.marker)===b.pick);
+  root.querySelector('[data-ca=paperConfirm]').disabled=false;return;
+ case 'paperSkip':return paperStep(b.first?{terms:b.first,recalledAt:b.recalledAt,choice:b.cue}:{skipped:true});
+ case 'paperOpen':return paperStep(values()[0]?{answer:values()[0]}:{skipped:true});
+ case 'paperName':case 'paperBlank':{
+  const terms=c==='paperBlank'?[]:values();delete b.draft;
+  if(c==='paperBlank'&&it.kind==='recall'){b.identify=true;save();return paper()}
+  if(it.kind==='reserved'){b.recalledAt=now();b.first=terms;save();return paper()}
+  return paperStep(terms.some(Boolean)?{terms}:{skipped:true});
+ }
+ case 'paperConfirm':{
+  const j=it.order[b.pick];
+  if(b.identify)return paperStep({identified:it.names[j]});
+  if(b.cue!==undefined)return paperStep({terms:b.first,recalledAt:b.recalledAt,choice:b.cue,concept:it.meanings[j]});
+  if(it.kind==='reserved'){b.cue=j;delete b.pick;save();return paper()}
+  return paperStep({choice:j});
+ }
+ case 'paperSubmit':return submit();
+ case 'report':return report(v);
+ case 'mark':return mark(+v);
+ case 'markSave':{
+  const scores=Array.from(root.querySelectorAll('select'),x=>x.value),why=values()[0],marks=run('D').results[+v].marks;
+  if(scores.includes('')||!why||marks.length>=2)return window.TP.toast('请逐项评分并写明具体依据');
+  marks.push({scores:scores.map(Number),why});save();return report('D');
+ }
+ }
+}
+if(reliable()&&Object.values(s.help||{}).some(h=>h.pending)){
+ for(const h of Object.values(s.help))if(h.pending){h.when=now();h.pending=false}
+ save();
+}
+if(s.book)where='resume';
+if(where==='next')learn(next()||ids[0]);
+else act(where||'home','');

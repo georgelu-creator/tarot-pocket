@@ -1,0 +1,222 @@
+/* Reference entry. Art and identity share one row on a phone. */
+.folio{grid-template-columns:minmax(190px,31%) minmax(0,1fr);grid-template-areas:"plate head" "plate text";column-gap:clamp(32px,6vw,76px);row-gap:10px}
+.folio .portrait{grid-area:plate;top:20px}
+.folio .portrait .inspect{width:min(100%,285px,48vh)}
+.folio .lex-head{grid-area:head;min-width:0}
+.lex-head .kicker{letter-spacing:.07em;margin:0;font-weight:500}
+.lex-name{display:flex;align-items:center;justify-content:space-between;gap:3px}
+.lex-name h1{letter-spacing:.045em}
+.lex-name button{min-width:46px;flex:none;color:var(--purple);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#cfc0d3}
+.lex-head p{font:italic 1.12rem/1.4 Georgia,serif;color:var(--muted)}
+.lex-meta{margin-top:12px;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:.93rem;line-height:1.5}
+.lex-meta b{color:var(--gold);font-weight:600}
+.folio .prose{grid-area:text;min-width:0}
+.folio .lex-intro{font-family:var(--font);font-weight:500;color:#493c57;font-size:1.12rem;line-height:1.81;margin:6px 0 19px}
+.lex-toc,.lex-side{display:flex;align-items:center;margin-bottom:16px}
+.lex-toc{position:sticky;top:0;z-index:3;background:#f8f6f1;border-block:1px solid var(--line)}
+.lex-option{color:#675970;min-height:48px;font-weight:550;flex:1;font-size:1rem}
+.lex-toc [aria-pressed=true]{color:#523768;box-shadow:inset 0 -2px #684a82;background:#e9e0ee70}
+.lex-side{width:100%;gap:8px}
+.lex-side button{border-radius:12px;color:var(--purple);min-height:44px;background:#ebe6ef}
+.lex-side [aria-pressed=true]{color:#fff;background:#56416f}
+.folio .lex-keywords{color:#825b29;font-size:1rem;font-family:inherit;letter-spacing:.035em}
+#lex-section{outline:none;scroll-margin-top:66px}
+.lex-topic{border-bottom:1px solid var(--line)}
+.lex-pair{display:grid;grid-template-columns:2.4em 1fr;align-items:baseline;gap:.5em}
+.lex-pair strong{font-size:.9em;color:#835e2c}
+.lex-pair p{margin-top:0}
+.folio a{display:block;min-height:44px;padding:10px 0;text-underline-offset:4px;letter-spacing:0;font-size:.935rem;overflow-wrap:anywhere}
+.lex-top{display:flex;margin:18px auto 0}
+@media(max-width:800px){
+ .folio{grid-template-columns:clamp(95px,30vw,183px) minmax(0,1fr);grid-template-areas:"plate head" "text text";gap:12px clamp(14px,4vw,26px);margin-top:4px}
+ .folio .portrait{position:static;align-self:center}
+ .lex-head{align-self:center}
+ .lex-head .kicker{font-size:.8rem;letter-spacing:.03em}
+ .lex-head p{font-size:1rem}
+ .lex-name h1{font-size:clamp(1.24rem,5.7vw,1.76rem);letter-spacing:.015em}
+ .lex-name .quiet{font-size:.89rem;padding-inline:0}
+ .lex-meta{margin-top:7px;gap:2px 9px;font-size:.885rem}
+ .lex-meta span{line-height:1.4}
+ .folio .portrait .inspect svg{bottom:5px;right:5px;width:27px;height:27px;padding:4px}
+ .folio .lex-intro{font-size:1.04rem;margin:2px 0 13px}
+ .lex-toc{margin-bottom:14px}
+ .lex-option{font-size:.96rem}
+ .hand .quiet{min-width:44px}
+ .deal .placed:after{content:"";position:absolute;top:50%;left:50%;width:max(44px,100%);height:max(44px,100%);transform:translate(-50%,-50%)}
+ .page:has(.study-focus){padding-top:0}
+ .study-focus .study-notes,.study-feedback .study-primary{scroll-margin-block:8px calc(76px + env(safe-area-inset-bottom))}
+ html:has(.search:focus) #tabs{display:none}
+ .lib .search:focus{scroll-margin:12px}
+}
+@media(max-width:360px){
+ .lex-name h1{font-size:1.14rem}
+ .lex-head .kicker{font-size:.77rem}
+ .lex-meta{font-size:.84rem}
+ .lex-head p{font-size:.94rem}
+ .lex-name .quiet{font-size:.83rem}
+ .lex-name .quiet[aria-pressed=true]{font-size:.81rem}
+}
+@media(max-width:680px) and (max-height:690px){
+ .guide .setting{gap:12px}
+ .setting .onvelvet{min-height:104px;padding:13px}
+ .setting .outline{grid-template-columns:repeat(var(--nx),min(45px,80% / var(--nx),50px / var(--ny)));--g:6px}
+ .setting .tit{margin-bottom:10px}
+ .setting .tit h1{font-size:1.34rem}
+ .setting .tit p,.setting .hint{font-size:.94rem;margin-top:5px;line-height:1.55}
+ .setting .roles{columns:2;font-size:.91rem;margin-bottom:9px}
+ .setting .roles li{line-height:1.55}
+ .setting .actions{margin:10px auto}
+ .setting .actions .solid,.setting .actions .ghost{padding:10px 12px;font-size:.9rem}
+ .setting .pills{margin-block:6px 12px}
+ .setting .chip{padding:6px 8px}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .headin{height:48px}
+ .page{padding-top:0}
+ #tabs:not([hidden]){height:auto;padding-block:2px calc(2px + env(safe-area-inset-bottom))}
+ #tabs .navitem{flex-direction:row;gap:7px;min-height:44px;height:44px}
+ .setting{grid-template-columns:minmax(110px,33%) 1fr;gap:16px;margin:0 auto}
+ .setting .onvelvet{min-height:145px;padding:12px}
+ .setting .outline{grid-template-columns:repeat(var(--nx),min(54px,80% / var(--nx),56px / var(--ny)))}
+ .setting .tit{margin:2px 0 8px}
+ .setting .tit h1{font-size:1.28rem}
+ .setting .tit p{font-size:.92rem}
+ .setting .roles{columns:2;font-size:.9rem;margin-bottom:8px}
+ .setting .actions{margin:8px auto}
+ .study-observe{display:grid;grid-template-columns:minmax(145px,34%) 1fr;align-items:center;gap:14px;padding:0}
+ .study-notes .study-clue{min-height:0;margin:0 0 8px;padding:10px 14px}
+ .study-notes .study-clue p{font-size:14px}
+ .study-shell .study-art{width:144px}
+ .study-feedback{padding:10px 14px}
+ .study-feedback p{margin:5px 0 8px}
+ .lex-toc{top:0}
+ .folio{grid-template-columns:minmax(88px,23%) 1fr;grid-template-areas:"plate head" "plate text"}
+ .folio .portrait{position:sticky;top:8px;align-self:start}
+ dialog .peek{display:grid;grid-template-columns:88px 1fr;column-gap:12px;align-items:center}
+ dialog .peek img{width:100%;grid-row:span 3;margin:0}
+ .peek .actions{margin:8px 0}
+ .peek .actions button{padding:8px 12px}
+ .peek h2{font-size:1.15rem}
+ .peek .kicker{margin-bottom:0}
+ .night .cut{padding:12px 0 42px}
+ .night .cut .pile{max-width:71px}
+ .ritual.reveal .fliprow{margin:10px auto;width:min(88%,calc(var(--n)*68px))}
+ .ritual.reveal .actions{margin:4px auto}
+}
+@supports(padding:max(0px)){
+ #mast,.page:not(.table){padding-left:max(var(--gap),env(safe-area-inset-left));padding-right:max(var(--gap),env(safe-area-inset-right))}
+ .table .pickstage{margin-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+ .single #fan{width:100%;min-width:0}
+ @media(min-width:650px) and (min-height:481px){.pickstage.single{grid-template-columns:1fr 1fr;column-gap:15px}.single>.kicker{justify-self:end}.single #tray{justify-self:start}}
+}
+
+
+.study-shell .study-reminder{margin:0 auto 14px;padding:4px 0 4px 14px;border-left:3px solid #bb9765}
+.study-reminder b{font-size:.9rem;color:#76522c}
+.study-shell .study-reminder p{font-size:.94rem;line-height:1.65;margin-top:4px}
+.study-shell .study-ask{margin-top:20px;font-weight:600;text-align:center}
+.study-case.study-with-image>div{min-width:0}
+.study-shell .study-idea .study-answer{min-height:48px}
+.study-focus .study-notes,.study-feedback .study-primary{scroll-margin-block:10px}
+@media(max-width:800px){
+ .study-focus .study-notes,.study-feedback .study-primary{scroll-margin-block:8px calc(80px + env(safe-area-inset-bottom))}
+ .study-shell .study-clue p{font-size:.915rem}
+ .study-shell .study-head small{white-space:nowrap}
+ .study-shell .study-head{grid-template-columns:auto 1fr auto;gap:6px}
+ .study-head h1{text-align:center}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .study-focus .study-notes,.study-feedback .study-primary{scroll-margin-block:4px calc(54px + env(safe-area-inset-bottom))}
+ .study-shell .study-steps{margin:0 0 6px}
+ .study-shell .study-question{font-size:1.1rem;margin-bottom:6px}
+}
+
+
+.lex-figure>.inspect{display:none}
+.lex-topic{border-bottom:0}
+.folio .lex-direction{font-size:.89rem;color:var(--muted);line-height:1.65}
+.record-faces{font-weight:550;color:var(--purple);font-size:.86rem;letter-spacing:0}
+.study-head h1{min-width:0}
+@media(max-width:800px) and (orientation:portrait){
+ .lex-figure{display:flex;gap:14px;align-items:flex-start}
+ .lex-figure>.inspect{display:block;flex:none;width:35%;margin-top:9px}
+ .lex-figure p{flex:1}
+ .lex-figure>.inspect svg{width:27px;height:27px;bottom:5px;right:5px}
+}
+@media(max-width:800px){
+ .study-shell .study-foot{scroll-margin-block:6px calc(78px + env(safe-area-inset-bottom))}
+ .page:has(.study-focus){padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ .study-shell .study-head{grid-template-columns:minmax(65px,1fr) auto minmax(65px,1fr)}
+ .study-shell .study-head h1{font-size:clamp(1.1rem,5vw,1.38rem)}
+ .study-shell .study-head small{font-size:.78rem;letter-spacing:0}
+}
+@media(max-width:800px) and (max-height:480px){
+ .study-shell .study-foot{scroll-margin-block:4px calc(54px + env(safe-area-inset-bottom))}
+}
+
+
+/* Guided reading shares the original card art. No points, timers or streak badges. */
+.study-shell .studio-start{display:flex;width:100%;justify-content:space-between;text-align:left;gap:10px;background:#eee8f3;border-radius:16px;padding:13px 17px;margin:12px 0 5px;color:#4b375c}
+.studio-start small{display:block;margin-top:3px}
+.study-shell .studio-line{height:4px;display:flex;gap:5px;margin:5px 0 20px}
+.studio-line i{flex:1;border-radius:10px;background:#e7dfe6}
+.studio-line .lit{background:#856b94}
+.studio-page{padding:0 0 3px}
+.studio-page:not(.studio-observe)>h2{margin:14px auto;line-height:1.45;text-wrap:balance}
+.studio-page:not(.studio-observe)>p,.studio-page .studio-demo p{font-size:1rem;line-height:1.78;margin:9px 0}
+.studio-page>.study-primary,.studio-page>.study-review{margin:20px auto 0}
+.studio-page>.study-review{border:1px solid var(--line);border-radius:14px;padding:14px;justify-content:center;background:#fff9}
+.studio-page>small{display:block;line-height:1.55}
+.studio-page>.study-link{margin-top:7px}
+.studio-demo{display:flex;align-items:center;gap:18px;border-radius:19px;background:#fffdf9;border:1px solid #eae1d9;padding:17px;margin:14px 0 18px}
+.studio-demo .study-face{width:clamp(80px,26vw,125px);flex:none}
+.studio-demo>div,.studio-demo>p{min-width:0}
+.studio-page .studio-word{display:grid;grid-template-columns:minmax(4em,23%) 1fr;gap:14px;padding:13px 0;align-items:baseline;border-bottom:1px solid var(--line)}
+.studio-word b{font-family:var(--font);color:#674577;font-size:1.08rem}
+.studio-word p{font-size:1rem}
+.studio-helps{display:flex;gap:4px;justify-content:space-between;flex-wrap:wrap}
+.study-shell .studio-helps button{font-size:.91rem;padding:5px 2px}
+.study-shell .study-track p{font-size:.94rem;line-height:1.7;padding-block:5px}
+@media(max-width:800px){
+ .study-shell .studio-demo{padding:12px;gap:12px;margin-block:12px}
+ .study-shell .studio-demo p{margin:4px 0;font-size:.96rem}
+}
+@media(max-width:370px){
+ .studio-page:not(.studio-observe)>h2{font-size:1.16rem}
+ .study-shell .studio-demo .study-face{width:74px}
+ .study-shell .studio-demo p{font-size:.93rem;line-height:1.66}
+ .studio-page .studio-word{padding-block:11px}
+}
+@media(max-height:580px){
+ .study-shell .studio-line{margin:2px 0 8px}
+ .studio-page>.study-primary{margin-top:12px}
+ .studio-page:not(.studio-observe)>h2{margin:9px 0}
+ .study-shell .studio-demo .study-face{width:78px}
+}
+
+
+/* Focused lessons keep their own exit; never park fixed navigation on top of an answer. */
+.study-focus .study-steps{grid-template-columns:repeat(4,1fr)}
+@media(max-width:800px){
+ body:has(.study-focus,.study-finish) #tabs,
+ body:has(.study-focus,.study-finish) #mast{display:none}
+ .page.study:has(.study-focus,.study-finish){padding-block:calc(6px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-bottom))}
+ .study-shell .study-foot,.study-focus .study-notes,.study-feedback .study-primary{scroll-margin-block:6px calc(10px + env(safe-area-inset-bottom))}
+ .study-shell .studio-helps .study-link{min-height:44px}
+}
+@media(max-width:360px){
+ .study-shell .studio-word{gap:9px}
+ .studio-demo:has(.study-face) p{font-size:.925rem}
+ .study-shell .studio-word p{font-size:.95rem}
+ .study-shell .study-steps li{font-size:.78rem}
+ .study-shell .study-head small{font-size:.74rem}
+}
+
+
+/* The same four destinations keep the same positions. */
+#tabs:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(432px,43vw)}
+#tabs .navitem{padding-inline:2px;width:100%;white-space:nowrap}
+@media(max-width:800px){
+ #tabs:not([hidden]){width:100%}
+ body:has(.study-focus,.study-finish) #tabs:not([hidden]),html:has(.search:focus) #tabs:not([hidden]){display:none}
+}

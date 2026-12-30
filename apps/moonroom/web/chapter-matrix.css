@@ -1,0 +1,38 @@
+/* One-handed chapter test controls. A matching number is never the answer key. */
+.study-shell .chapter-test .matrix-focus .study-face {width:clamp(104px,21svh,146px)}
+.study-shell .matrix-input .course-option {justify-content:flex-start;align-items:center;min-height:48px;padding:11px 13px}
+.study-shell .matrix-input .course-option[disabled]:not(.chosen,.joined) {color:#655f6b;background:#faf8f5}
+.study-shell .matrix-guide {display:block;color:var(--trail);margin:8px 0;font-size:.91rem;line-height:1.55}
+.study-shell .matrix-pairs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px}
+.study-shell .matrix-pairs .matrix-tile {padding:11px 10px;margin:0;gap:6px;font-size:.96rem;min-height:58px;position:relative}
+.study-shell .matrix-check,.study-shell .matrix-number {
+  display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;
+  width:23px;height:23px;border-radius:7px;background:#fff;border:1px solid #ad9ea7;
+  color:inherit;font:600 14px/1 system-ui
+}
+.study-shell .matrix-number {border-radius:50%}
+.study-shell .matrix-tile.joined {background:var(--pair-bg);border-color:var(--pair);color:var(--pair)}
+.study-shell .matrix-tile.link-0 {--pair:#5e467b;--pair-bg:#f2eef9}
+.study-shell .matrix-tile.link-1 {--pair:#336568;--pair-bg:#e6f5f4}
+.study-shell .matrix-tile.link-2 {--pair:#894631;--pair-bg:#fff0e8}
+.study-shell .matrix-input .chosen :is(.matrix-number,.matrix-check),.study-shell .matrix-tile.joined .matrix-number {background:var(--pair,var(--trail));border-color:transparent;color:white}
+.study-shell .matrix-tile.chosen .matrix-number:before {content:'•';font-size:22px}
+.chapter-feedback strong {display:block;font-weight:600;color:var(--trail);font-size:.95rem}
+.chapter-result .matrix-miss,.chapter-result .matrix-fixed {margin-top:12px;padding:10px 12px;border-radius:12px;background:#f8f3ed}
+.chapter-result .matrix-miss small,.chapter-result .matrix-fixed small {font-weight:600;margin:0;color:#85552e}
+.chapter-result .matrix-miss p+p {color:#5c5164;font-size:.94rem}
+.chapter-result .matrix-fixed {background:#edf5ef}
+.chapter-result .matrix-fixed small {color:#29634d}
+.study-shell .chapter-feedback p+p {border-top:1px solid #8f7e9b42;margin-top:10px;padding-top:10px}
+.study-shell .chapter-test .matrix-again {margin:6px auto;min-height:48px;color:var(--trail)}
+@media(max-width:380px){
+  .study-shell .matrix-pairs {gap:8px}
+  .study-shell .matrix-pairs .matrix-tile {padding:9px 7px;gap:5px;font-size:.91rem}
+  .study-shell .matrix-pairs .matrix-number {width:20px;height:20px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .matrix-tile.joined .matrix-number {animation:course-link .16s ease-out}
+}
+.study-shell .chapter-test .matrix-retry {display:grid;grid-template-columns:2fr 3fr;align-items:stretch;gap:9px}
+.study-shell .chapter-test .matrix-retry .study-link {justify-self:stretch;min-height:48px;padding:8px;border-radius:14px;color:var(--trail);border:1px solid var(--trail)}
+.study-shell .chapter-test .matrix-retry .study-primary {padding:9px 6px;background:var(--trail)}
