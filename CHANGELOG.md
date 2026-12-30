@@ -1,5 +1,11 @@
 # Changelog · 版本记录
 
+## 2026-12-30 · [慢网下的首次离线安装](https://github.com/georgelu-creator/tarot-pocket/commit/f5db98859b58ddefcd9b3125d6ad92038db8f358) · `cb2c243f38a812`
+
+首次安装时，如果牌图下载慢，浏览器会在两张图之间短暂等待，给前台打开课程留出带宽。首次备齐 78 张牌图可能多花一点时间。已有离线包的升级、断点续装和单独修复保持原来的下载方式。
+
+On slower connections, the first offline installation briefly pauses between card images to leave bandwidth for foreground navigation. The first download can take longer. Updates, resumed installations and repairs use their existing download schedule.
+
 ## 2026-12-30 · [学牌加载优化](https://github.com/georgelu-creator/tarot-pocket/commit/a95417fa508893808570490accc5634ab3a9097b) · `1e9c56521c0e53`
 
 - 直达主课时只加载课程会用到的牌义字段和单牌题目数据。构建时逐张核对正逆位的教学正文、选项与反馈。完整练习资料仍保留在离线包中。
