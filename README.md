@@ -11,7 +11,7 @@ Learn to read the 78 Rider–Waite–Smith cards in Chinese. Start with a detail
 - **Study (学牌)** includes the course, exams, spread practice and individual cards. Open **元素、数字与宫廷角色** below the beginner guide for a quick reference. While an exam is open, consulting the deck, spread notes, a reading or the reference makes subsequent answers count as practice. Going home or pausing alone preserves independent credit.
 - **Deck (牌库)** lets you search and bookmark cards, change orientation, and explore imagery, meanings, topics, correspondences and sources.
 
-All four destinations stay available during lessons on mobile. If an older installation still hides the tabs, save the paper and open the [updated home page](https://tarot.georgelu.cn/?edition=590e8a6872ecbc) online. Once the offline package has finished installing, close all tabs and windows for this site and reopen it in the same browser. Keep your site data.
+All four destinations stay available during lessons on mobile. If an older installation still hides the tabs, save the paper and open the [updated home page](https://tarot.georgelu.cn/?edition=590e8a6872ecbc) online. If the page and offline versions differ, close all tabs and windows for this site while online, then reopen it in the same browser. Check **离线与来源** on Home before going offline. Keep your site data.
 
 ## Try one card
 
@@ -25,10 +25,12 @@ Look at the Eight of Pentacles. Which coin is under the tool? Which ones hang in
 
 1. Open the [home page](https://tarot.georgelu.cn/) online. Under **离线与来源**, wait for **离线资源已安装 · 78 张牌**. Allow extra time on a slow connection. If installation is incomplete, reconnect and choose **修复离线资源**. Reopen in the same browser to check offline access before travelling.
 2. Open [我的记录](https://tarot.georgelu.cn/#records) → **备份与恢复** before switching browsers or clearing site data. Records stay in the browser. There is no automatic sync.
-3. Save **both files** if you use both sets of features. **导出备份** covers regular readings, favourites and the older course. Restoring it replaces those records. **导出新课程** saves the new course, reviews and exam answers. Keep both files private.
-4. To restore the new course, close other course tabs and use **恢复新课程** on the same site in a browser with no new-course record. The restore refuses to overwrite existing progress. Today's daily draw stays on the original device.
+3. Save **both files** if you use both sets of features. **导出备份** covers regular readings, favourites and the older course. Restoring it replaces those records. For today’s card, the receiving browser keeps its own draw or draft if it has one. Otherwise it can use the draw or draft from a same-day backup. **导出新课程** saves the new course, reviews and exam answers. Keep both files private.
+4. To restore the new course, close other course tabs and use **恢复新课程** on the same site in a browser with no new-course record. The restore refuses to overwrite existing progress.
 
-## Source and builds · 2026-12-30
+“Older course” refers to earlier lessons within this website. Records from version 2.5.0 and the GitHub Pages site are stored separately and do not migrate automatically.
+
+## Source and builds · 2026-12-30 UTC
 
 | Target | Source | What it builds |
 | --- | --- | --- |
