@@ -9,9 +9,9 @@ Learn to read the 78 Rider–Waite–Smith cards in Chinese. Start with a detail
 - **Home (首页)** opens today's card. **Records (记录)** at the top right contains past readings, unfinished spreads and backups.
 - **Draw (抽牌)** offers 40 scenarios. Open **基本牌阵** for the positions, limits and sources of 27 spread layouts. To enter physical cards, choose **用手中的牌解读**, pick a layout and a scenario, then set the cards and orientations.
 - **Study (学牌)** includes the course, exams, spread practice and individual cards. Open **元素、数字与宫廷角色** below the beginner guide for a quick reference. While an exam is open, consulting the deck, spread notes, a reading or the reference makes subsequent answers count as practice. Going home or pausing alone preserves independent credit.
-- **Deck (牌库)** lets you search and bookmark cards, change orientation, and explore imagery, meanings, topics, correspondences and sources.
+- **Deck (牌库)** lets you search and bookmark cards, change orientation, and explore imagery, meanings, topics, correspondences and sources. The grid loads artwork in small batches. Open a card without waiting for the rest of the deck.
 
-All four destinations stay available during lessons on mobile. If an older installation still hides the tabs, save the paper and open the [updated home page](https://tarot.georgelu.cn/?edition=590e8a6872ecbc) online. If the page and offline versions differ, close all tabs and windows for this site while online, then reopen it in the same browser. Check **离线与来源** on Home before going offline. Keep your site data.
+All four destinations stay available during lessons on mobile. If an older installation still hides the tabs, save the paper and open the [updated home page](https://tarot.georgelu.cn/?edition=e9a0dae67eea10) online. If the page and offline versions differ, close all tabs and windows for this site while online, then reopen it in the same browser. Check **离线与来源** on Home before going offline. Keep your site data.
 
 ## Try one card
 
@@ -30,11 +30,11 @@ Look at the Eight of Pentacles. Which coin is under the tool? Which ones hang in
 
 “Older course” refers to earlier lessons within this website. Records from version 2.5.0 and the GitHub Pages site are stored separately and do not migrate automatically.
 
-## Source and builds · 2026-12-30 UTC
+## Source and builds · 2026-12-31 (UTC+8)
 
 | Target | Source | What it builds |
 | --- | --- | --- |
-| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-590e8a6872ecbc`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-590e8a6872ecbc) · [`94eac19`](https://github.com/georgelu-creator/tarot-pocket/commit/94eac1989be59c1aead104815762d9517f611de7) | Web build `590e8a6872ecbc` |
+| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-e9a0dae67eea10`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-e9a0dae67eea10) · [`b914b64`](https://github.com/georgelu-creator/tarot-pocket/commit/b914b647f434ab1db65410e9fa96acad023985f5) | Web build `e9a0dae67eea10` |
 | Standalone H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | Touch card fan and spread navigation for the mobile web client. Source only. |
 | `main` | [Development guide](docs/DEVELOPMENT.md) | Earlier 2.3.5 code and the GitHub Pages compatibility entry, which forwards to the live website. |
 
@@ -45,13 +45,13 @@ The release branches preserve separate snapshots. Earlier snapshots include the 
 Use Node.js 24 to build and Python 3 to preview. The web build uses Node's built-in modules.
 
 ```sh
-git clone --single-branch --branch release/moonroom-590e8a6872ecbc https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+git clone --single-branch --branch release/moonroom-e9a0dae67eea10 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
 cd tarot-web
 node apps/moonroom/build.cjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-Open [localhost](http://127.0.0.1:8080/) and look for `590e8a6872ecbc` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
+Open [localhost](http://127.0.0.1:8080/) and look for `e9a0dae67eea10` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
 
 ### Build the standalone H5 client
 

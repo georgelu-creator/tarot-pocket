@@ -1,5 +1,11 @@
 # Changelog · 版本记录
 
+## 2026-12-31 (UTC+8) · [牌库图片加载](https://github.com/georgelu-creator/tarot-pocket/commit/b914b647f434ab1db65410e9fa96acad023985f5) · `e9a0dae67eea10`
+
+从牌库切到抽牌时，大量排队的原图可能让牌阵说明长时间停在加载画面。牌库现在每批最多同时加载两张图。筛选、滚动或离开后，移除队列里已经不需要的图片。原图、牌义与抽牌逻辑不变。
+
+The deck grid loads up to two illustrations at a time. Scrolling, filtering or leaving the grid drops queued images you no longer need, leaving bandwidth for the next page. The artwork and readings are unchanged.
+
 ## 2026-12-30 UTC · [手机导航与牌阵资料](https://github.com/georgelu-creator/tarot-pocket/commit/94eac1989be59c1aead104815762d9517f611de7) · `590e8a6872ecbc`
 
 - 修复小屏课程中顶部记录与底部导航同时消失、看图按钮被挡，以及退出精练后刷新误回主课的问题。
