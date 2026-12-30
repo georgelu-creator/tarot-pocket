@@ -1,5 +1,31 @@
 # Changelog · 版本记录
 
+## 2026-12-30 · [慢网下的首次离线安装](https://github.com/georgelu-creator/tarot-pocket/commit/f5db98859b58ddefcd9b3125d6ad92038db8f358) · `cb2c243f38a812`
+
+首次安装时，如果牌图下载慢，浏览器会在两张图之间短暂等待，给前台打开课程留出带宽。首次备齐 78 张牌图可能多花一点时间。已有离线包的升级、断点续装和单独修复保持原来的下载方式。
+
+On slower connections, the first offline installation briefly pauses between card images to leave bandwidth for foreground navigation. The first download can take longer. Updates, resumed installations and repairs use their existing download schedule.
+
+## 2026-12-30 · [学牌加载优化](https://github.com/georgelu-creator/tarot-pocket/commit/a95417fa508893808570490accc5634ab3a9097b) · `1e9c56521c0e53`
+
+- 直达主课时只加载课程会用到的牌义字段和单牌题目数据。构建时逐张核对正逆位的教学正文、选项与反馈。完整练习资料仍保留在离线包中。
+- 从主课切到其他练习时，加载失败可以在原页重试。已离开页面时，延迟返回的资源不会抢回页面。
+- [独立 H5 源码](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a)修复了快速返回牌阵目录时，上一屏滚动可能使下一次点选失效的问题。微信小程序没有发布变更。
+
+The course now loads a smaller set of card data on direct entry. The build compares every upright and reversed practice unit with the full source. Offline installations retain the full exercise files. Switching to another exercise can be retried after a failed download. The separate H5 client stops a previous scroll from interfering with the next spread selection.
+
+## 2026-12-30 · [秘境梦屿网页版](https://tarot.georgelu.cn/) · `0c578675b0d713`
+
+- [正式网页源码](https://github.com/georgelu-creator/tarot-pocket/commit/dfe67896a281d5cc716868719bbb5be2999f0947) · 78 张牌按 17 个主题学习。提示练习、独立回忆和新情境应用分开记录，增加到期复习、阶段考及正逆位闭卷。补考与第 7、30 天复测独立记录。
+- 新课程进度、复习和答卷可单独导出。恢复前检查网站来源和本机记录，避免覆盖已有新课程。保留日运、抽牌规则、原有牌义与历史记录。
+- [独立 H5 源码](https://github.com/georgelu-creator/tarot-pocket/commit/6116173c6f9886b9d01145691dd1ff5b0de5a865) · 改进触控滑动与牌扇末张选择。本次未发布微信小程序新版本。
+
+The [web course](https://tarot.georgelu.cn/#study/campus) groups all 78 cards into 17 themes. Guided practice, independent recall and new situations have separate progress measures. Reviews, checkpoint exams and upright and reversed finals can be revisited over time. The new course has a separate backup with safeguards against overwriting progress. Daily draws, reading rules, existing meanings and saved readings are preserved.
+
+The standalone H5 source includes touch scrolling and end-of-fan selection fixes. This entry identifies a web build and two source snapshots. The earlier package versions below retain their original numbering.
+
+[Build and backup guide](README.md) · [复建与备份说明](README.zh-CN.md)
+
 ## 2.3.5 / 微信0.5.3
 
 - 牌阵目录宽屏双列、手机单列，40个缩略图共用等比像素布局及原牌背，增加留白并保留真实牌位。
