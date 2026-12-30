@@ -1,12 +1,17 @@
 # 秘境梦屿 · Tarot Pocket
 
-[English](README.md) · **[打开网页版](https://tarot.georgelu.cn/)** · [开始学牌](https://tarot.georgelu.cn/#study/campus) · [查牌库](https://tarot.georgelu.cn/#lib) · [版本记录](CHANGELOG.md)
+[English](README.md) · **[打开网页版](https://tarot.georgelu.cn/)** · [开始学牌](https://tarot.georgelu.cn/#study) · [查牌库](https://tarot.georgelu.cn/#lib) · [版本记录](CHANGELOG.md)
 
 从一张牌图开始，学会用画面里的细节解释牌义，再把它放进新的生活情境。中文课程覆盖 78 张韦特塔罗牌。离线资源安装完成后，学牌、查牌和[抽牌解读](https://tarot.georgelu.cn/#draw)都可以断网使用。
 
-<img src="docs/images/web-0c578675b0d713-progress.png" width="260" alt="今天的学习，圣杯五与课程复习进度"> <img src="docs/images/web-0c578675b0d713-eight.png" width="260" alt="星币八看图练习，已选中地上单放的星币">
+## 从首页去哪里
 
-*左图是课程进度，右图是星币八看图练习。截图来自构建 `0c578675b0d713`，WebKit 移动端模拟，使用示例数据。*
+- **首页**可以抽取或重看当天的日运。点右上角「记录」找已保存的解读、未完成的牌局和备份。
+- **抽牌**提供 40 个情境。点「基本牌阵」查阅 27 种牌阵中每一张的位置、用法和来源。手上已有牌，点「用手中的牌解读」选择牌阵和情境，再逐张填入牌与方向。
+- **学牌**保留主课、考试、解阵练习和自由选牌。在「初学指南」下方展开「元素、数字与宫廷角色」即可速查。答卷开启后，查阅牌库、牌阵说明、速查表或解读会使本卷后续作答计作练习。只回首页、暂存或继续不会影响独立作答。
+- **牌库**可以按牌名和花色查找、收藏，分别看正逆位的牌义、图像、领域、对应和原典。
+
+手机上进入课程后，底栏仍可切换四个入口。如果旧页面还没有底栏，先暂存答卷，联网打开[新版首页](https://tarot.georgelu.cn/?edition=590e8a6872ecbc)。待离线资源安装完成，关闭这个网站的所有旧标签页和独立窗口，再用原浏览器重开。请保留网站数据。
 
 ## 先试一张星币八
 
@@ -27,24 +32,24 @@
 
 | 入口 | 对应源码 | 用途 |
 | --- | --- | --- |
-| [正式网页](https://tarot.georgelu.cn/) | [`release/moonroom-cb2c243f38a812`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-cb2c243f38a812) · [`f5db988`](https://github.com/georgelu-creator/tarot-pocket/commit/f5db98859b58ddefcd9b3125d6ad92038db8f358) | 现网构建 `cb2c243f38a812` |
+| [正式网页](https://tarot.georgelu.cn/) | [`release/moonroom-590e8a6872ecbc`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-590e8a6872ecbc) · [`94eac19`](https://github.com/georgelu-creator/tarot-pocket/commit/94eac1989be59c1aead104815762d9517f611de7) | 现网构建 `590e8a6872ecbc` |
 | 独立 H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | 移动网页端的触控牌扇和牌阵目录导航，此次提供源码 |
 | `main` | [开发说明](docs/DEVELOPMENT.md) | 保留 2.3.5 代码及 GitHub Pages 兼容入口，旧网址会跳转到正式网页 |
 
-两个发布分支各自保留发布时的快照，复建请使用下方对应命令。也可以查看[主课加载优化](https://github.com/georgelu-creator/tarot-pocket/commit/a95417fa508893808570490accc5634ab3a9097b)及上版[网页](https://github.com/georgelu-creator/tarot-pocket/commit/dfe67896a281d5cc716868719bbb5be2999f0947)和 [H5 源码](https://github.com/georgelu-creator/tarot-pocket/commit/6116173c6f9886b9d01145691dd1ff5b0de5a865)。本次没有发布微信小程序新版本。
+两个发布分支各自保留发布时的快照，复建请使用下方对应命令。也可以查看[主课加载优化](https://github.com/georgelu-creator/tarot-pocket/commit/a95417fa508893808570490accc5634ab3a9097b)及较早的[网页](https://github.com/georgelu-creator/tarot-pocket/commit/dfe67896a281d5cc716868719bbb5be2999f0947)和 [H5 源码](https://github.com/georgelu-creator/tarot-pocket/commit/6116173c6f9886b9d01145691dd1ff5b0de5a865)。本次没有发布微信小程序新版本。
 
 ### 在本地运行正式网页
 
 用 Node.js 24 构建，用 Python 3 预览。网页构建只使用 Node.js 内置模块。
 
 ```sh
-git clone --single-branch --branch release/moonroom-cb2c243f38a812 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+git clone --single-branch --branch release/moonroom-590e8a6872ecbc https://github.com/georgelu-creator/tarot-pocket.git tarot-web
 cd tarot-web
 node apps/moonroom/build.cjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-打开[本地预览](http://127.0.0.1:8080/)，可在 `apps/moonroom/dist/sw.js` 核对构建号 `cb2c243f38a812`。本地预览和正式域名的存储相互独立。
+打开[本地预览](http://127.0.0.1:8080/)，可在 `apps/moonroom/dist/sw.js` 核对构建号 `590e8a6872ecbc`。本地预览和正式域名的存储相互独立。
 
 ### 构建独立 H5
 
