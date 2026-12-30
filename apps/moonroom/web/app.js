@@ -9,7 +9,7 @@ const face=({id,reversed},cls='',loading='eager')=>`<img loading="${loading}" de
 const back='<img class="face backface" alt="" src="assets/design/card-back.svg">';
 const front=c=>`${C[c.id].name} · ${c.reversed?'逆位':'正位'}`, orientation=c=>c.reversed?'逆位':'正位';
 const nav=[['home','首页','home'],['draw','抽牌','practice'],['study','学牌','leaf'],['lib','牌库','cards']];
-const tabs={guide:'draw',table:'draw',result:'draw',manual:'draw',card:'lib',daily:'home',records:'draw'};
+const tabs={spreads:'draw',hands:'draw',guide:'draw',table:'draw',result:'draw',manual:'draw',card:'lib',daily:'home',records:'draw'};
 const act=(title,cmd,cls='ghost',extra='')=>`<button type="button" class="${cls}" data-do="${cmd}" ${extra}>${title}</button>`;
 const open=(t,r,cls)=>act(t,'go:'+r,cls);
 const paper=window.createReadingPaper({cards:C,esc,icon:I});
@@ -108,13 +108,44 @@ function renderShell(){
 }
 function go(next,replace=false){
   if(!replace&&path!==next){
-    if((history.state?.y??0)!==scrollY)history.replaceState({...history.state,y:scrollY},'');
+    // WebKit counts both kinds of history write. Store the open rows
+    // and offset together, and do not rewrite a restored entry.
+    const prev=history.state;
+    const spreadList=['hands','spreads'].includes(part)?Array.from(main.querySelectorAll('details[open]'),el=>el.dataset.spread):null;
+    if((prev?.y??0)!==scrollY||spreadList&&String(spreadList)!==String(prev?.spreadList||[])){
+     history.replaceState({...prev,y:scrollY,...(spreadList?{spreadList}:{})},'');
+    }
     const labels=part==='guide'&&next.startsWith('manual/'+id+'/')?(session.data.drafts[id]?.labels||PocketLabels.sessionNames(id)):null;
     history.pushState({depth:(history.state?.depth||0)+1,...(labels?{choice:{id,labels}}:{})},'','#'+next);
   }else if(replace)history.replaceState({depth:history.state?.depth||0},'','#'+next);
   return render(next,0);
 }
-function backPage(){if(layer.open)return dismiss(); if(history.state?.depth>0)return history.back();go(({guide:'draw',manual:'guide/'+id,table:id==='day'?'home':'guide/'+id,card:'lib',result:'draw',study:'study'})[part]||'home',true)}
+function backPage(){if(layer.open)return dismiss(); if(history.state?.depth>0)return history.back();go(({spreads:'draw',hands:'draw',guide:'draw',manual:'guide/'+id,table:id==='day'?'home':'guide/'+id,card:'lib',result:'draw',study:'study'})[part]||'home',true)}
+// Reference pages never read the course, its answers or its backup. An open
+// paper can subscribe to a single signal, also across tabs and reloads.
+const signalKey=location.pathname.startsWith('/alpha-1216/')?'tp-studio-paper':'tp-web-paper';
+window.TP.watchPaper=(started,listener)=>{
+ const token=String(started),used=token+'!';
+ const check=()=>localStorage.getItem(signalKey)===used;
+ if(!check())localStorage.setItem(signalKey,token);
+ window.TP.onReference=()=>{if(check())listener()};
+ return check;
+};
+window.addEventListener('storage',e=>{if(e.key===signalKey)window.TP.onReference?.()});
+function viewedReference(){
+ try{
+  const open=localStorage.getItem(signalKey);
+  if(!open||!/^\d+$/.test(open))return;
+  localStorage.setItem(signalKey,open+'!');
+  window.TP.onReference?.();
+  toast('答卷已保留。查阅后的作答仅计练习。');
+ }catch{toast('无法核对答卷状态，请检查浏览器储存权限。')}
+}
+window.TP.viewedReference=viewedReference;
+window.TP.closePaper=started=>{
+ window.TP.onReference=null;
+ if(localStorage.getItem(signalKey)?.replace('!','')===String(started))localStorage.removeItem(signalKey);
+};
 async function render(next,y=0){
   thumbnails?.disconnect();
   stopMotion(true);clearFlight();close();fan?.destroy();fan=null;session.expire();
@@ -147,6 +178,7 @@ async function render(next,y=0){
     switch(part){
       case 'home':home();break;
       case 'draw':gallery();break;
+      case 'hands':case 'spreads':spreadIndex(part==='hands');break;
       case 'records':records();break;
       case 'lib':library();break;
       case 'card':entry();break;
@@ -165,6 +197,7 @@ async function render(next,y=0){
       default:return go('home',true);
     }
     if(me!==ticket)return;
+    if(['lib','card','daily','result'].includes(part))viewedReference();
     if(history.state?.paper&&['result','daily'].includes(part)){
       const {kind,n}=history.state.paper;paperLayer(kind,n);return;
     }
@@ -209,7 +242,8 @@ function records(){
 const filters=(obj,active,cmd)=>`<div class="pills">${Object.entries(obj).map(([k,v])=>act(v,cmd+':'+k,'chip',`aria-pressed="${k===active}"`)).join('')}</div>`;
 function gallery(){
  const last=Object.values(session.data.drafts).filter(d=>d.id!=='day').sort((a,b)=>b.at-a.at)[0];
- main.innerHTML=title('THE READING ROOM','选择牌阵')+dailyTile()+(last?open(`继续上次 · ${S[last.id].name}　 ${last.picked.length} / ${D.size(last.id)}`,'table/'+last.id,'continuation'):'')+filters(groups,filter,'group')+'<div id="grid" class="scene-groups"></div>';
+ main.innerHTML=title('THE READING ROOM','选择牌阵')+dailyTile()+
+ '<div class="spread-actions">'+open('基本牌阵 · 27 种','spreads','ghost')+open('用手中的牌解读','hands','ghost')+'</div>'+(last?open(`继续上次 · ${S[last.id].name}　 ${last.picked.length} / ${D.size(last.id)}`,'table/'+last.id,'continuation'):'')+filters(groups,filter,'group')+'<div id="grid" class="scene-groups"></div>';
  // Keep all six sections mounted. Category chips locate, never filter.
  const sceneButton=s=>open(`${diagram(spread(s.id),'tiny')}<div><strong>${displayName(s.id)}</strong><p>${s.id==='sc18'?'心里有了一个选择，看看牌面更支持哪一边。':s.id==='sc13'?'投入了时间却总卡在同一处，看看复习时哪些方法值得调整。':esc(s.description)}</p><small>${D.size(s.id)} 张 ${session.data.drafts[s.id]?' · 已暂存':''}</small></div>`,'guide/'+s.id,'scene');
  $('#grid').innerHTML=Object.entries(groups).map(([key,label])=>{
@@ -219,6 +253,30 @@ function gallery(){
    }).sort((a,b)=>D.size(a.id)-D.size(b.id));
    return `<section aria-labelledby="group-${key}"><h2 id="group-${key}" tabindex="-1">${label} <small>${list.length}</small></h2><div class="catalog">${list.map(sceneButton).join('')}</div></section>`;
  }).join('');
+}
+function spreadIndex(manual){
+ const scenes=window.TAROT_READING_SCENARIOS;
+ const rows=[...new Set(scenes.map(s=>s.spreadId))].map(key=>spreads[key]).sort((a,b)=>a.positions.length-b.positions.length);
+ const picker=d=>scenes.filter(s=>s.spreadId===d.id).map(s=>
+  open(esc(displayName(s.id)),manual?'manual/'+s.id+'/'+D.newLens(s.id,'general'):'guide/'+s.id,'ghost')).join('');
+ main.innerHTML=title('THE READING ROOM',manual?'用手中的牌解读':'基本牌阵',
+  manual?'先选你已摆好的牌阵，再按牌位填入牌和方向。':'按张数查找。点开牌阵，看每一张负责回答什么。')+
+  '<div class="spread-index">'+rows.map(d=>`<details data-spread="${esc(d.id)}">
+   <summary>${diagram(d,'tiny')}<strong>${esc(d.name)}</strong><small>${d.positions.length} 张</small></summary>
+   <div class="spread-copy"><p>${esc(d.bestFor)}</p>
+   <ol>${d.positions.map(p=>'<li><strong>'+esc(p.label)+'</strong><p>'+esc(p.description||p.prompt||p.question)+'</p></li>').join('')}</ol>
+   ${d.readingTip?'<h3>怎样串联这些位置</h3><p>'+esc(d.readingTip)+'</p>':''}
+   <h3>不适合怎样使用</h3><p>${esc(d.avoid)}</p>
+   ${d.variant?'<p>'+esc(d.variant)+'</p>':''}
+   <h3>来源与版本</h3><p>${d.source.url?.startsWith('https://')?'<a target="_blank" rel="noreferrer" href="'+esc(d.source.url)+'">'+esc(d.source.title)+'</a>':esc(d.source.title)}</p>
+   <p>${esc(d.source.note.includes("用户")?"本应用的牌位编排，供对照使用。":d.source.note)}</p><h3>${manual?'按下面的情境选牌':'选择解读情境'}</h3>
+   <div class="spread-links">${picker(d)}</div></div></details>`).join('')+'</div>';
+ for(const el of main.querySelectorAll('[data-spread]')){
+  el.open=history.state?.spreadList?.includes(el.dataset.spread)===true;
+  el.ontoggle=()=>{
+   if(el.isConnected&&el.open)viewedReference();
+  };
+ }
 }
 function layout(d){
  const spec={decision:[[2,3],[1,2],[3,2],[1,1],[3,1]],'relation-cross':[[1,2],[3,2],[2,1],[2,2],[2,3]],celtic:[[2,2],[3,2],[2,1],[2,3],[1,2],[4,2],[5,4],[5,3],[5,2],[5,1]]};

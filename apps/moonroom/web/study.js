@@ -1149,6 +1149,10 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       ${course.map()}
       ${memory.menu()}
       ${button('basic','<span><b>初学指南 · 先听懂问题</b><small>从起源、花色和宫廷人物，到独立回应一个人</small></span>'+icon('arrow'),'studio-start',0)}
+      <details class="study-track" data-structure><summary><b>元素、数字与宫廷角色</b><span>速查</span>${icon('arrow')}</summary>
+        ${[['四元素',Object.values(suits)],['数字一至十',numbers.slice(1,11)],['宫廷角色',numbers.slice(11)]].map(([title,lines])=>
+          '<h3>'+title+'</h3>'+lines.map(x=>'<p>'+esc(x)+'</p>').join('')).join('')}
+      </details>
       <details class="study-track" ${due?'open':''}><summary><b>待回想 ${due}</b><span>无提示回顾 ${ids.filter(revisited).length}</span>${icon('arrow')}</summary>
         <p>已巩固 ${ids.filter(solid).length} 张。练过正逆位并连续两次在到期回想中无提示通过，才计入巩固。题目会轮换复用，此记录只反映练习表现。</p>
         ${completed?`<div class="study-queue">${ids.filter(learned).sort(orderDue).map(k=>
@@ -1494,7 +1498,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       render(report(id,s,early));
     }
     const lab=window.makeCardLab({face,label,esc,button,root,
-      show:html=>render(html),leave:()=>{current='';render(journey())}});
+      show:html=>render(html),leave:()=>{current='';route='';render(journey())}});
     // A direct course link omits the old multi-card exercises. Leave the
     // current screen intact on network failure or when the user navigates away.
     let pendingExit=0;
@@ -1725,6 +1729,8 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
         return;
       }
       root.innerHTML=`<section class="study-shell ${current||route?'study-focus':''}">${temporary?'<p class="study-warning">当前浏览器无法保存进度，离开页面后可能丢失。</p>':''}${content}</section>`;
+      const structure=root.querySelector('[data-structure]');
+      if(structure)structure.ontoggle=()=>{if(structure.open)window.TP?.viewedReference?.()};
       const shell=root.firstElementChild;
       shell.onclick=click;
       course.path.wire(shell);
@@ -1773,6 +1779,12 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
         window.scrollTo?.(0,0);
         const title=shell.querySelector('h1');
         if(title){title.tabIndex=-1;title.focus({preventScroll:true})}
+        // Move only a partly obscured step. Long lessons still open at the top.
+        const step=shell.querySelector('.studio-page>.study-primary');
+        if(step&&window.innerWidth<=800){
+          const r=step.getBoundingClientRect(),edge=document.getElementById('tabs')?.getBoundingClientRect().top;
+          if(edge>0&&r.top<innerHeight&&r.bottom>edge-8)step.scrollIntoView({block:'nearest'});
+        }
       }
     }
     if(cardId==='campus')campus('resume');

@@ -195,12 +195,17 @@
 }
 
 
-/* Focused lessons keep their own exit; never park fixed navigation on top of an answer. */
+/* A lesson is still part of the app. Reserve the fixed tab bar when scrolling
+   a clue, an answer or the lesson footer into view, including on re-entry. */
 .study-focus .study-steps{grid-template-columns:repeat(4,1fr)}
+#mast .brand{min-height:44px}
 @media(max-width:800px){
- body:has(.study-focus,.study-finish) #tabs,
- body:has(.study-focus,.study-finish) #mast{display:none}
- .page.study:has(.study-focus,.study-finish){padding-block:calc(6px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-bottom))}
+ html:has(.study-focus,.study-finish){scroll-padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+ body:has(.study-focus,.study-finish) #mast .headin{height:52px}
+ .page.study:has(.study-focus,.study-finish){padding-block:4px calc(84px + env(safe-area-inset-bottom))}
+ .study-shell.campus{gap:10px;padding-bottom:16px}
+ .campus>.ca-art:not(.ca-marked){width:min(100%,210px,21svh)}
+ .study-shell.campus :is(button,input,textarea,select,summary){scroll-margin-block:8px}
  .study-shell .study-foot,.study-focus .study-notes,.study-feedback .study-primary{scroll-margin-block:6px calc(10px + env(safe-area-inset-bottom))}
  .study-shell .studio-helps .study-link{min-height:44px}
 }
@@ -218,5 +223,36 @@
 #tabs .navitem{padding-inline:2px;width:100%;white-space:nowrap}
 @media(max-width:800px){
  #tabs:not([hidden]){width:100%}
- body:has(.study-focus,.study-finish) #tabs:not([hidden]),html:has(.search:focus) #tabs:not([hidden]){display:none}
+ html:has(.search:focus) #tabs:not([hidden]){display:none}
+}
+
+/* Leave the clue and its targets together on short mobile displays. */
+@media(max-width:800px) and (max-height:720px){
+ .course-page:has(.lens-point){display:flex;flex-direction:column;padding-top:0}
+ .course-page:has(.lens-point)>.read-clinic{order:1;margin-top:8px}
+ .course-page:has(.lens-point)>h2{margin-block:3px}
+ .course-page:has(.lens-point)>p{margin-block:3px;line-height:1.5}
+ .course-page:has(.lens-point)>.lens-board{width:100%;margin:8px auto}
+}
+.spread-actions,.spread-links{display:flex;gap:8px;margin:12px 0}
+.spread-actions button,.spread-links button{flex:1;padding-inline:6px;min-height:46px}
+.spread-index{max-width:680px;margin:auto}
+.spread-index details{background:#fffcf8;border:1px solid #e6ddd3;border-radius:18px;margin:10px 0}
+.spread-index summary{display:flex;cursor:pointer;align-items:center;gap:14px;padding:14px;min-height:68px}
+.spread-index summary::after{content:'＋';color:var(--purple)}
+.spread-index details[open] summary::after{content:'－'}
+.spread-index summary strong{flex:1}
+.spread-index summary .diagram{width:48px;height:46px}
+.spread-index .spread-copy{padding:0 18px 16px;overflow-wrap:anywhere}
+.spread-copy h3{font-size:1rem;margin-top:18px}
+.spread-copy p,.spread-copy ol{line-height:1.75;margin:5px 0}
+.spread-copy ol{padding-left:1.5em}
+.spread-copy li{padding-block:4px}
+.spread-copy a{color:var(--purple);text-decoration:underline}
+.spread-links{flex-direction:column}
+@media(max-width:800px) and (max-height:680px){
+ .study-shell .studio-page:not(.studio-observe)>p{line-height:1.55;margin-block:6px}
+ .study-shell .studio-page:not(.studio-observe)>h2{margin:5px 0}
+ .study-shell .studio-page>.studio-demo{margin-block:8px;padding:9px}
+ .study-shell .studio-page>.study-primary{margin-top:8px}
 }

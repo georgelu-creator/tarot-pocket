@@ -69,7 +69,17 @@ function save(held=false){
   return true;
  }
  try{
-  if(raw!==localStorage.getItem(storeKey)){lock('另一个窗口已更新进度');return false}
+  const latest=localStorage.getItem(storeKey);
+  if(raw!==latest){
+   // Merge only the assistance flag from a reference tab. Any other
+   // difference is still a conflicting edit, including a different draft.
+   const previous=E.decode(raw);
+   if(previous.book&&s.book&&!previous.book.outside){
+    previous.book.outside=true;
+    if(E.encode(previous)===latest){s.book.outside=true;raw=latest}
+   }
+   if(raw!==latest){lock('另一个窗口已更新进度');return false}
+  }
   if(s.book&&!reliable())s.book.valid=false;
   if(reliable())s.last=Math.max(s.last,now());
   // Scroll retention is transient; never leak it into a backup.

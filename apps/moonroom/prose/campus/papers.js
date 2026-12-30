@@ -91,7 +91,7 @@ function exams(){
    (showWait?note('刚看过相关内容。最早 '+new Date(until).toLocaleString('zh-CN')+' 可以独立作答。保留题还未使用。'):'');
  };
  draw(head('独立考试','从诊断到闭卷')+
- note('可分次作答，交整卷前不揭答案。暂停后可退出考试页，保留题一经展示就不再用于新卷。打字只用于客观回忆和开放作答，跳过保留未测。')+
+ note('可分次作答，交整卷前不揭答案。暂停后可退出考试页，保留题一经展示就不再用于新卷。查阅牌库、牌阵说明、速查表或解读后，本卷后续作答只计练习。打字只用于客观回忆和开放作答，跳过保留未测。')+
  exam('I')+list('主题小考 · 完成本主题后开放',chapters.map((_,i)=>exam('T'+i)).join(''))+
  '<h2>阶段考</h2><p>累计 13、41、57、78 张。逐张回忆，另有结构与情境练习。</p>'+grid(stageEnds.map((_,i)=>exam('S'+(i+1))).join(''))+
  '<h2>期末</h2><p>完成 78 张初识后开放。A、B 各三场，每场 26 张。首考、补考与延迟卷分开记录。看过答案或提示后，相关保留卷会等满 24 小时再开放。看过报告也会重新计时。只做辨认仍会使用这份试卷，回忆单列为未测。</p>'+link('home','回课程练习')+link('exams','刷新开放时间')+
@@ -231,8 +231,20 @@ function markedArt(it,spots){
  return `<div class="ca-art ca-mask ca-marked ${count?'ca-no-title':''} ${hideTop?'':'ca-no-number'} ${d==='r'?'ca-rev':''}">
  <img src="assets/cards/${id}.webp" alt="待辨认牌面 · ${sideName(d)}，可切换文字辅助" width="210" height="350">${rings}</div>`;
 }
+let checkReference;
+function watchReference(b){
+ if(!window.TP?.watchPaper||checkReference||b.outside||b.pos>=b.items.length)return;
+ const sync=()=>{
+  if(s.book!==b||b.outside||b.pos>=b.items.length)return;
+  b.outside=true;
+  save();
+ };
+ checkReference=window.TP.watchPaper(b.started,sync);
+ if(checkReference())sync();
+}
 function paper(){
  const b=s.book,it=b.items[b.pos],len=b.items.length;
+ watchReference(b);
  if(b.legacy!==legacyMark())b.outside=true;
  if(!it)return draw(head(title(b.k),'已完成 '+len+' 项')+go('paperSubmit','交整卷并查看报告')+link('pause','暂存'),{menu:false});
  if(b.rest)return draw(head(title(b.k),'完成第 '+b.pos/26+' 场')+go('paperContinue','进入下一场')+btn('pause','保存，稍后继续'),{menu:false});
@@ -265,11 +277,15 @@ function paper(){
     (visual?link('paperDescribe','看文字辅助 · 只计辨认'):'');
   }else html+=fields(d)+go('paperName','锁定答案')+link('paperBlank','只做识别，留待下次默写');
  }
+ if(b.outside)html+=note('已查阅参考内容。本卷后续作答只计练习，已锁定的答案保留。');
  draw(html+grid(link('paperSkip','跳过本项')+link('pause','暂存答卷')),{menu:false});
  root.querySelectorAll('input,textarea').forEach((x,i)=>{x.value=b.draft?.[i]||'';x.oninput=()=>{if(s.book===b&&root.contains(x)){b.draft=values();save()}}});
 }
 function paperStep(input){
  const b=s.book,it=b.items[b.pos];
+ // Check before recording an answer even if its last action needs no draft write.
+ if(checkReference?.())b.outside=true;
+ if(raw!==localStorage.getItem(storeKey)&&!save())return;
  delete b.draft;
  const at=now();
  const help=it.help||aids(it.id,it.d,at);
@@ -330,7 +346,8 @@ function submit(){
   }
   return {...base,g,points:kind==='reserved'&&!credit?0:g.points,assisted:kind==='reserved'&&!credit,proof,disputed};
  });
- s.runs.push({k,at,started:b.started,valid,results});s.book=null;save();report(k);
+ s.runs.push({k,at,started:b.started,valid,results});s.book=null;checkReference=null;save();report(k);
+ if(!blocked)window.TP?.closePaper?.(b.started);
 }
 function report(k){
  const r=run(k),rows=r.results,recall=rows.filter(x=>x.g||x.identified),closed=rows.filter(x=>extraQuestion(x)||x.identified);
