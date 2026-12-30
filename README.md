@@ -1,12 +1,17 @@
 # Tarot Pocket · 秘境梦屿
 
-[中文说明](README.zh-CN.md) · **[Open the web app](https://tarot.georgelu.cn/)** · [Start a lesson](https://tarot.georgelu.cn/#study/campus) · [Browse the deck](https://tarot.georgelu.cn/#lib) · [What changed](CHANGELOG.md)
+[中文说明](README.zh-CN.md) · **[Open the web app](https://tarot.georgelu.cn/)** · [Study](https://tarot.georgelu.cn/#study) · [Browse the deck](https://tarot.georgelu.cn/#lib) · [What changed](CHANGELOG.md)
 
 Learn to read the 78 Rider–Waite–Smith cards in Chinese. Start with a detail in the illustration, connect it to a meaning, then try that interpretation in a new situation. The course, card library and [readings](https://tarot.georgelu.cn/#draw) work offline after installation.
 
-<img src="docs/images/web-0c578675b0d713-progress.png" width="260" alt="Course overview with today's card, the Five of Cups, and review progress"> <img src="docs/images/web-0c578675b0d713-eight.png" width="260" alt="Eight of Pentacles exercise with the coin on the ground selected">
+## Find your way around
 
-*Course overview and an Eight of Pentacles exercise. WebKit mobile layout with sample data from build `0c578675b0d713`.*
+- **Home (首页)** opens today's card. **Records (记录)** at the top right contains past readings, unfinished spreads and backups.
+- **Draw (抽牌)** offers 40 scenarios. Open **基本牌阵** for the positions, limits and sources of 27 spread layouts. To enter physical cards, choose **用手中的牌解读**, pick a layout and a scenario, then set the cards and orientations.
+- **Study (学牌)** includes the course, exams, spread practice and individual cards. Open **元素、数字与宫廷角色** below the beginner guide for a quick reference. While an exam is open, consulting the deck, spread notes, a reading or the reference makes subsequent answers count as practice. Going home or pausing alone preserves independent credit.
+- **Deck (牌库)** lets you search and bookmark cards, change orientation, and explore imagery, meanings, topics, correspondences and sources.
+
+All four destinations stay available during lessons on mobile. If an older installation still hides the tabs, save the paper and open the [updated home page](https://tarot.georgelu.cn/?edition=590e8a6872ecbc) online. Once the offline package has finished installing, close all tabs and windows for this site and reopen it in the same browser. Keep your site data.
 
 ## Try one card
 
@@ -27,7 +32,7 @@ Look at the Eight of Pentacles. Which coin is under the tool? Which ones hang in
 
 | Target | Source | What it builds |
 | --- | --- | --- |
-| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-cb2c243f38a812`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-cb2c243f38a812) · [`f5db988`](https://github.com/georgelu-creator/tarot-pocket/commit/f5db98859b58ddefcd9b3125d6ad92038db8f358) | Web build `cb2c243f38a812` |
+| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-590e8a6872ecbc`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-590e8a6872ecbc) · [`94eac19`](https://github.com/georgelu-creator/tarot-pocket/commit/94eac1989be59c1aead104815762d9517f611de7) | Web build `590e8a6872ecbc` |
 | Standalone H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | Touch card fan and spread navigation for the mobile web client. Source only. |
 | `main` | [Development guide](docs/DEVELOPMENT.md) | Earlier 2.3.5 code and the GitHub Pages compatibility entry, which forwards to the live website. |
 
@@ -38,13 +43,13 @@ The release branches preserve separate snapshots. Earlier snapshots include the 
 Use Node.js 24 to build and Python 3 to preview. The web build uses Node's built-in modules.
 
 ```sh
-git clone --single-branch --branch release/moonroom-cb2c243f38a812 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+git clone --single-branch --branch release/moonroom-590e8a6872ecbc https://github.com/georgelu-creator/tarot-pocket.git tarot-web
 cd tarot-web
 node apps/moonroom/build.cjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-Open [localhost](http://127.0.0.1:8080/) and look for `cb2c243f38a812` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
+Open [localhost](http://127.0.0.1:8080/) and look for `590e8a6872ecbc` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
 
 ### Build the standalone H5 client
 
