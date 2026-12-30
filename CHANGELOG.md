@@ -1,5 +1,13 @@
 # Changelog · 版本记录
 
+## 2026-12-30 UTC · [手机导航与牌阵资料](https://github.com/georgelu-creator/tarot-pocket/commit/94eac1989be59c1aead104815762d9517f611de7) · `590e8a6872ecbc`
+
+- 修复小屏课程中顶部记录与底部导航同时消失、看图按钮被挡，以及退出精练后刷新误回主课的问题。
+- 在抽牌页恢复基本牌阵参考与手动解读入口。快速往返时合并浏览器历史写入。学牌页可集中查阅四元素、数字和宫廷角色。
+- 查阅参考内容后保留当前答卷、草稿和已锁定的答案，后续作答按辅助练习处理。日运、随机抽牌、原有释义和历史记录格式保持不变。
+
+Mobile lessons keep navigation and records accessible. The draw screen restores spread references and manual entry. Quick reference is available in Study. Looking up answers during an exam preserves earlier work and marks subsequent responses as assisted.
+
 ## 2026-12-30 · [慢网下的首次离线安装](https://github.com/georgelu-creator/tarot-pocket/commit/f5db98859b58ddefcd9b3125d6ad92038db8f358) · `cb2c243f38a812`
 
 首次安装时，如果牌图下载慢，浏览器会在两张图之间短暂等待，给前台打开课程留出带宽。首次备齐 78 张牌图可能多花一点时间。已有离线包的升级、断点续装和单独修复保持原来的下载方式。
