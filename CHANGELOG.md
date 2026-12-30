@@ -1,10 +1,10 @@
 # Changelog · 版本记录
 
-## 2026-12-31 (UTC+8) · [牌库图片加载](https://github.com/georgelu-creator/tarot-pocket/commit/b914b647f434ab1db65410e9fa96acad023985f5) · `e9a0dae67eea10`
+## 2026-12-31 (UTC+8) · [牌库图片加载](https://github.com/georgelu-creator/tarot-pocket/commit/365d4c816a30e38202c439b480440e5ba8de553c) · `1790e81c6ee149`
 
-从牌库切到抽牌时，大量排队的原图可能让牌阵说明长时间停在加载画面。牌库现在每批最多同时加载两张图。筛选、滚动或离开后，移除队列里已经不需要的图片。原图、牌义与抽牌逻辑不变。
+从牌库切到抽牌时，大量排队的原图可能让牌阵说明长时间停在加载画面。牌库现在每批最多同时加载两张图。筛选、滚动或离开后，移除队列里已经不需要的图片。切换页面时，网页还会通知浏览器停止加载上一页未完成的牌图。浏览器有时仍会传完已发出的请求。原图、牌义与抽牌逻辑不变。
 
-The deck grid loads up to two illustrations at a time. Scrolling, filtering or leaving the grid drops queued images you no longer need, leaving bandwidth for the next page. The artwork and readings are unchanged.
+The deck grid loads up to two illustrations at a time. Scrolling, filtering or leaving the grid drops queued images you no longer need, leaving bandwidth for the next page. On navigation the app asks the browser to stop unfinished artwork requests from the old view. Some browsers may finish those transfers. The artwork and readings are unchanged.
 
 ## 2026-12-30 UTC · [手机导航与牌阵资料](https://github.com/georgelu-creator/tarot-pocket/commit/94eac1989be59c1aead104815762d9517f611de7) · `590e8a6872ecbc`
 
