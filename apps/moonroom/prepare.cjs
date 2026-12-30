@@ -31,13 +31,27 @@ async function download(cache,file){
  await cache.put(url,res);
 }
 async function installEdition(cache,retry){
+ // Only original artwork can be shared across editions. Check the response,
+ // scope and new manifest before copying; never modify the previous cache.
+ const prior=self.registration.active&&(await caches.keys()).reverse().find(k=>
+  k!==version&&k.startsWith(prefix)&&/^[a-f0-9]{14}$/.test(k.slice(prefix.length)));
+ const image=file=>file.startsWith('assets/cards/');
  const install=async f=>{
+  const url=new URL(f,self.registration.scope);
   // Reuse only verified entries from an interrupted installation.
-  if(retry&&await intact(f,await cache.match(new URL(f,self.registration.scope))))return;
+  if(retry&&await intact(f,await cache.match(url)))return;
+  if(prior&&image(f)){
+   const source=await caches.match(url,{cacheName:prior});
+   if(source&&source.url===url.href&&source.type==='basic'&&
+     source.headers.get('content-type')?.split(';')[0].trim().toLowerCase()==='image/webp'&&
+     await intact(f,source.clone())){
+    await cache.put(url,source);
+    return;
+   }
+  }
   await download(cache,f);
  };
  // Leave room for a gesture, a new lesson or a full reading on a cold visit.
- const image=file=>file.startsWith('assets/cards/');
  const scripts=files.filter(f=>!image(f));
  for(let i=0;i<scripts.length;i+=3){
   const results=await Promise.allSettled(scripts.slice(i,i+3).map(install));

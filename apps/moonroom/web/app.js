@@ -749,6 +749,35 @@ if(location.hash.startsWith('#result/')&&history.state?.angle){
 }
 render(location.hash.slice(1)||'home');
 if(location.protocol!=='file:'&&'serviceWorker' in navigator){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('离线缓存未就绪',e.message)));
+ // A slow first install can outlive the browser's install-event deadline.
+ // Resume once, only if this build left a checkpoint and has no active owner.
+ const workers=navigator.serviceWorker;
+ const warn=e=>console.warn('离线缓存未就绪',e.message);
+ async function install(){
+  const registration=await workers.register('./sw.js');
+  const pending=registration.installing,edition=new URLSearchParams(revision).get('edition');
+  if(!pending||registration.active||workers.controller||!edition)return;
+  let timer;
+  function observe(){
+   if(['installing','parsed'].includes(pending.state)&&registration.installing===pending)return;
+   clearTimeout(timer);
+   pending.removeEventListener('statechange',observe);
+   if(registration.active||registration.waiting||workers.controller)return;
+   setTimeout(()=>resume().catch(warn),1000);
+  }
+  async function resume(){
+   if(!navigator.onLine||workers.controller||!('caches' in window))return;
+   const prefix=location.pathname.startsWith('/alpha-1216/')?'tp-moonroom-':'tp-web-offline-';
+   if(!await caches.has(prefix+edition))return;
+   const current=await workers.getRegistration();
+   if(current?.active||current?.waiting||current?.installing)return;
+   await workers.register('./sw.js');
+  }
+  pending.addEventListener('statechange',observe);
+  // A detached installer may disappear before the event reaches this page.
+  timer=setTimeout(observe,305000);
+  observe();
+ }
+ window.addEventListener('load',()=>install().catch(warn));
 }
 })();
