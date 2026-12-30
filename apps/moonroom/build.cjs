@@ -33,5 +33,7 @@ const prose=['motifs','voices','dialogue','position-checks'].map(name=>fs.readFi
 fs.writeFileSync(contextFile,[...prose,fs.readFileSync(contextFile,'utf8')].join('\n;\n'));
 const studyFile=path.join(dist,'study.js');
 const lessons=['practice-unit.js','card-lab.js'].map(name=>fs.readFileSync(path.join(__dirname,'prose',name),'utf8'));
-fs.writeFileSync(studyFile,[require('./prose/application.cjs')(),...lessons,fs.readFileSync(studyFile,'utf8')].join('\n'));
+const revisions=require('./prose/application.cjs')();
+const studyIndex=require('./prose/study-index.cjs')(revisions);
+fs.writeFileSync(studyFile,[studyIndex,revisions,...lessons,fs.readFileSync(studyFile,'utf8')].join('\n'));
 require('./prepare.cjs');

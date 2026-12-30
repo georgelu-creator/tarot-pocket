@@ -2,11 +2,11 @@
 (() => {
   'use strict';
   const STORE=window.location?.pathname?.startsWith('/alpha-1216/')?'tp-studio-study-v1':'tp-web-study-v1';
-  const refs={...window.TAROT_CARD_REFERENCE.byId};
+  const refs={...(window.StudyIndex?.refs||window.TAROT_CARD_REFERENCE.byId)};
   refs.w02={...refs.w02,misread:'人还站在城墙上衡量方向，光凭这幅图看不出计划已经实施'};
   refs.c09={...refs.c09,misread:'这里能看出一个人的满足，同行的人是否也快乐，还得听他们自己说'};
   refs.p12={...refs.p12,symbols:refs.p12.symbols.map(x=>x.detail==='被认真注视的星币'?{...x,detail:'手中平托的星币'}:x)};
-  const courses=window.TAROT_LEARNING_DEPTH.cards;
+  const courseFor=id=>window.TAROT_LEARNING_DEPTH.cards[id];
   const deck=Object.fromEntries(window.TAROT_READING_DECK.cards.map(({id,name,number,suit,element})=>[id,{name,number,suit,element}]));
   // Coordinates are percentages of the original upright card. Each pin is
   // paired in order with an observed detail, never with the result of a reading.
@@ -1160,7 +1160,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
         <div class="study-chapter-content">${progress.chapter===i?tiles(group):''}</div></details>`).join('')}`;
   }
 
-  const pairFor=id=>courses[id].integration.cards[1];
+  const pairFor=id=>courseFor(id).integration.cards[1];
   const paired=(id,s)=>!!s?.paired&&learned(id)&&learned(pairFor(id));
   const stepLabels=(id,s)=>paired(id,s)?reviewSteps:steps;
   const walk=id=>window.Walkthrough[id];
@@ -1223,7 +1223,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
 
   function task(id,s){
     if(s.format===5&&!paired(id,s))return singleTask(id,s);
-    const course=courses[id].integration, pair=pairFor(id), {seed,step}=s, r=row(id).round||0;
+    const course=courseFor(id).integration, pair=pairFor(id), {seed,step}=s, r=row(id).round||0;
     const l=lessons[id];
     const polarity=(Math.floor(ids.indexOf(id)/2)+r)%2?'reversed':'upright';
     const rev=polarity==='reversed';
@@ -1275,7 +1275,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       // Keep the existing orientation, option IDs, shuffle and saved-pick semantics.
       // The incorrect example and its explanation belong to the same case.
       const turned=!['w12','c02','c14','m20'].includes(id);
-      const unit=turned?courses[id].application:courses[id].foundation;
+      const unit=turned?courseFor(id).application:courseFor(id).foundation;
       const exercise=r%2?unit.review:unit.questions[0];
       const correct=exercise.options.find(o=>o.id===exercise.correct);
       const alternatives=exercise.options.filter(o=>o.id!==exercise.correct);
@@ -1495,6 +1495,20 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     }
     const lab=window.makeCardLab({face,label,esc,button,root,
       show:html=>render(html),leave:()=>{current='';render(journey())}});
+    // A direct course link omits the old multi-card exercises. Leave the
+    // current screen intact on network failure or when the user navigates away.
+    let pendingExit=0;
+    const outside=show=>async value=>{
+      const ticket=++pendingExit, page=root.firstElementChild;
+      if(!window.TAROT_LEARNING_DEPTH){
+        window.TP.toast('正在打开练习…');
+        try{await window.TP.legacyLesson()}catch{
+          if(ticket===pendingExit&&page===root.firstElementChild)window.TP.toast('练习未载入，请检查离线资源后再点一次。');
+          return;
+        }
+      }
+      if(ticket===pendingExit&&page===root.firstElementChild)show(value);
+    };
     async function campus(where){
       const prev=root.firstElementChild;
       try{await window.TP.academy()}catch{
@@ -1504,7 +1518,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       if(prev!==root.firstElementChild||!window.location.hash.startsWith('#study'))return;
       current='';route='campus';window.TP.lessonRoute(route);
       window.CampusMount({root,where,esc,label,deck,roleNotes,suits,numbers,refs,learned,legacyDue:dueNow,
-        leave:()=>{route='';render(journey())},studio:k=>trail.begin(k),lab:k=>lab('lab',k)});
+        leave:outside(()=>{route='';render(journey())}),studio:outside(k=>trail.begin(k)),lab:outside(k=>lab('lab',k))});
     }
     function click(event){
       const control=event.target.closest('[data-study]');

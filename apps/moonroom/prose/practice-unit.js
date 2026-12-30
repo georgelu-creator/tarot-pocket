@@ -1,6 +1,6 @@
 // Presentation order is assigned by the caller, never by the source file.
 window.practiceUnit=(id,reversed)=>{
- const unit=window.TAROT_LEARNING_DEPTH.cards[id][reversed?'application':'foundation'];
+ const unit=(window.TAROT_LEARNING_DEPTH||window.StudyIndex).cards[id][reversed?'application':'foundation'];
  const rewrite=(q,round)=>{
    const entry=window.PracticeRevisions[id+'-'+round];
    if(!entry)return q;

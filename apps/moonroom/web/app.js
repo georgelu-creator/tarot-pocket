@@ -33,9 +33,10 @@ const load=name=>{
 };
 const reference=()=>Promise.all(['card-knowledge','card-reference'].map(load));
 const reader=()=>Promise.all([load('interpret'),load('card-reference'),load('offline-reading'),load('reading-depth'),load('reading-context'),load('reading-major'),load('reading-firewater'),load('reading-airearth')]);
-const lesson=async()=>{await Promise.all([load('card-reference'),load('learning-depth'),load('walkthrough'),load('transfer'),load('bridges'),load('practice-prompts'),load('curriculum'),load('spread-lessons'),load('chapter-cases'),load('chapter-matrix'),load('chapter-path'),load('course'),load('fresh-cases'),load('studio-play')]);await load('study')};
+const legacyLesson=()=>load('learning-depth');
+const lesson=async target=>{await Promise.all([target==='campus'?null:legacyLesson(),load('walkthrough'),load('transfer'),load('bridges'),load('practice-prompts'),load('curriculum'),load('spread-lessons'),load('chapter-cases'),load('chapter-matrix'),load('chapter-path'),load('course'),load('fresh-cases'),load('studio-play')]);await load('study')};
 const toast=msg=>{const box=$('#toast');box.textContent=msg;box.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('on'),2350)};
-window.TP={toast,academy:()=>load('academy'),lessonRoute:cid=>{
+window.TP={toast,legacyLesson,academy:()=>load('academy'),lessonRoute:cid=>{
  if(part!=='study')return;
  const next='study'+(cid?'/'+cid:'');
  if(path!==next){path=next;id=cid||'';history.replaceState({...history.state},'','#'+path)}
@@ -138,7 +139,7 @@ async function render(next,y=0){
     if(['guide','result','manual'].includes(part)&&!(part==='guide'&&id==='day'))await reader();
     if(part==='manual'&&id==='day')return go('guide/day',true);
     if(part==='lib'||part==='card')await Promise.all(['atlas','definitions','attributions','encyclopedia','major-history','minor-history'].map(load));
-    if(part==='study')await lesson();
+    if(part==='study')await lesson(id);
     if(['home','draw'].includes(part)&&session.data.daily)await load('card-reference');
     if(me!==ticket)return;
     if(['table','guide','manual'].includes(part)&&!Object.hasOwn(S,id))return go('draw',true);
