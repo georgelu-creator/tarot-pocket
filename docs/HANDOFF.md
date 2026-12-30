@@ -1,5 +1,14 @@
 # Continue on another computer · 跨电脑接力
 
+## 2026-12-30 · Web source map · 正式网页源码入口
+
+- [正式网页](https://tarot.georgelu.cn/) `cb2c243f38a812` 对应 [`release/moonroom-cb2c243f38a812`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-cb2c243f38a812) · [`f5db988`](https://github.com/georgelu-creator/tarot-pocket/commit/f5db98859b58ddefcd9b3125d6ad92038db8f358)。用 [README 中文版](../README.zh-CN.md) 的网页命令构建。检查 `apps/moonroom/dist/sw.js` 的构建号，预览时从该目录根路径提供服务。
+- [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) 是独立 H5 牌扇与目录导航源码。本次未发布微信小程序。下方历史交接中的版本、测试范围和构建步骤适用于各自日期。
+- The website and H5 builds were reproduced from their separate source snapshots. Keep the release commits pinned. The [default guide](https://github.com/georgelu-creator/tarot-pocket/blob/main/README.md) lives on `main`. Its existing Pages workflow builds the compatibility entry on pushes to `main`. Preserve the redirect and legacy export route.
+- 主课直达只下载教学所需的牌义字段和题目数据。构建时将 78 张正逆位逐项与完整资料的输出比对。旧练习仍需完整材料，切换入口时应检查加载失败重试和迟到响应。
+- 首次安装离线资源时，若单张牌图下载和校验耗时达到 700 毫秒，前 90 秒内可在两张之间让出带宽。每次最多 2 秒，计划等待总计最多 18 秒。升级、修复与断点续装不等待。
+- 课程界面经 Chromium、WebKit 移动尺寸模拟。多会话共享慢速连接时，首次加载仍可能超过 20 秒。后续需在真实手机上复测并发安装与离线重开。第 7、30 天复测是课程功能，长期学习效果仍需实际观察。
+
 ## 2026-10-20 · 78张资料、主动回忆、日运同版与连续运动（本轮整合）
 
 最新授权：两端保持完整功能与原UI风格；网页品牌统一“秘境梦屿”；首页日运第一。以用户真实反馈优先，不能再用静态截图代替流畅度检查。本节替代早期微信文化分支及“展开结束再滚动”的时序要求，研究文档保留原材料范围与历史建议，不能当作当前产品规范。
