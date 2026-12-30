@@ -1,6 +1,6 @@
 # Changelog · 版本记录
 
-## 2026-12-30 · [手机导航与牌阵资料](https://github.com/georgelu-creator/tarot-pocket/commit/94eac1989be59c1aead104815762d9517f611de7) · `590e8a6872ecbc`
+## 2026-12-30 UTC · [手机导航与牌阵资料](https://github.com/georgelu-creator/tarot-pocket/commit/94eac1989be59c1aead104815762d9517f611de7) · `590e8a6872ecbc`
 
 - 修复小屏课程中顶部记录与底部导航同时消失、看图按钮被挡，以及退出精练后刷新误回主课的问题。
 - 在抽牌页恢复基本牌阵参考与手动解读入口。快速往返时合并浏览器历史写入。学牌页可集中查阅四元素、数字和宫廷角色。

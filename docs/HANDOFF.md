@@ -1,6 +1,6 @@
 # Continue on another computer · 跨电脑接力
 
-## 2026-12-30 · Web source map · 正式网页源码入口
+## 2026-12-30 UTC · Web source map · 正式网页源码入口
 
 - [正式网页](https://tarot.georgelu.cn/) `590e8a6872ecbc` 对应 [`release/moonroom-590e8a6872ecbc`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-590e8a6872ecbc) · [`94eac19`](https://github.com/georgelu-creator/tarot-pocket/commit/94eac1989be59c1aead104815762d9517f611de7)。用 [README 中文版](../README.zh-CN.md) 的网页命令构建。检查 `apps/moonroom/dist/sw.js` 的构建号，预览时从该目录根路径提供服务。
 - [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) 是独立 H5 牌扇与目录导航源码。本次未发布微信小程序。下方历史交接中的版本、测试范围和构建步骤适用于各自日期。
@@ -13,7 +13,7 @@
 
 每次发布先列出上版用户能完成的任务与入口，包括功能迁移及明确关闭项。用真实浏览器从网站根地址逐步点入课程、练习、考试、牌库、记录、日运、随机及手动解读。对照上一版的可见按钮和返回路径，验证导航命中、屏幕遮挡、重新打开、旧缓存接管和断网恢复。只打开深链接或比对函数不能证明这些入口仍然可用。
 
-From the release checkout, build the website and run `node apps/moonroom/check-navigation.cjs` with Playwright, Chromium and WebKit installed. Keep this check alongside the full release suite. Check a previously installed client separately and retain the failing route when a regression is found.
+Use the tip of the web release branch for the navigation test. Commit `94eac19` pins the product source and the next commit adds the test. From the branch checkout, build the website and run `node apps/moonroom/check-navigation.cjs` with Playwright, Chromium and WebKit installed. Keep this check alongside the full release suite. Check a previously installed client separately and retain the failing route when a regression is found.
 
 ## 2026-10-20 · 78张资料、主动回忆、日运同版与连续运动（本轮整合）
 
