@@ -1,81 +1,66 @@
-# 秘境梦屿
+# Tarot Pocket · 秘境梦屿
 
-**Learn tarot from the beginning, or draw cards for a question on your mind.**
+[中文说明](README.zh-CN.md) · **[Open the web app](https://tarot.georgelu.cn/)** · [Start a lesson](https://tarot.georgelu.cn/#study/campus) · [Browse the deck](https://tarot.georgelu.cn/#lib) · [What changed](CHANGELOG.md)
 
-The v1.9 public product is intentionally Chinese-only while its beginner curriculum and reading quality are being consolidated. English source notes and legacy translations remain in the repository, but there is no English entry in this release.
+Learn to read the 78 Rider–Waite–Smith cards in Chinese. Start with a detail in the illustration, connect it to a meaning, then try that interpretation in a new situation. The course, card library and [readings](https://tarot.georgelu.cn/#draw) work offline after installation.
 
-[**Try the Chinese release →**](https://tarot.georgelu.cn/) · [**Offline edition**](https://github.com/georgelu-creator/tarot-pocket/releases) · [简体中文](README.zh-CN.md)
+<img src="docs/images/web-0c578675b0d713-progress.png" width="260" alt="Course overview with today's card, the Five of Cups, and review progress"> <img src="docs/images/web-0c578675b0d713-eight.png" width="260" alt="Eight of Pentacles exercise with the coin on the ground selected">
 
-![秘境梦屿](docs/images/hero.png)
+*Course overview and an Eight of Pentacles exercise. WebKit mobile layout with sample data from build `0c578675b0d713`.*
 
-## Learn one step at a time
+## Try one card
 
-Twenty lessons cover eight beginner, six intermediate and six advanced topics. A separate 78-card library opens the individual lessons without turning the course page into one long catalog. Every card shows its core meaning, picture clue and memory link before the first question. Wrong answers receive specific feedback and another example; persistent difficulty leads to a recap and a later revisit.
+Look at the Eight of Pentacles. Which coin is under the tool? Which ones hang in a row? Now imagine a musician repeating the same four bars. What would tell you the next attempt improved? The image gives you a starting point for discussing practice and feedback. Tarot interpretations are symbolic and cannot establish what will happen.
 
-Start each card upright, apply it in a situation, then explore reversals. Follow the courses, choose a card, or learn a random new one. Card images keep a consistent size and position. There are no self-ratings, required reflections, voice tasks or playback controls. Explanations, examples and practice appear directly.
+- **Follow 17 themes.** Start with a single card or take the optional diagnostic. Study the picture, keywords and structure, then try upright and reversed readings. Open the separate library whenever you want the full entry.
+- **See what you can recall.** Tap through practice, review missed details and return when a review is due. Hints and familiar examples count as practice. Independent recall needs different prompts at least a day apart for both orientations. New situations test whether you can give a reason for your reading.
+- **Test yourself.** Topic quizzes lead to checkpoints at 13, 41, 57 and 78 cards. After an introduction to all 78, the upright and reversed finals each have three sessions of 26. Pause a paper and resume later. Skipped recall stays untested. Retakes and follow-ups after 7 and 30 days have separate records.
 
-<img src="docs/images/courses-v17-en.png" width="290" alt="Three course levels"><img src="docs/images/practice-v17-en.png" width="290" alt="Explanation before practice">
+## Take it offline and keep your progress
 
-## Find the question you want answered
+1. Open the [home page](https://tarot.georgelu.cn/) online. Under **离线与来源**, wait for **离线资源已安装 · 78 张牌**. Allow extra time on a slow connection. If installation is incomplete, reconnect and choose **修复离线资源**. Reopen in the same browser to check offline access before travelling.
+2. Open [我的记录](https://tarot.georgelu.cn/#records) → **备份与恢复** before switching browsers or clearing site data. Records stay in the browser. There is no automatic sync.
+3. Save **both files** if you use both sets of features. **导出备份** covers regular readings, favourites and the older course. Restoring it replaces those records. **导出新课程** saves the new course, reviews and exam answers. Keep both files private.
+4. To restore the new course, close other course tabs and use **恢复新课程** on the same site in a browser with no new-course record. The restore refuses to overwrite existing progress. Today's daily draw stays on the original device.
 
-Forty entries are displayed in common, love, work, study, life and professional groups. Start with one card or an open three-card reading, or choose Yes/No, two or three choices, relationships, reunion, job search or exams. Each entry explains when to use it and what it answers. The introduction shows the whole spread and every position together.
+## Source and builds · 2026-12-30
 
-Use the preset question directly or add details. Shuffle, cut, select and reveal remain separate animated stages. Swipe through all 78 backs and zoom; tap to preview, then confirm or change the card before placing it. Reversals are included by default.
+| Target | Source | What it builds |
+| --- | --- | --- |
+| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-cb2c243f38a812`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-cb2c243f38a812) · [`f5db988`](https://github.com/georgelu-creator/tarot-pocket/commit/f5db98859b58ddefcd9b3125d6ad92038db8f358) | Web build `cb2c243f38a812` |
+| Standalone H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | Touch card fan and spread navigation for the mobile web client. Source only. |
+| `main` | [Development guide](docs/DEVELOPMENT.md) | Earlier 2.3.5 code and the GitHub Pages compatibility entry, which forwards to the live website. |
 
-<img src="docs/images/reading-v17-en.png" width="290" alt="Reading scenarios"><img src="docs/images/reading-guide-v17-en.png" width="290" alt="Complete spread purpose and positions"><img src="docs/images/ritual-select-v17-en.png" width="290" alt="Swipeable fan of card backs">
+The release branches preserve separate snapshots. Earlier snapshots include the [course loading update](https://github.com/georgelu-creator/tarot-pocket/commit/a95417fa508893808570490accc5634ab3a9097b). The previous [website](https://github.com/georgelu-creator/tarot-pocket/commit/dfe67896a281d5cc716868719bbb5be2999f0947) and [H5 client](https://github.com/georgelu-creator/tarot-pocket/commit/6116173c6f9886b9d01145691dd1ff5b0de5a865) remain available. Use this guide for the current build commands. This release did not publish a WeChat Mini Program update.
 
-Revealing the group first produces a local interpretation of the question, spread, positions and orientations. Yes/No does not vote by orientation, open three cards do not invent hidden roles, and choice readings compare every option on the same goal. Online AI remains a separate, explicit action. Waiting is cancellable; retries keep the same cards. An old reply cannot overwrite a newly edited question.
+### Run the live website locally
 
-Only the current reading saves locally; a new reading replaces it without keeping history. Card details and spread information return to the same reading. Offline drawing, card references and saved answers remain available; offline references are never labeled as AI answers.
-
-## A card for today
-
-The daily calendar highlights the saved date, complete artwork, card meaning and advice, with orientation-specific Embrace/Avoid reminders. The same day keeps the same card, and previous daily cards are removed at midnight. No sharing or streak task is required. These are card-inspired reminders, not traditional almanac predictions.
-
-<img src="docs/images/daily-v17-en.png" width="290" alt="Daily card calendar">
-
-## Mobile, Chinese-only and offline
-
-- The hosted product opens directly. Learning, drawing cards and the local spread-aware reading need no account or invitation.
-- Online AI is requested only after the reader presses the separate deep-reading button. Provider credentials remain on the server, and a connection failure does not remove the local answer, cards or question.
-- In Records, download and verify offline content, then use Safari’s Add to Home Screen. Test offline use on your own phone before travelling.
-- The current public interface is Chinese-only. Stable IDs, learning progress and the verified historical RWS artwork remain compatible.
-- Records stay in the current browser. Export JSON before changing devices. Backups retain learning, the current reading and today’s daily card; migration and import discard past reading archives. Use the update entry above without clearing site data.
-
-[Learning master](docs/LEARNING_MASTER.md) · [Reading master](docs/READING_MASTER.md) · [Implementation and validation](docs/RELEASE_1_9.md)
-
-Automated checks cover content, state recovery, the Chinese interface, responsive layouts and browser interaction. They do not establish long-term learning effectiveness or performance on every physical phone/network. Independent teacher review and beginner trials remain necessary.
-
-## Run it locally
-
-Use **Python 3.10+** and **Node.js 22+**. The source is plain HTML, CSS, and JavaScript; Python builds the standalone edition and Playwright checks the interactions.
+Use Node.js 24 to build and Python 3 to preview. The web build uses Node's built-in modules.
 
 ```sh
-git clone https://github.com/georgelu-creator/tarot-pocket.git
-cd tarot-pocket
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements-dev.txt
-npm ci
-npx playwright install chromium webkit
-npm run build
-npm run serve
+git clone --single-branch --branch release/moonroom-cb2c243f38a812 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+cd tarot-web
+node apps/moonroom/build.cjs
+python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-Open [the local demo](http://127.0.0.1:8765/demo/tarot-demo.html). Run `npm test` for the repository's checks. Read [Development](docs/DEVELOPMENT.md) for the file layout and validation workflow, or [Handoff](docs/HANDOFF.md) to continue on another computer.
+Open [localhost](http://127.0.0.1:8080/) and look for `cb2c243f38a812` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
 
-## Help make the next lesson better
+### Build the standalone H5 client
 
-The most useful feedback is concrete: **which card, which position, which answer, and what made you hesitate?** Use the app, then [report an experience issue](https://github.com/georgelu-creator/tarot-pocket/issues/new?template=bug.yml), [improve a lesson or translation](https://github.com/georgelu-creator/tarot-pocket/issues/new?template=learning-content.yml), or [propose a feature](https://github.com/georgelu-creator/tarot-pocket/issues/new?template=feature.yml).
+Start in a fresh directory with Node.js 24, npm and Python 3 available as `python3`.
 
-Teachers, learners, translators, and accessibility testers are welcome. Read [Contributing](CONTRIBUTING.md) before opening a pull request. Please use invented examples instead of sharing private reading histories. If this approach is useful to you, a star helps others find the project.
+```sh
+git clone --single-branch --branch release/h5-navigation-20261230 https://github.com/georgelu-creator/tarot-pocket.git tarot-h5
+cd tarot-h5
+npm ci --prefix apps/miniapp
+npm run build:h5 --prefix apps/miniapp
+```
 
-## Artwork and licenses
+The output is in `apps/miniapp/dist/build/h5/`.
 
-The artwork is by **Pamela Colman Smith**, from the historical Rider–Waite–Smith **Pam-A** deck scanned in the [TaionWC collection on Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Rider-Waite-Smith_tarot_deck_(TaionWC)). The project preserves image identity, provenance, dimensions, and hashes; it does not mix in modern redraws or generated substitutes.
+## Credits and contributions
 
-- **Application code and tooling:** [MIT](LICENSE).
-- **Original lessons, translations, documentation, and the authored card back:** [CC BY-SA 4.0](CONTENT_LICENSE.md).
-- **Historical card artwork:** separate [artwork rights notice](ARTWORK_LICENSE.md), [source notes](assets/SOURCES.md), and [per-card manifest](assets/manifest.json). Source pages identify these works as public domain; that status is separate from the code and content licenses.
+The deck uses the 1910 Pam-A scans of Pamela Colman Smith's illustrations. See [card sources](assets/SOURCES.md) and [artwork terms](ARTWORK_LICENSE.md). [Code is MIT licensed](LICENSE). [Original teaching material and documentation use CC BY-SA 4.0](CONTENT_LICENSE.md).
 
-秘境梦屿 is an independent learning project. [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Community expectations](CODE_OF_CONDUCT.md)
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Maintainer notes](docs/HANDOFF.md)
