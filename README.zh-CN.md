@@ -6,7 +6,7 @@
 
 <img src="docs/images/web-0c578675b0d713-progress.png" width="260" alt="今天的学习，圣杯五与课程复习进度"> <img src="docs/images/web-0c578675b0d713-eight.png" width="260" alt="星币八看图练习，已选中地上单放的星币">
 
-*左图是课程进度，右图是星币八看图练习。网页构建 `0c578675b0d713`，WebKit 移动端模拟，使用示例数据。*
+*左图是课程进度，右图是星币八看图练习。截图来自构建 `0c578675b0d713`，WebKit 移动端模拟，使用示例数据。*
 
 ## 先试一张星币八
 
@@ -27,31 +27,31 @@
 
 | 入口 | 对应源码 | 用途 |
 | --- | --- | --- |
-| [正式网页](https://tarot.georgelu.cn/) | [`release/moonroom-0c578675b0d713`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-0c578675b0d713) · [`dfe6789`](https://github.com/georgelu-creator/tarot-pocket/commit/dfe67896a281d5cc716868719bbb5be2999f0947) | 现网构建 `0c578675b0d713` |
-| 独立 H5 | [`release/h5-fan-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-fan-20261230) · [`6116173`](https://github.com/georgelu-creator/tarot-pocket/commit/6116173c6f9886b9d01145691dd1ff5b0de5a865) | 移动网页端的触控牌扇，此次提供源码 |
+| [正式网页](https://tarot.georgelu.cn/) | [`release/moonroom-1e9c56521c0e53`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-1e9c56521c0e53) · [`a95417f`](https://github.com/georgelu-creator/tarot-pocket/commit/a95417fa508893808570490accc5634ab3a9097b) | 现网构建 `1e9c56521c0e53` |
+| 独立 H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | 移动网页端的触控牌扇和牌阵目录导航，此次提供源码 |
 | `main` | [开发说明](docs/DEVELOPMENT.md) | 保留 2.3.5 代码及 GitHub Pages 兼容入口，旧网址会跳转到正式网页 |
 
-两个发布分支保留发布时的快照，复建请使用下方对应命令。本次没有发布微信小程序新版本。
+两个发布分支各自保留发布时的快照，复建请使用下方对应命令。也可以查看上版[网页](https://github.com/georgelu-creator/tarot-pocket/commit/dfe67896a281d5cc716868719bbb5be2999f0947)和 [H5 源码](https://github.com/georgelu-creator/tarot-pocket/commit/6116173c6f9886b9d01145691dd1ff5b0de5a865)。本次没有发布微信小程序新版本。
 
 ### 在本地运行正式网页
 
 用 Node.js 24 构建，用 Python 3 预览。网页构建只使用 Node.js 内置模块。
 
 ```sh
-git clone --single-branch --branch release/moonroom-0c578675b0d713 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+git clone --single-branch --branch release/moonroom-1e9c56521c0e53 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
 cd tarot-web
 node apps/moonroom/build.cjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-打开[本地预览](http://127.0.0.1:8080/)，可在 `apps/moonroom/dist/sw.js` 核对构建号 `0c578675b0d713`。本地预览和正式域名的存储相互独立。
+打开[本地预览](http://127.0.0.1:8080/)，可在 `apps/moonroom/dist/sw.js` 核对构建号 `1e9c56521c0e53`。本地预览和正式域名的存储相互独立。
 
 ### 构建独立 H5
 
 另开一个目录，准备 Node.js 24、npm 和可通过 `python3` 调用的 Python 3。
 
 ```sh
-git clone --single-branch --branch release/h5-fan-20261230 https://github.com/georgelu-creator/tarot-pocket.git tarot-h5
+git clone --single-branch --branch release/h5-navigation-20261230 https://github.com/georgelu-creator/tarot-pocket.git tarot-h5
 cd tarot-h5
 npm ci --prefix apps/miniapp
 npm run build:h5 --prefix apps/miniapp

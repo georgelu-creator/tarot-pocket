@@ -6,7 +6,7 @@ Learn to read the 78 Rider–Waite–Smith cards in Chinese. Start with a detail
 
 <img src="docs/images/web-0c578675b0d713-progress.png" width="260" alt="Course overview with today's card, the Five of Cups, and review progress"> <img src="docs/images/web-0c578675b0d713-eight.png" width="260" alt="Eight of Pentacles exercise with the coin on the ground selected">
 
-*Course overview and an Eight of Pentacles exercise. WebKit mobile layout with sample data, web build `0c578675b0d713`.*
+*Course overview and an Eight of Pentacles exercise. WebKit mobile layout with sample data from build `0c578675b0d713`.*
 
 ## Try one card
 
@@ -27,31 +27,31 @@ Look at the Eight of Pentacles. Which coin is under the tool? Which ones hang in
 
 | Target | Source | What it builds |
 | --- | --- | --- |
-| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-0c578675b0d713`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-0c578675b0d713) · [`dfe6789`](https://github.com/georgelu-creator/tarot-pocket/commit/dfe67896a281d5cc716868719bbb5be2999f0947) | Web build `0c578675b0d713` |
-| Standalone H5 | [`release/h5-fan-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-fan-20261230) · [`6116173`](https://github.com/georgelu-creator/tarot-pocket/commit/6116173c6f9886b9d01145691dd1ff5b0de5a865) | Touch card fan for the separate mobile web client. Source only. |
+| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-1e9c56521c0e53`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-1e9c56521c0e53) · [`a95417f`](https://github.com/georgelu-creator/tarot-pocket/commit/a95417fa508893808570490accc5634ab3a9097b) | Web build `1e9c56521c0e53` |
+| Standalone H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | Touch card fan and spread navigation for the mobile web client. Source only. |
 | `main` | [Development guide](docs/DEVELOPMENT.md) | Earlier 2.3.5 code and the GitHub Pages compatibility entry, which forwards to the live website. |
 
-The two release branches preserve their release snapshots. Use this guide for the current build commands. This release did not publish a WeChat Mini Program update.
+The release branches preserve separate snapshots. The previous [website](https://github.com/georgelu-creator/tarot-pocket/commit/dfe67896a281d5cc716868719bbb5be2999f0947) and [H5 client](https://github.com/georgelu-creator/tarot-pocket/commit/6116173c6f9886b9d01145691dd1ff5b0de5a865) remain available. Use this guide for the current build commands. This release did not publish a WeChat Mini Program update.
 
 ### Run the live website locally
 
 Use Node.js 24 to build and Python 3 to preview. The web build uses Node's built-in modules.
 
 ```sh
-git clone --single-branch --branch release/moonroom-0c578675b0d713 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+git clone --single-branch --branch release/moonroom-1e9c56521c0e53 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
 cd tarot-web
 node apps/moonroom/build.cjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-Open [localhost](http://127.0.0.1:8080/) and look for `0c578675b0d713` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
+Open [localhost](http://127.0.0.1:8080/) and look for `1e9c56521c0e53` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
 
 ### Build the standalone H5 client
 
 Start in a fresh directory with Node.js 24, npm and Python 3 available as `python3`.
 
 ```sh
-git clone --single-branch --branch release/h5-fan-20261230 https://github.com/georgelu-creator/tarot-pocket.git tarot-h5
+git clone --single-branch --branch release/h5-navigation-20261230 https://github.com/georgelu-creator/tarot-pocket.git tarot-h5
 cd tarot-h5
 npm ci --prefix apps/miniapp
 npm run build:h5 --prefix apps/miniapp

@@ -1,5 +1,13 @@
 # Changelog · 版本记录
 
+## 2026-12-30 · [学牌加载优化](https://github.com/georgelu-creator/tarot-pocket/commit/a95417fa508893808570490accc5634ab3a9097b) · `1e9c56521c0e53`
+
+- 直达主课时只加载课程会用到的牌义字段和单牌题目数据。构建时逐张核对正逆位的教学正文、选项与反馈。完整练习资料仍保留在离线包中。
+- 从主课切到其他练习时，加载失败可以在原页重试。已离开页面时，延迟返回的资源不会抢回页面。
+- [独立 H5 源码](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a)修复了快速返回牌阵目录时，上一屏滚动可能使下一次点选失效的问题。微信小程序没有发布变更。
+
+The course now loads a smaller set of card data on direct entry. The build compares every upright and reversed practice unit with the full source. Offline installations retain the full exercise files. Switching to another exercise can be retried after a failed download. The separate H5 client stops a previous scroll from interfering with the next spread selection.
+
 ## 2026-12-30 · [秘境梦屿网页版](https://tarot.georgelu.cn/) · `0c578675b0d713`
 
 - [正式网页源码](https://github.com/georgelu-creator/tarot-pocket/commit/dfe67896a281d5cc716868719bbb5be2999f0947) · 78 张牌按 17 个主题学习。提示练习、独立回忆和新情境应用分开记录，增加到期复习、阶段考及正逆位闭卷。补考与第 7、30 天复测独立记录。
