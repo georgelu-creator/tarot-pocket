@@ -53,7 +53,7 @@ function draw(html,{keep=false,focus='',menu=true}={}){
  };
  if(!keep)window.scrollTo(0,0);
  const target=box.querySelector(focus||'h1');
- if(target&&!keep){target.tabIndex=-1;target.focus({preventScroll:true});if(focus)target.scrollIntoView({block:'center'})}
+ if(target&&!keep){target.tabIndex=-1;target.focus({preventScroll:true});if(focus)showFeedback(target)}
 }
 // Only the first write can race an empty-store import. Serialize that write with
 // restore; recheck inside the lock. Existing stores refuse in-place restoration.

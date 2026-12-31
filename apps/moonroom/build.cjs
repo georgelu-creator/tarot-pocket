@@ -20,7 +20,9 @@ const campus=name=>fs.readFileSync(path.join(__dirname,'prose','campus',name),'u
 const reserve=JSON.parse(campus('assessment.json'));
 if(Object.keys(reserve).length!==78||Object.values(reserve).some(row=>row.cases.length!==8))throw Error('Incomplete independent papers');
 const academy=["'use strict';",campus('engine.js'),"window.CampusMount=function({root,where,esc,label,deck,roleNotes,suits,numbers,refs,learned,legacyDue,leave,studio,lab}){",
- 'const bank='+JSON.stringify(reserve)+';',...['common','details','remedy','lessons','papers','route'].map(f=>campus(f+'.js')),'};'];
+ 'const bank='+JSON.stringify(reserve)+';',
+ 'const fieldnotes='+JSON.stringify(require('./prose/campus/validate.cjs')(JSON.parse(campus('fieldnotes.json')),reserve))+';',
+ ...['common','details','remedy','fieldnotes','lessons','papers','route'].map(f=>campus(f+'.js')),'};'];
 fs.writeFileSync(path.join(dist,'academy.js'),academy.join('\n'));
 allowed.add('academy.js');
 for(const name of fs.readdirSync(dist,{recursive:true})){
