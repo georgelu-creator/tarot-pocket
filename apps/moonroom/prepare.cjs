@@ -49,10 +49,12 @@ async function installEdition(cache,retry,owner){
   // Reuse only verified entries from an interrupted installation.
   if(retry&&await intact(f,await cache.match(url)))return;
   const script=f.endsWith('.js')&&!['academy.js','app.js','study.js'].includes(f);
-  if(prior&&(image(f)||script)){
+  const media=f.endsWith('.css')?'text/css':f==='assets/manifest.json'?'application/json':
+   /^assets\\/icon-(192|512)\\.png$/.test(f)?'image/png':null;
+  if(prior&&(image(f)||script||media)){
    const source=await caches.match(url,{cacheName:prior});
    const type=source?.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
-   const compatible=script?['text/javascript','application/javascript'].includes(type):type==='image/webp';
+   const compatible=script?['text/javascript','application/javascript'].includes(type):type===(media||'image/webp');
    if(compatible&&source.url===url.href&&source.type==='basic'&&!source.headers.has('content-disposition')&&
      await intact(f,source.clone())){
     owner?.check();
