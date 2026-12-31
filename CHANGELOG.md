@@ -1,5 +1,13 @@
 # Changelog · 版本记录
 
+## 2026-12-31 (UTC+8) · [单牌主课与错后换题](https://github.com/georgelu-creator/tarot-pocket/commit/51c4db8ba820128afa350fe8a8c4866fc80ba925) · `f98d6156b1e96d`
+
+- 「继续今天课程」从观察牌图进入有存档的图词回想、结构填空或点选、正逆位配对、两步情境题和多选。错后先看原因，再换一道题。保留原讲义和练习入口。
+- 为 78 张牌各写一个新情境。每个情境先找图像依据，再分方向读故事。同一个情境的正逆问法属于同一题族。查提示、随堂辨认、自评与独立回忆分开。
+- 新课程备份可以带走本轮选择、未完成的配对和补练记录。接收端若有新课程进度仍拒绝覆盖。原日运、抽牌、牌义、历史和独立考试材料沿用原版。
+
+The main course now saves guided work and offers a different problem after a miss. Each card adds one scenario with a picture question and two possible reading directions. Existing records and independent papers are preserved.
+
 ## 2026-12-31 (UTC+8) · [离线升级与练习细节](https://github.com/georgelu-creator/tarot-pocket/commit/6b93f0c343bf4a3f2b5d5b5dc49704c50a59cb06) · `32a7aaea805cf9`
 
 - 旧版更新时，后台安装和新开的首页可能重复下载相同脚本。现在先核对本地文件的地址、响应类型和新版本的内容摘要，符合条件的辅助脚本直接复用。页面和课程入口仍从服务器获取。校验失败会重新下载，旧缓存保留到安装成功并接管。

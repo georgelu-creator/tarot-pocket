@@ -11,17 +11,19 @@
 - **学牌**保留主课、考试、解阵练习和自由选牌。在「初学指南」下方展开「元素、数字与宫廷角色」即可速查。答卷开启后，查阅牌库、牌阵说明、速查表或解读会使本卷后续作答计作练习。只回首页、暂存或继续不会影响独立作答。
 - **牌库**可以按牌名和花色查找、收藏，分别看正逆位的牌义、图像、领域、对应和原典。牌库会分批加载原图，查到想看的牌就能直接点开。
 
-手机上进入课程后，底栏仍可切换四个入口。如果旧页面还没有底栏，先暂存答卷，联网打开[新版首页](https://tarot.georgelu.cn/?edition=32a7aaea805cf9)。如果提示「页面和离线包版本不同」，保持联网，关闭本站所有标签页和独立窗口，用原浏览器重开，再到首页「离线与来源」核对。请保留网站数据。
+手机上进入课程后，底栏仍可切换四个入口。如果旧页面还没有底栏，先暂存答卷，联网打开[新版首页](https://tarot.georgelu.cn/?edition=f98d6156b1e96d)。如果提示「页面和离线包版本不同」，保持联网，关闭本站所有标签页和独立窗口，用原浏览器重开，再到首页「离线与来源」核对。请保留网站数据。
 
-## 先试一张星币八
+## 在原进度上接着学
 
-从「学牌」进入课程，在「课程进度」里展开第一个主题，选「星币八」，点「开始观察」或「重温单牌」。
+打开 **学牌 → 继续今天课程**。新学员从导学进入单牌课。如果已有答卷、未完成的练习或到期复习，会先回到相应进度。在单牌观察页点「开始回想 · 先记住三处线索」。旧版讲义上方也能转到回想与新情境。原练习和自由练习仍可单独使用。
 
-1. **读核心词。** 找到工匠正在刻的那一枚，再看挂好的一排。先给图像找一个词，再反过来给词找图。
-2. **看结构与示范。** 学拉花的人把前三杯照片排在一起，发现叶尖总散开。下一杯只改收尾时的壶高。想想这和工匠手边的重复纹样有什么关系。
-3. **看逆位变化。** 把练琴时的三个动作分别配给反复重来、过度打磨和有效校正。看看每句话能证明什么，再点「换个情境试试」。
+想直接看星币八，在「进度与复习」展开第一个主题「从看见到读懂」，打开「星币八」，点「开始观察」或「重温单牌」。
 
-示范和随堂配对帮助理解，离开教学页后可重新做。答对不会增加独立通过次数。图像可在牌面上核对，生活故事和象征解释属于课程读法，不能据此断定未来。
+1. **合上讲解，想一个词。** 记住挂着的一排、手下正在刻的那枚和远处的城镇。下一页先自己回想，再从词找回画面。结构词可以填，也可点选。
+2. **分辨同一动作背后的原因。** 弹同一个小节十次，可能是在校正节拍，也可能只是在重来。给三个解释各选一条依据，核对后逐项看差别。做错后主按钮会换题。
+3. **把用过的读法带进另一个现场。** 学徒要交一条打好孔的皮带。先从图里选出能表示样品待验的细节，再判断故事中的做法。两步分开记录。最后要把有依据的正逆变化和暂时无法判断的背景分开。
+
+配对做到一半也可保存退出。「进度与复习」能查看错因、补练和到期项目。随堂选对、看过线索和自己翻面核对都只算练习。跳过会保留未测状态。完成教学记为初识。生活例子是象征解释，不能据此断定将来。
 
 - **按 17 个主题学单牌。** 可以从第一张开始，也可以先做入学诊断。先观察图像，再联系关键词和牌组结构，分别练习正位与逆位。随时可以去独立牌库查完整释义。
 - **分清初识、会认、会记、会用和稳固。** 日常练习可以点选，答错后能查看漏掉的线索，按到期提醒再练。翻面、看提示和做熟悉的例子归入练习。“会记”要求正逆位各自在不同题目上独立回忆，至少间隔一天。“会用”还要能在新情境里找对图像依据。
@@ -40,7 +42,7 @@
 
 | 入口 | 对应源码 | 用途 |
 | --- | --- | --- |
-| [正式网页](https://tarot.georgelu.cn/) | [`release/moonroom-32a7aaea805cf9`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-32a7aaea805cf9) · [`6b93f0c`](https://github.com/georgelu-creator/tarot-pocket/commit/6b93f0c343bf4a3f2b5d5b5dc49704c50a59cb06) | 现网构建 `32a7aaea805cf9` |
+| [正式网页](https://tarot.georgelu.cn/) | [`release/moonroom-f98d6156b1e96d`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-f98d6156b1e96d) · [`51c4db8`](https://github.com/georgelu-creator/tarot-pocket/commit/51c4db8ba820128afa350fe8a8c4866fc80ba925) | 现网构建 `f98d6156b1e96d` |
 | 独立 H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | 移动网页端的触控牌扇和牌阵目录导航，此次提供源码 |
 | `main` | [开发说明](docs/DEVELOPMENT.md) | 保留 2.3.5 代码及 GitHub Pages 兼容入口，旧网址会跳转到正式网页 |
 
@@ -51,13 +53,13 @@
 用 Node.js 24 构建，用 Python 3 预览。网页构建只使用 Node.js 内置模块。
 
 ```sh
-git clone --single-branch --branch release/moonroom-32a7aaea805cf9 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+git clone --single-branch --branch release/moonroom-f98d6156b1e96d https://github.com/georgelu-creator/tarot-pocket.git tarot-web
 cd tarot-web
 node apps/moonroom/build.cjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-打开[本地预览](http://127.0.0.1:8080/)，可在 `apps/moonroom/dist/sw.js` 核对构建号 `32a7aaea805cf9`。本地预览和正式域名的存储相互独立。
+打开[本地预览](http://127.0.0.1:8080/)，可在 `apps/moonroom/dist/sw.js` 核对构建号 `f98d6156b1e96d`。本地预览和正式域名的存储相互独立。
 
 ### 构建独立 H5
 

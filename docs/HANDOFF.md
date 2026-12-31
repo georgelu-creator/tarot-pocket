@@ -2,9 +2,11 @@
 
 ## 2026-12-31 (UTC+8) · Web source map · 正式网页源码入口
 
-- [正式网页](https://tarot.georgelu.cn/) `32a7aaea805cf9` 对应 [`release/moonroom-32a7aaea805cf9`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-32a7aaea805cf9) · [`6b93f0c`](https://github.com/georgelu-creator/tarot-pocket/commit/6b93f0c343bf4a3f2b5d5b5dc49704c50a59cb06)。用 [README 中文版](../README.zh-CN.md) 的网页命令构建。检查 `apps/moonroom/dist/sw.js` 的构建号，预览时从该目录根路径提供服务。
+- [正式网页](https://tarot.georgelu.cn/) `f98d6156b1e96d` 对应 [`release/moonroom-f98d6156b1e96d`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-f98d6156b1e96d) · [`51c4db8`](https://github.com/georgelu-creator/tarot-pocket/commit/51c4db8ba820128afa350fe8a8c4866fc80ba925)。用 [README 中文版](../README.zh-CN.md) 的网页命令构建。检查 `apps/moonroom/dist/sw.js` 的构建号，预览时从该目录根路径提供服务。
 - [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) 是独立 H5 牌扇与目录导航源码。本次未发布微信小程序。下方历史交接中的版本、测试范围和构建步骤适用于各自日期。
 - The website and H5 builds were reproduced from their separate source snapshots. Keep the release commits pinned. The [default guide](https://github.com/georgelu-creator/tarot-pocket/blob/main/README.md) lives on `main`. Its existing Pages workflow builds the compatibility entry on pushes to `main`. Preserve the redirect and legacy export route.
+- 维护时先从首页点「学牌 → 继续今天课程」。检查新手、旧讲义、错后换题、暂存答卷和到期复习。试一次只配两处就退出，再重开完成。检查两个方向和资料查阅标记。做完一张后从底栏依次进入其他模块。
+- 网页分支构建后，在安装了 Playwright 双浏览器的环境运行 `node apps/moonroom/check-navigation.cjs`、`node apps/moonroom/check-fieldnotes.cjs`。将 `apps/moonroom/dist` 作为本地站点根目录，另运行 `TP_URL=http://127.0.0.1:8080/ node apps/moonroom/check-retrieval.cjs`。后一项应覆盖 78 张牌，检查主按钮、第三项、先教后考、错后题干不重复及引导不计独立成绩。复核时还要检查移动端按钮遮挡、旧缓存升级、离线重启、跨版本备份和完整原回归。
 - 主课直达只下载教学所需的牌义字段和题目数据。构建时将 78 张正逆位逐项与完整资料的输出比对。旧练习仍需完整材料，切换入口时应检查加载失败重试和迟到响应。
 - 更新时只复用地址、类型、内容摘要均通过校验的同范围辅助脚本和牌图。升级测试应同时打开旧页面与新首页，检查受损脚本能否从服务器恢复、下载失败时旧版能否继续用，以及关掉旧窗口后离线重开能否保留答卷。
 - 首次安装离线资源时，若单张牌图下载和校验耗时达到 700 毫秒，前 90 秒内可在两张之间让出带宽。每次最多 2 秒，计划等待总计最多 18 秒。升级、修复与断点续装不等待。
@@ -22,7 +24,7 @@ From the web release checkout, build once with `node apps/moonroom/build.cjs`. R
 
 Verify Home → 学牌 → 继续今天课程 on a cold, throttled connection as well as a direct course link. Check the picture, a real tap and the original exercise menu. 从首页逐步进入课程，核对卡图和选项，再从学牌菜单进入旧练习。
 
-Use the tip of the web release branch for the navigation test. Commit `6b93f0c` pins the product source. From the release branch tip, run `node apps/moonroom/check-deck.cjs` to check image scheduling. Also test the live route from the deck through a card and back to a spread while downloading the site files. Repeat from a three-card reading via Home and History back to Study. Verify that revisiting the reading still displays all three images. Keep the 20-second limit, the slowest sample and any failed traces. From the branch checkout, build the website and run `node apps/moonroom/check-navigation.cjs` with Playwright, Chromium and WebKit installed. Keep this check alongside the full release suite. Check a previously installed client separately and retain the failing route when a regression is found.
+Use the tip of the web release branch for the navigation test. Commit `51c4db8` pins the product source. From the release branch tip, run `node apps/moonroom/check-deck.cjs` to check image scheduling. Also test the live route from the deck through a card and back to a spread while downloading the site files. Repeat from a three-card reading via Home and History back to Study. Verify that revisiting the reading still displays all three images. Keep the 20-second limit, the slowest sample and any failed traces. From the branch checkout, build the website and run `node apps/moonroom/check-navigation.cjs` with Playwright, Chromium and WebKit installed. Keep this check alongside the full release suite. Check a previously installed client separately and retain the failing route when a regression is found.
 
 ## 2026-10-20 · 78张资料、主动回忆、日运同版与连续运动（本轮整合）
 
