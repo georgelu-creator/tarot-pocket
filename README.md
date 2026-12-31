@@ -11,11 +11,17 @@ Learn to read the 78 Rider–Waite–Smith cards in Chinese. Start with a detail
 - **Study (学牌)** includes the course, exams, spread practice and individual cards. Open **元素、数字与宫廷角色** below the beginner guide for a quick reference. While an exam is open, consulting the deck, spread notes, a reading or the reference makes subsequent answers count as practice. Going home or pausing alone preserves independent credit.
 - **Deck (牌库)** lets you search and bookmark cards, change orientation, and explore imagery, meanings, topics, correspondences and sources. The grid loads artwork in small batches. Open a card without waiting for the rest of the deck.
 
-All four destinations stay available during lessons on mobile. If an older installation still hides the tabs, save the paper and open the [updated home page](https://tarot.georgelu.cn/?edition=1790e81c6ee149) online. If the page and offline versions differ, close all tabs and windows for this site while online, then reopen it in the same browser. Check **离线与来源** on Home before going offline. Keep your site data.
+All four destinations stay available during lessons on mobile. If an older installation still hides the tabs, save the paper and open the [updated home page](https://tarot.georgelu.cn/?edition=dc6093e681a891) online. If the page and offline versions differ, close all tabs and windows for this site while online, then reopen it in the same browser. Check **离线与来源** on Home before going offline. Keep your site data.
 
 ## Try one card
 
-Look at the Eight of Pentacles. Which coin is under the tool? Which ones hang in a row? Now imagine a musician repeating the same four bars. What would tell you the next attempt improved? The image gives you a starting point for discussing practice and feedback. Tarot interpretations are symbolic and cannot establish what will happen.
+Open **学牌** and enter the course. In **课程进度**, expand the first theme and pick **星币八** (Eight of Pentacles). Start or revisit the lesson.
+
+1. Find the coin under the tool and the row of finished coins. Match a picture detail to a word, then go back from a word to the picture.
+2. See how a barista uses photos of three pours to spot where a leaf loses its shape. On the next pour, the barista changes just the height of the pitcher at the finish.
+3. In the reversed lesson, distinguish repeating a mistake, polishing past the goal and using feedback during music practice. Match all three actions to the evidence, then try a different situation with **换个情境试试**.
+
+You can repeat these guided activities when you revisit the lesson. They grant no independent credit. The examples illustrate symbolic interpretations and cannot establish what will happen.
 
 - **Follow 17 themes.** Start with a single card or take the optional diagnostic. Study the picture, keywords and structure, then try upright and reversed readings. Open the separate library whenever you want the full entry.
 - **See what you can recall.** Tap through practice, review missed details and return when a review is due. Hints and familiar examples count as practice. Independent recall needs different prompts at least a day apart for both orientations. New situations test whether you can give a reason for your reading.
@@ -34,7 +40,7 @@ Look at the Eight of Pentacles. Which coin is under the tool? Which ones hang in
 
 | Target | Source | What it builds |
 | --- | --- | --- |
-| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-1790e81c6ee149`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-1790e81c6ee149) · [`365d4c8`](https://github.com/georgelu-creator/tarot-pocket/commit/365d4c816a30e38202c439b480440e5ba8de553c) | Web build `1790e81c6ee149` |
+| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-dc6093e681a891`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-dc6093e681a891) · [`7978ab2`](https://github.com/georgelu-creator/tarot-pocket/commit/7978ab2b18ab76a3cb3365b1ca0e94bbf5f9c6a6) | Web build `dc6093e681a891` |
 | Standalone H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | Touch card fan and spread navigation for the mobile web client. Source only. |
 | `main` | [Development guide](docs/DEVELOPMENT.md) | Earlier 2.3.5 code and the GitHub Pages compatibility entry, which forwards to the live website. |
 
@@ -45,13 +51,13 @@ The release branches preserve separate snapshots. Earlier snapshots include the 
 Use Node.js 24 to build and Python 3 to preview. The web build uses Node's built-in modules.
 
 ```sh
-git clone --single-branch --branch release/moonroom-1790e81c6ee149 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+git clone --single-branch --branch release/moonroom-dc6093e681a891 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
 cd tarot-web
 node apps/moonroom/build.cjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-Open [localhost](http://127.0.0.1:8080/) and look for `1790e81c6ee149` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
+Open [localhost](http://127.0.0.1:8080/) and look for `dc6093e681a891` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
 
 ### Build the standalone H5 client
 
