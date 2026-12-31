@@ -1142,8 +1142,8 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       ${showLast?`<article class="study-hero">
         <div><small>${s?'上次停在 · '+phaseName(s):reviewing?'隔日回想':completed===78?'自由练习':completed?'接着读一张':'第一站 · 从看见开始'}</small>
         <h2>${label(id)}</h2><p>${teaser}</p>
-        ${button('campus','随这张牌练回想与新情境','campus-link','drill-'+id)}
-        ${primary('start',s?'继续学习':reviewing?'开始回想':learned(id)?'再读这张':'开始观察',id)}</div>
+        ${primary('start',s?'继续学习':reviewing?'开始回想':learned(id)?'再读这张':'开始观察',id)}
+        ${button('campus','随这张牌练回想与新情境','campus-link','drill-'+id)}</div>
         ${reviewing?'<img alt="" class="study-face" src="assets/design/card-back.svg">':face(id)}</article>`:personal?`<article class="study-hero"><div><small>接着上次的练习</small><h2>${label(recent)}</h2>${play.options(recent,row(recent),true)}</div>${face(recent)}</article>`:course.hero(target)}
       ${(showLast||personal)&&target&&target!=='begin'&&target!==id?button('route','接着学 · '+course.title(target)+icon('arrow'),'studio-start',target):''}
       <section class="lab-entry"><h2>单牌精练</h2><small>一次读一张 · 从图像到新故事</small><div>${['p08','c05'].map(k=>button('lab',label(k),'',k)).join('')}</div></section>
