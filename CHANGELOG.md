@@ -1,5 +1,21 @@
 # Changelog · 版本记录
 
+## 2026-12-31 (UTC+8) · [离线升级与练习细节](https://github.com/georgelu-creator/tarot-pocket/commit/6b93f0c343bf4a3f2b5d5b5dc49704c50a59cb06) · `32a7aaea805cf9`
+
+- 旧版更新时，后台安装和新开的首页可能重复下载相同脚本。现在先核对本地文件的地址、响应类型和新版本的内容摘要，符合条件的辅助脚本直接复用。页面和课程入口仍从服务器获取。校验失败会重新下载，旧缓存保留到安装成功并接管。
+- 练习补充了八个故事里的判断依据，例如先说清维修费分摊约定，再看谁临时改变标准。另有三处题面或配对措辞调整。原成绩和独立考题保持不变。
+
+Upgrades reuse verified support scripts so an open lesson and a new tab compete for fewer downloads. Eight practice stories and three prompts or labels now give clearer evidence for each reading. Exam records and independent questions are unchanged.
+
+## 2026-12-31 (UTC+8) · [单牌示范与情境辨析](https://github.com/georgelu-creator/tarot-pocket/commit/7978ab2b18ab76a3cb3365b1ca0e94bbf5f9c6a6) · `dc6093e681a891`
+
+- 78 张牌的正逆位都有新的讲解和生活示范。看图找词，再从词找回画面。拆开数字、宫廷角色或大牌原型，说明图像如何支持读法。
+- 156 个随堂情境各有三句话需要辨析。另有 78 个变式故事。错配时同时解释你选了什么、能说明什么以及还缺什么依据。长反馈从开头显示。
+- 随堂练习不计入独立成绩。跨日再看提示会重新记录帮助，发现另一窗口已经更新进度时暂停旧页面。原题库、考试与历史记录保持兼容。
+- 慢网下离开菜单会取消装饰牌图下载。从首页进入主课时，旧练习资料会留到打开练习时再加载。旧链接会完整加载练习。离线首次安装中断后，旧的安装任务会停止请求并为重试保留已校验的文件。答卷进行中查阅初学指南或单牌精练，后续作答只计练习。
+
+On slow connections, leaving the menu cancels preview downloads. When entering the course from Home, the older exercises load on demand. Interrupted installers yield pending downloads and keep verified cache entries. Opening the beginner guide or a practice lesson during an exam marks subsequent answers as assisted. The Chinese course adds picture cues, structural reasoning, worked upright and reversed examples, three-way evidence matching and follow-up stories for every card. In-lesson practice has no independent credit. Revealing a hint after an overnight pause renews the assistance marker. A stale tab stops before showing feedback.
+
 ## 2026-12-31 (UTC+8) · [牌库图片加载](https://github.com/georgelu-creator/tarot-pocket/commit/365d4c816a30e38202c439b480440e5ba8de553c) · `1790e81c6ee149`
 
 从牌库切到抽牌时，大量排队的原图可能让牌阵说明长时间停在加载画面。牌库现在每批最多同时加载两张图。筛选、滚动或离开后，移除队列里已经不需要的图片。切换页面时，网页还会通知浏览器停止加载上一页未完成的牌图。浏览器有时仍会传完已发出的请求。原图、牌义与抽牌逻辑不变。
