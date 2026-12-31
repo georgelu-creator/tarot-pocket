@@ -1,5 +1,12 @@
 # Changelog · 版本记录
 
+## 2026-12-31 (UTC+8) · [离线升级与练习细节](https://github.com/georgelu-creator/tarot-pocket/commit/6b93f0c343bf4a3f2b5d5b5dc49704c50a59cb06) · `32a7aaea805cf9`
+
+- 旧版更新时，后台安装和新开的首页可能重复下载相同脚本。现在先核对本地文件的地址、响应类型和新版本的内容摘要，符合条件的辅助脚本直接复用。页面和课程入口仍从服务器获取。校验失败会重新下载，旧缓存保留到安装成功并接管。
+- 练习补充了八个故事里的判断依据，例如先说清维修费分摊约定，再看谁临时改变标准。另有三处题面或配对措辞调整。原成绩和独立考题保持不变。
+
+Upgrades reuse verified support scripts so an open lesson and a new tab compete for fewer downloads. Eight practice stories and three prompts or labels now give clearer evidence for each reading. Exam records and independent questions are unchanged.
+
 ## 2026-12-31 (UTC+8) · [单牌示范与情境辨析](https://github.com/georgelu-creator/tarot-pocket/commit/7978ab2b18ab76a3cb3365b1ca0e94bbf5f9c6a6) · `dc6093e681a891`
 
 - 78 张牌的正逆位都有新的讲解和生活示范。看图找词，再从词找回画面。拆开数字、宫廷角色或大牌原型，说明图像如何支持读法。
