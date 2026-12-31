@@ -59,6 +59,11 @@ async function check(engine){
      const row=state().history.at(-1);
      ensure(!row.valid&&row.assisted&&row.trace.i===i&&row.trace.retry===(t.mode==='repair'),'practice ledger');
      ensure(document.querySelector('main [role=status]').innerText.length>=16,'explanation');
+     if(!row.ok&&(i===1||i===2)){
+      const text=document.querySelector('main [role=status]').innerText;
+      ensure(text.includes('换题前')&&window.CardAnchors[id].every((x,n)=>
+       text.includes(id==='p01'&&n===0?'刻着五角星的圆币':x[2])&&text.includes(x[3])),'remedial detail tested before teaching');
+     }
      const step=t.step;calls++;
      go('trailNext');
      if(!row.ok&&t.mode==='course'){

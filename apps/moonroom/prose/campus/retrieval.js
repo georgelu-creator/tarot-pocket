@@ -86,13 +86,14 @@ function drillFrom(id){
  if(!met(id))return learn(id);
  return startTrail(id,0);
 }
+const pinLegend=id=>pins(id).map(x=>'<p><b>'+x[2]+'</b> · '+x[3]+'</p>').join('');
 function drillIntro(id,i){
  const f=fieldnotes[id];
  if(i===0)return art(id)+note(f.hook)+'<h2>'+facts(id,'u')+'</h2><p>'+f.why+'</p>'+
   f.links.map(([what,word])=>'<p>'+what+' → <b>'+word+'</b></p>').join('')+
   '<small>下一页会收起词义。先在心里给每处画面起个名字。</small>';
  if(i===3)return note(f.root)+'<p>'+structure(id)+'</p>'+art(id)+
-  '<h2>把结构放回画面</h2>'+pins(id).map(x=>'<p><b>'+x[2]+'</b> · '+x[3]+'</p>').join('');
+  '<h2>把结构放回画面</h2>'+pinLegend(id);
  if(i===5)return art(id)+note(f.example)+'<p>'+f.why+'</p><small>这是现代情境的示范。下一题换一个故事，找出每种读法各自的依据。</small>';
  return art(id,'r')+note(facts(id,'r'))+'<p>'+f.turn+'</p><h2>换到生活里</h2><p>'+f.reverse+'</p>'+note(f.trap);
 }
@@ -152,6 +153,9 @@ function trailPage(a,keep=false){
     note(pic[k][2]+' · '+cue[2])+'<h3>第二步 · '+(answered?'故事判断吻合':'对照两种做法')+'</h3>'+report;
   }
   const correct=t.ok,change=!correct&&(t.mode==='course'||t.mode==='review');
+  if(change&&(i===1||i===2)){
+   report+='<h3>换题前，先认清四处图像</h3>'+pinLegend(id);
+  }
   return draw(html+'<section class="ca-tint" role="status"><h2>'+(correct?'依据吻合':'把两处区别分开看')+'</h2>'+report+
    '<small>'+(correct?'本次只记练习。':'已记下这处错因。')+' 到期再独立回想。</small></section>'+
    go('trailNext',change?'换一道题，试试刚才的区别':main?t.step===10?'完成本课':'继续 · '+trailSteps[t.step+1]:'查看补练记录')+
