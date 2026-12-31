@@ -24,16 +24,18 @@ async function intact(file,res){
  const hash=await crypto.subtle.digest('SHA-256',bytes);
  return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')===hashes[file];
 }
-async function download(cache,file){
+async function download(cache,file,owner){
+ owner?.check();
  const url=new URL(file,self.registration.scope);
  const start=performance.now();
- const res=await fetch(url,{cache:'reload',redirect:'error',priority:'low'});
+ const res=await fetch(url,{cache:'reload',redirect:'error',priority:'low',signal:owner?.signal});
  if(!await intact(file,res.clone()))throw Error('缺少离线资源或版本不符 '+file);
  const elapsed=performance.now()-start;
+ owner?.check();
  await cache.put(url,res);
  return elapsed;
 }
-async function installEdition(cache,retry){
+async function installEdition(cache,retry,owner){
  const started=performance.now();
  // Only original artwork can be shared across editions. Check the response,
  // scope and new manifest before copying; never modify the previous cache.
@@ -41,6 +43,7 @@ async function installEdition(cache,retry){
   k!==version&&k.startsWith(prefix)&&/^[a-f0-9]{14}$/.test(k.slice(prefix.length)));
  const image=file=>file.startsWith('assets/cards/');
  const install=async f=>{
+  owner?.check();
   const url=new URL(f,self.registration.scope);
   // Reuse only verified entries from an interrupted installation.
   if(retry&&await intact(f,await cache.match(url)))return;
@@ -49,11 +52,12 @@ async function installEdition(cache,retry){
    if(source&&source.url===url.href&&source.type==='basic'&&
      source.headers.get('content-type')?.split(';')[0].trim().toLowerCase()==='image/webp'&&
      await intact(f,source.clone())){
+    owner?.check();
     await cache.put(url,source);
     return;
    }
   }
-  return download(cache,f);
+  return download(cache,f,owner);
  };
  // Leave room for a gesture, a new lesson or a full reading on a cold visit.
  const scripts=files.filter(f=>!image(f));
@@ -77,17 +81,49 @@ async function installEdition(cache,retry){
    }
   }
  }
+ owner?.check();
  const stored=new Set((await cache.keys()).map(r=>r.url));
  for(const url of urls.keys())if(!stored.has(url))throw Error('离线安装缺少文件 '+urls.get(url));
 }
 self.addEventListener('install',e=>e.waitUntil((async()=>{
- const retry=await caches.has(version),cache=await caches.open(version);
- try{await installEdition(cache,retry)}
- catch(error){
-  // WebKit can lose entries written by a failed worker on the next attempt.
-  // Discard only the incomplete cache just created by this attempt.
-  if(!retry)await caches.delete(version);
+ // An expired install may still be reading the body of its last image.
+ // Cancel only this install. Offline repair and active reads have no owner.
+ const worker=self.registration.installing;
+ const controller=typeof AbortController==='function'?new AbortController():null;
+ let expired=false;
+ function inspectOwner(){
+  if(worker&&(worker.state==='redundant'||self.registration.installing!==worker)){
+   expired=true;
+   controller?.abort();
+  }
+ }
+ const owner={signal:controller?.signal,check(){
+  inspectOwner();
+  if(expired)throw Error('旧安装任务已停止');
+ }};
+ worker?.addEventListener?.('statechange',inspectOwner);
+ // Opening a successor can be observed before statechange is delivered.
+ // A message alone never revokes a live worker's ownership.
+ let channel;
+ let retry;
+ try{
+  if(typeof BroadcastChannel==='function'){
+   channel=new BroadcastChannel(self.registration.scope+version);
+   channel.onmessage=inspectOwner;
+   channel.postMessage('install');
+  }
+  retry=await caches.has(version);
+  const cache=await caches.open(version);
+  await installEdition(cache,retry,owner);
+ }catch(error){
+  inspectOwner();
+  // Never discard a successor's checkpoint. Real download/integrity
+  // failures of a first install still discard only that incomplete cache.
+  if(retry===false&&!expired)await caches.delete(version);
   throw error;
+ }finally{
+  worker?.removeEventListener?.('statechange',inspectOwner);
+  channel?.close();
  }
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
