@@ -11,7 +11,7 @@
 - **学牌**保留主课、考试、解阵练习和自由选牌。在「初学指南」下方展开「元素、数字与宫廷角色」即可速查。答卷开启后，查阅牌库、牌阵说明、速查表或解读会使本卷后续作答计作练习。只回首页、暂存或继续不会影响独立作答。
 - **牌库**可以按牌名和花色查找、收藏，分别看正逆位的牌义、图像、领域、对应和原典。牌库会分批加载原图，查到想看的牌就能直接点开。
 
-手机上进入课程后，底栏仍可切换四个入口。如果旧页面还没有底栏，先暂存答卷，联网打开[新版首页](https://tarot.georgelu.cn/?edition=f98d6156b1e96d)。如果提示「页面和离线包版本不同」，保持联网，关闭本站所有标签页和独立窗口，用原浏览器重开，再到首页「离线与来源」核对。请保留网站数据。
+手机上进入课程后，底栏仍可切换四个入口。如果旧页面还没有底栏，先暂存答卷，联网打开[新版首页](https://tarot.georgelu.cn/?edition=030f508120e692)。如果提示「页面和离线包版本不同」，保持联网，关闭本站所有标签页和独立窗口，用原浏览器重开，再到首页「离线与来源」核对。请保留网站数据。
 
 ## 在原进度上接着学
 
@@ -42,7 +42,7 @@
 
 | 入口 | 对应源码 | 用途 |
 | --- | --- | --- |
-| [正式网页](https://tarot.georgelu.cn/) | [`release/moonroom-f98d6156b1e96d`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-f98d6156b1e96d) · [`51c4db8`](https://github.com/georgelu-creator/tarot-pocket/commit/51c4db8ba820128afa350fe8a8c4866fc80ba925) | 现网构建 `f98d6156b1e96d` |
+| [正式网页](https://tarot.georgelu.cn/) | [`release/moonroom-030f508120e692`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-030f508120e692) · [`c55d225`](https://github.com/georgelu-creator/tarot-pocket/commit/c55d225efe807ab6cc61a951ef3055cced5cd4d4) | 现网构建 `030f508120e692` |
 | 独立 H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | 移动网页端的触控牌扇和牌阵目录导航，此次提供源码 |
 | `main` | [开发说明](docs/DEVELOPMENT.md) | 保留 2.3.5 代码及 GitHub Pages 兼容入口，旧网址会跳转到正式网页 |
 
@@ -53,13 +53,13 @@
 用 Node.js 24 构建，用 Python 3 预览。网页构建只使用 Node.js 内置模块。
 
 ```sh
-git clone --single-branch --branch release/moonroom-f98d6156b1e96d https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+git clone --single-branch --branch release/moonroom-030f508120e692 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
 cd tarot-web
 node apps/moonroom/build.cjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-打开[本地预览](http://127.0.0.1:8080/)，可在 `apps/moonroom/dist/sw.js` 核对构建号 `f98d6156b1e96d`。本地预览和正式域名的存储相互独立。
+打开[本地预览](http://127.0.0.1:8080/)，可在 `apps/moonroom/dist/sw.js` 核对构建号 `030f508120e692`。本地预览和正式域名的存储相互独立。
 
 ### 构建独立 H5
 
