@@ -11,17 +11,19 @@ Learn to read the 78 Rider–Waite–Smith cards in Chinese. Start with a detail
 - **Study (学牌)** includes the course, exams, spread practice and individual cards. Open **元素、数字与宫廷角色** below the beginner guide for a quick reference. While an exam is open, consulting the deck, spread notes, a reading or the reference makes subsequent answers count as practice. Going home or pausing alone preserves independent credit.
 - **Deck (牌库)** lets you search and bookmark cards, change orientation, and explore imagery, meanings, topics, correspondences and sources. The grid loads artwork in small batches. Open a card without waiting for the rest of the deck.
 
-All four destinations stay available during lessons on mobile. If an older installation still hides the tabs, save the paper and open the [updated home page](https://tarot.georgelu.cn/?edition=32a7aaea805cf9) online. If the page and offline versions differ, close all tabs and windows for this site while online, then reopen it in the same browser. Check **离线与来源** on Home before going offline. Keep your site data.
+All four destinations stay available during lessons on mobile. If an older installation still hides the tabs, save the paper and open the [updated home page](https://tarot.georgelu.cn/?edition=4143ea950b92a1) online. If the page and offline versions differ, close all tabs and windows for this site while online, then reopen it in the same browser. Check **离线与来源** on Home before going offline. Keep your site data.
 
-## Try one card
+## Continue where you left off
 
-Open **学牌** and enter the course. In **课程进度**, expand the first theme and pick **星币八** (Eight of Pentacles). Start or revisit the lesson.
+Open **学牌 → 继续今天课程**. A saved paper, unfinished activity or due review can come first. On the observation page use **开始回想 · 先记住三处线索**. The previous reading pages link to the same course. Due free practice keeps its original recall action first. The next link opens the new lesson for that card.
 
-1. Find the coin under the tool and the row of finished coins. Match a picture detail to a word, then go back from a word to the picture.
-2. See how a barista uses photos of three pours to spot where a leaf loses its shape. On the next pour, the barista changes just the height of the pitcher at the finish.
-3. In the reversed lesson, distinguish repeating a mistake, polishing past the goal and using feedback during music practice. Match all three actions to the evidence, then try a different situation with **换个情境试试**.
+To try the Eight of Pentacles, open **进度与复习**, expand the first theme and select **星币八**. Start or revisit the card.
 
-You can repeat these guided activities when you revisit the lesson. They grant no independent credit. The examples illustrate symbolic interpretations and cannot establish what will happen.
+1. Study three details. Recall a keyword before seeing choices, then work back from a word to the picture. Type the structure term or tap to choose.
+2. Read a worked example. Compare three reasons for repeating the same passage of music. Match each reading to a detail and check the feedback. A missed step offers a different exercise.
+3. Apply the idea in a belt workshop. Identify a picture clue before the rest of the story appears. The course records picture evidence and the interpretation separately.
+
+Use **保存进度，稍后继续** even partway through a match. Progress, mistakes and review dates stay in the browser. Guided choices, hints and self-checks earn no independent recall credit. Skips are unassessed. The examples illustrate symbolic readings and do not predict events.
 
 - **Follow 17 themes.** Start with a single card or take the optional diagnostic. Study the picture, keywords and structure, then try upright and reversed readings. Open the separate library whenever you want the full entry.
 - **See what you can recall.** Tap through practice, review missed details and return when a review is due. Hints and familiar examples count as practice. Independent recall needs different prompts at least a day apart for both orientations. New situations test whether you can give a reason for your reading.
@@ -40,7 +42,7 @@ You can repeat these guided activities when you revisit the lesson. They grant n
 
 | Target | Source | What it builds |
 | --- | --- | --- |
-| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-32a7aaea805cf9`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-32a7aaea805cf9) · [`6b93f0c`](https://github.com/georgelu-creator/tarot-pocket/commit/6b93f0c343bf4a3f2b5d5b5dc49704c50a59cb06) | Web build `32a7aaea805cf9` |
+| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-4143ea950b92a1`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-4143ea950b92a1) · [`293f0c3`](https://github.com/georgelu-creator/tarot-pocket/commit/293f0c37ef7a7984d3a08e19c7436ead40f157f4) | Web build `4143ea950b92a1` |
 | Standalone H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | Touch card fan and spread navigation for the mobile web client. Source only. |
 | `main` | [Development guide](docs/DEVELOPMENT.md) | Earlier 2.3.5 code and the GitHub Pages compatibility entry, which forwards to the live website. |
 
@@ -51,13 +53,13 @@ The release branches preserve separate snapshots. Earlier snapshots include the 
 Use Node.js 24 to build and Python 3 to preview. The web build uses Node's built-in modules.
 
 ```sh
-git clone --single-branch --branch release/moonroom-32a7aaea805cf9 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+git clone --single-branch --branch release/moonroom-4143ea950b92a1 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
 cd tarot-web
 node apps/moonroom/build.cjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-Open [localhost](http://127.0.0.1:8080/) and look for `32a7aaea805cf9` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
+Open [localhost](http://127.0.0.1:8080/) and look for `4143ea950b92a1` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
 
 ### Build the standalone H5 client
 
