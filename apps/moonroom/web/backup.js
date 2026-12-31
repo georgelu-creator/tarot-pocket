@@ -133,6 +133,7 @@
   if(k!==id)return false;
   if(p==='flash2')return side(d)&&['name','detail'].includes(t);
   if(t!==undefined)return false;
+  if(p==='trail1')return ['links','root','u','r','transfer','contrast','spot','derive'].includes(d);
   if(p==='portrait')return side(d);
   return p==='studio2'?/^(?:[0-9]|1[01])$/.test(d):p==='supplement2'?/^(?:1[2-9]|20)$/.test(d):
    ['reserve2','case-recall'].includes(p)&&/^[0-7]$/.test(d);
@@ -142,10 +143,43 @@
   check(bool(g.named)&&bool(g.pending)&&list(g.hit,i=>i===-1||index(i,3))&&g.hit.length===(values?.length?2:0));
   check(g.count===new Set(g.hit.filter(i=>i>=0)).size&&g.points===Number(g.named)+g.count);
  }
+ const drills=[1,2,4,6,8,9,10,11,12,13,14,15,16,17,18];
+ const pairStep=i=>i===6||i===8;
+ const trailSize=i=>[4,9,11,12,14].includes(i)?4:drills.includes(i)?3:0;
+ function selected(t,done,typed){
+  const n=trailSize(t.i),pair=pairStep(t.i);
+  check(index(t.anchor,3)&&bool(t.hint)&&list(t.picks,k=>index(k,n)));
+  if(pair)check(permutation(t.targets,3)&&t.picks.length<=3&&(!done||t.picks.length===3));
+  else check(!('targets' in t)&&unique(t.picks)&&(t.i===10||t.picks.length<=1));
+  if(typed)check(t.i===4&&t.picks.length===0&&done);
+  if(done)check(n>0&&(typed||t.picks.length>0));
+ }
+ function checkpoint(t){
+  fields(t,'i step d mode anchor picks order hint choices','targets done ok draft given visualOrder point visual reviewSkill');
+  check(index(t.i,19)&&index(t.step,19)&&side(t.d)&&bool(t.choices)&&['course','repair','review','again'].includes(t.mode));
+  check(t.mode==='course'?t.i===t.step&&t.step<=10:drills.includes(t.i)&&drills.includes(t.step));
+  if(t.mode==='review')check(t.step===t.i&&t.i<15);
+  if(t.mode==='repair'||t.mode==='again')check(({1:14,2:11,4:12,6:15,8:16,9:17,10:18,11:2,12:4,13:9,14:1})[t.step]===t.i);
+  check(t.mode!=='repair'||t.step<=10);
+  if('reviewSkill' in t){
+   check(t.mode==='review'&&[2,3,4,5].includes(t.reviewSkill));
+   check((t.reviewSkill===2?[2,11]:t.reviewSkill===3?[4,12]:[6,8,9,13]).includes(t.i));
+  }
+  check(permutation(t.order,trailSize(t.i)));
+  check(('done' in t||'ok' in t)?t.done===true&&bool(t.ok):true);
+  for(const k of ['draft','given'])if(k in t)check(t.i===4&&words(t[k],20));
+  if(t.i===9){
+   check(permutation(t.visualOrder,4));
+   if('point' in t)check(t.choices&&index(t.point,4));
+   if('visual' in t)check(index(t.visual,4)&&t.point===t.visual);
+   else check(!t.done&&!t.picks.length);
+  }else check(!('visualOrder' in t||'point' in t||'visual' in t));
+  selected(t,!!t.done,'given' in t);
+ }
  function activity(a){
   check(object(a)&&cardIds.has(a.id));
   if(a.kind==='lesson'){
-   fields(a,'kind id page pin');check(index(a.page,4)&&index(a.pin,4));
+   fields(a,'kind id page pin','drill');if('drill' in a)checkpoint(a.drill);check(index(a.page,4)&&index(a.pin,4));
   }else if(a.kind==='coach'){
    fields(a,'kind id d step');check(side(a.d)&&index(a.step,4));
   }else if(a.kind==='flash'){
@@ -314,11 +348,24 @@
   check(unique(spent)&&same(spent,s.spent));
   const passed=new Set(),used=new Set(spent);
   for(const e of s.history){
-   fields(e,'id side at skill family mode valid','ok assisted repeat certified proof picks selected targets terms answer source assessment deferred');
+   fields(e,'id side at skill family mode valid','ok assisted repeat certified proof picks selected targets terms answer source assessment deferred trace');
    check(coordinate(e)&&time(e.at)&&bool(e.valid));
    for(const k of ['ok','assisted','repeat','certified','proof'])if(k in e)check(bool(e[k]));
    check(['lesson','self','recall','test','recognition','skip','compare'].includes(e.mode));
    check(e.mode==='skip'?e.family==='暂缓':e.mode==='self'?e.family==='self':validFamily(e.family,e.id));
+   if('trace' in e||e.family.startsWith('trail1/')){
+    const t=e.trace;
+    fields(t,'i anchor picks hint retry typed','targets visual image');
+    check(drills.includes(t.i)&&bool(t.retry)&&bool(t.typed)&&e.mode==='lesson'&&e.assisted===true&&e.certified===false&&!e.valid);
+    const name=['','links','links','','root','','u','','r','transfer','contrast','spot','derive','contrast','spot','parallel'][t.i];
+    if(t.i>=15){
+     const n=t.i===15?2:t.i===16?3:t.i===17?(e.side==='u'?4:1):0;
+     check(e.family==='studio2/'+e.id+'/'+n&&t.retry);
+    }else check(e.family==='trail1/'+e.id+'/'+name);
+    if(t.i===9)check(index(t.visual,4)&&('image' in t?t.image===true&&e.skill===2:[4,5].includes(e.skill)));
+    else check(!('visual' in t||'image' in t));
+    selected(t,true,t.typed);
+   }
    if('deferred' in e)check(e.deferred===true&&e.skill===1&&['recall','test'].includes(e.mode)&&e.certified===false&&!e.valid&&!e.ok);
    if('terms' in e)check(e.mode==='recall'&&terms(e.terms));
    if('answer' in e)check(e.mode==='recall'&&words(e.answer,256));

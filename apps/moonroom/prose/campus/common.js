@@ -126,7 +126,7 @@ function detail(id){
  draw(head('单牌档案 · 最近接触 '+stamp(s.lastSeen[id]),label(id))+go('learn',met(id)?'重温单牌':'开始观察',id)+
  ['u','r'].map(d=>`<h2>${sideName(d)}</h2>`+grid(btn('flash','回想',id+'-'+d)+btn('coach','陪练',id+'-'+d))+
  p[d].counts.map((x,i)=>btn('review',`${E.names[i]}　${x.weak?'待补':x.seen?'练过 '+x.seen+' 次':'未测'}　独立通过 ${x.independent}`,[id,d,i].join('-'))).join('')).join('')+
- list('查看首答、重试与帮助记录',s.history.filter(e=>e.id===id).reverse().map(e=>`<p>${stamp(e.at)} · ${sideName(e.side)} · ${E.names[e.skill]} · ${e.repeat?'重试 · ':''}${e.assisted?'有提示':e.valid?'独立':e.mode==='self'?'自评':e.mode==='skip'?'跳过':e.mode==='recognition'?'辨认':'练习'} · ${e.deferred?'留待核对':e.mode==='self'&&e.assisted?'已安排补练':e.mode==='skip'?'未测':e.mode==='compare'?'已对照':e.ok?'符合':'待补'}<br><small>${esc(e.family)}</small></p>`).join(''))+
+ list('查看首答、重试与帮助记录',s.history.filter(e=>e.id===id).reverse().map(e=>`<p>${stamp(e.at)} · ${sideName(e.side)} · ${E.names[e.skill]} · ${e.repeat?'重试 · ':''}${e.trace?e.trace.hint?'随堂 · 看过线索':'随堂练习':e.assisted?'有提示':e.valid?'独立':e.mode==='self'?'自评':e.mode==='skip'?'跳过':e.mode==='recognition'?'辨认':'练习'} · ${e.deferred?'留待核对':e.mode==='self'&&e.assisted?'已安排补练':e.mode==='skip'?'未测':e.mode==='compare'?'已对照':e.ok?'符合':'待补'}<br><small>${esc(e.family)}</small>${trailMistake(e)}</p>`).join(''))+
  grid(['u','r'].map(d=>btn('train',sideName(d)+'结构填空',id+'-'+(d==='u'?12:14))).join(''))+
  list('换项练习',taskLabels.map((x,i)=>btn('train',x,id+'-'+i)).join(''))+
  (['c05','p08'].includes(id)?btn('lab','单牌精练 · 多选、配对与顺序',id):''));

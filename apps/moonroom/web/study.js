@@ -1135,13 +1135,14 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     
     const teaser=s&&!reviewing&&play.names[s.phase]?'继续「'+play.names[s.phase]+'」，从上次停下的地方接着练。':reviewing?'先不看图，把记住的细节和一个词连起来。':s?.phase==='tell'?'这次换一个故事，由你解释。':s?.phase==='drill'?'沿用刚才的进度，接着练习。':focus.question;
     return `<header class="study-heading"><h1>学牌之旅</h1><small>初识 ${covered} / 78</small></header>
-      <div class="campus-entry"><div><small>单牌主课 · 17 个主题</small><h2>从认牌到独立解读</h2></div>
+      <div class="campus-entry"><div><small>单牌主课 · 17 个主题</small><h2>从认牌到独立解读</h2><small>看图想词 · 从词找图 · 正逆位辨析 · 换题再练</small></div>
         ${button('campus','继续今天课程','campus-go','today')}
         <div>${button('campus','进度与复习','campus-link','home')}${button('campus','独立考试','campus-link','exams')}</div></div>
       <h2 class="campus-sub">解阵与自由练习</h2>
       ${showLast?`<article class="study-hero">
         <div><small>${s?'上次停在 · '+phaseName(s):reviewing?'隔日回想':completed===78?'自由练习':completed?'接着读一张':'第一站 · 从看见开始'}</small>
         <h2>${label(id)}</h2><p>${teaser}</p>
+        ${button('campus','随这张牌练回想与新情境','campus-link','drill-'+id)}
         ${primary('start',s?'继续学习':reviewing?'开始回想':learned(id)?'再读这张':'开始观察',id)}</div>
         ${reviewing?'<img alt="" class="study-face" src="assets/design/card-back.svg">':face(id)}</article>`:personal?`<article class="study-hero"><div><small>接着上次的练习</small><h2>${label(recent)}</h2>${play.options(recent,row(recent),true)}</div>${face(recent)}</article>`:course.hero(target)}
       ${(showLast||personal)&&target&&target!=='begin'&&target!==id?button('route','接着学 · '+course.title(target)+icon('arrow'),'studio-start',target):''}
@@ -1395,6 +1396,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       ${s.phase==='drill'||play.names[s.phase]||s.review||s.repeat?'':`<div class="study-recap"><b>从画面说到生活</b><p>${esc(e.image)}，就像故事里「${esc(e.quote)}」。</p><b>再多想一步</b><p>${esc(e.contrast)}</p></div>`}
       ${s.phase==='drill'&&s.format===5?'<p>首答通过 '+[2,4,8,16].filter(x=>!(x&(s.missed|s.coached))).length+' / '+[2,4,8,16].filter(x=>!(x&s.coached)).length+'　换题后完成 '+[2,4,8,16].filter(x=>(x&s.missed)&&!(x&s.coached)).length+' 题'+(s.coached?'　引导 '+[8,16].filter(x=>x&s.coached).length+' 题':'')+'</p>':''}
       ${s.review?'<p>本次回想 · '+(s.coached?'含引导，不计独立完成':s.missed&2?'用过提示':'没有提示')+'　图与案例 · '+(s.coached?'引导完成':s.missed&4?'换题完成':'首答通过')+'　情境迁移 · '+(s.missed&8?'换题完成':'首答通过')+'</p>':''}
+      ${button('campus','回到主课 · 换一个情境','campus-go','drill-'+id)}
       <small>自由练习只记录本轮表现，不计入新课程的独立回忆或闭卷成绩。</small>
       <h3>${dueLabel(id)}</h3><p>${status}</p>
       ${weakness.length>1?`<p>还可以多练 · ${weakness.slice(1).join('、')}</p>`:''}

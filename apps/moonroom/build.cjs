@@ -22,7 +22,8 @@ if(Object.keys(reserve).length!==78||Object.values(reserve).some(row=>row.cases.
 const academy=["'use strict';",campus('engine.js'),"window.CampusMount=function({root,where,esc,label,deck,roleNotes,suits,numbers,refs,learned,legacyDue,leave,studio,lab}){",
  'const bank='+JSON.stringify(reserve)+';',
  'const fieldnotes='+JSON.stringify(require('./prose/campus/validate.cjs')(JSON.parse(campus('fieldnotes.json')),reserve))+';',
- ...['common','details','remedy','fieldnotes','lessons','papers','route'].map(f=>campus(f+'.js')),'};'];
+ 'const transferCases='+JSON.stringify(require('./prose/campus/check-transfer.cjs')(JSON.parse(campus('transfer.json')),reserve,JSON.parse(campus('fieldnotes.json'))))+';',
+ ...['common','details','remedy','fieldnotes','retrieval','lessons','papers','route'].map(f=>campus(f+'.js')),'};'];
 fs.writeFileSync(path.join(dist,'academy.js'),academy.join('\n'));
 allowed.add('academy.js');
 for(const name of fs.readdirSync(dist,{recursive:true})){

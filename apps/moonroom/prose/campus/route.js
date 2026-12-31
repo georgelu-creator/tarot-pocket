@@ -1,7 +1,10 @@
 const unitInput=(v)=>v.split('-');
 function act(c,v,button){
  const a=s.activity, b=s.book, it=b?.items[b.pos], [id,d,skill]=unitInput(v);
- if(a?.kind==='lesson'&&a.page&&c!=='resume')save();
+ if(a?.kind==='lesson'&&a.page&&!a.drill&&c!=='resume')save();
+ if(c==='trailStart'){delete s.bypass;delete s.bypassAt;return startTrail(a.id)}
+ if(c==='flashTrail')return startTrail(a.id,9,'review',a.d);
+ if(c.startsWith('trail')&&a?.drill)return trailAction(a,c,v);
  switch(c){
  case 'today':return today();
  case 'resume':return b?paper():a?activity():dashboard();
@@ -138,5 +141,6 @@ if(reliable()&&Object.values(s.help||{}).some(h=>h.pending)){
  save();
 }
 if(s.book)where='resume';
-if(where==='next')learn(next()||ids[0]);
+if(where?.startsWith('drill-')&&ids.includes(where.slice(6)))drillFrom(where.slice(6));
+else if(where==='next')learn(next()||ids[0]);
 else act(where||'home','');
