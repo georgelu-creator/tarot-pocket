@@ -1498,7 +1498,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       render(report(id,s,early));
     }
     const lab=window.makeCardLab({face,label,esc,button,root,
-      show:html=>render(html),leave:()=>{current='';route='';render(journey())}});
+      show:html=>render(html),leave:()=>{current='';route='';render(journey(),'','menu')}});
     // A direct course link omits the old multi-card exercises. Leave the
     // current screen intact on network failure or when the user navigates away.
     let pendingExit=0;
@@ -1507,28 +1507,37 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       if(!window.TAROT_LEARNING_DEPTH){
         window.TP.toast('正在打开练习…');
         try{await window.TP.legacyLesson()}catch{
-          if(ticket===pendingExit&&page===root.firstElementChild)window.TP.toast('练习未载入，请检查离线资源后再点一次。');
+          if(ticket===pendingExit&&page===root.firstElementChild){
+            window.TP.toast('练习未载入，请检查离线资源后再点一次。');
+            if(!current&&!route)window.TP.startPreviews?.(page);
+          }
           return;
         }
       }
       if(ticket===pendingExit&&page===root.firstElementChild)show(value);
     };
     async function campus(where){
+      const ticket=++pendingExit;
+      window.TP.stopMenuArt?.();
       const prev=root.firstElementChild;
       try{await window.TP.academy()}catch{
-        if(prev===root.firstElementChild)render('<p role="alert">课程暂未载入，请检查离线资源。</p>'+button('campus','再试一次','campus-go',where));
+        if(ticket===pendingExit&&prev===root.firstElementChild)render('<p role="alert">课程暂未载入，请检查离线资源。</p>'+button('campus','再试一次','campus-go',where),'','error');
         return;
       }
-      if(prev!==root.firstElementChild||!window.location.hash.startsWith('#study'))return;
+      if(ticket!==pendingExit||prev!==root.firstElementChild||!window.location.hash.startsWith('#study'))return;
       current='';route='campus';window.TP.lessonRoute(route);
       window.CampusMount({root,where,esc,label,deck,roleNotes,suits,numbers,refs,learned,legacyDue:dueNow,
-        leave:outside(()=>{route='';render(journey())}),studio:outside(k=>trail.begin(k)),lab:outside(k=>lab('lab',k))});
+        leave:outside(()=>{route='';render(journey(),'','menu')}),studio:outside(k=>trail.begin(k)),lab:outside(k=>lab('lab',k))});
     }
     function click(event){
       const control=event.target.closest('[data-study]');
       if(!control||control.disabled)return;
       const {study:action,value}=control.dataset;
       if(action==='campus')return campus(value);
+      if(!window.TAROT_LEARNING_DEPTH&&window.TP?.legacyLesson){
+        window.TP.stopMenuArt?.();
+        return outside(()=>click({target:control}))();
+      }
       if(action==='labMap'&&(value!==current||!learned(value)))return;
       if(action.startsWith('lab'))return lab(action,value);
       if(['memory','pathLater','chapterTest'].includes(action)&&course.path.needed(action,value,control))return;
@@ -1542,7 +1551,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
         return;
       }
       if(action.startsWith('memory')&&route.startsWith('memory-')){
-        if(practice.click(action,value)==='journey'){route='';render(journey())}
+        if(practice.click(action,value)==='journey'){route='';render(journey(),'','menu')}
         return;
       }
       if(action.startsWith('guide'))return course.guide.click(control);
@@ -1577,7 +1586,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
         else dialog.removeAttribute('open');
         return;
       }
-      if(action==='journey'){trail.pause();route='';if(row(current).run?.phase==='menu'){delete row(current).run;save()}current='';render(journey());return}
+      if(action==='journey'){trail.pause();route='';if(row(current).run?.phase==='menu'){delete row(current).run;save()}current='';render(journey(),'','menu');return}
       const s=row(current).run;
       if(!s)return;
       if(play.names[s.phase]){
@@ -1721,18 +1730,25 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       assignExample(s);save();
       render(lesson(current),action);
     }
-    function render(content,action=''){
+    function render(content,action='',view='lesson'){
       window.TP?.lessonRoute?.(current||route);
       if(stale){
         root.innerHTML='<section class="study-shell"><p class="study-warning" role="alert">其他页面更新了学习进度，请刷新后继续。</p><button class="study-primary" type="button">刷新进度</button></section>';
         root.querySelector('button').onclick=()=>window.location.reload();
         return;
       }
+      const menu=view==='menu'&&window.TP?.menuArt;
+      if(menu)content=menu(content);
+      window.TP?.stopMenuArt?.();
       root.innerHTML=`<section class="study-shell ${current||route?'study-focus':''}">${temporary?'<p class="study-warning">当前浏览器无法保存进度，离开页面后可能丢失。</p>':''}${content}</section>`;
       const structure=root.querySelector('[data-structure]');
       if(structure)structure.ontoggle=()=>{if(structure.open)window.TP?.viewedReference?.()};
       const shell=root.firstElementChild;
       shell.onclick=click;
+      if(menu)window.TP.startPreviews(shell);
+      // The guide and single-card lab can reveal answers without a save.
+      // Signal an open paper only after a lesson actually reached the page.
+      if(view==='lesson')window.TP?.viewedReference?.();
       course.path.wire(shell);
       for(const group of shell.querySelectorAll('[data-chapter]')){
         group.ontoggle=()=>{
@@ -1791,7 +1807,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     else if(ids.includes(cardId))open(cardId);
     else if(cardId?.startsWith('memory-')&&progress.memory?.[cardId.slice(7)]?.live)practice.open(cardId.slice(7));
     else if(cardId?.startsWith('trail-'))trail.begin(cardId.slice(6));
-    else if(!/^check-\d+$/.test(cardId)||!trail.attempt(+cardId.slice(6)))render(journey());
+    else if(!/^check-\d+$/.test(cardId)||!trail.attempt(+cardId.slice(6)))render(journey(),'','menu');
   }
   window.Study={mount,summary};
 })();

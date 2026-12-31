@@ -33,10 +33,78 @@ const load=name=>{
 };
 const reference=()=>Promise.all(['card-knowledge','card-reference'].map(load));
 const reader=()=>Promise.all([load('interpret'),load('card-reference'),load('offline-reading'),load('reading-depth'),load('reading-context'),load('reading-major'),load('reading-firewater'),load('reading-airearth')]);
+// Menu art is decorative. Keep the original files, but let navigation
+// cancel the response body, including on engines where removing src does
+// not release the network slot. Reading and lesson images stay native.
+let stopPreviews=()=>{};
+function menuArt(markup){
+ // The reading deck is part of the normal startup, so its measured
+ // response tells us whether large previews risk competing with navigation.
+ // Fast and locally cached visits keep the original, immediate image path.
+ const deck=window.performance?.getEntriesByType?.('resource')
+  .find(r=>r.name.split('?')[0].endsWith('/reading-deck.js'));
+ if(deck&&deck.duration<700)return markup;
+ return markup.replace(/src="(assets\/cards\/[mcwps]\d\d\.webp)"/g,'data-preview="$1" src="assets/design/card-back.svg"');
+}
+function startPreviews(container){
+ stopPreviews();
+ const images=Array.from(container.querySelectorAll?.('img[data-preview]')||[]);
+ if(!images.length)return;
+ const ctrl=new AbortController(),queue=[];
+ const {signal}=ctrl;
+ let active=0,watch;
+ stopPreviews=()=>{
+  ctrl.abort();watch?.disconnect();queue.length=0;
+  for(const timer of pending.values())clearTimeout(timer);
+  pending.clear();
+  stopPreviews=()=>{};
+ };
+ async function pump(){
+  if(signal.aborted||active>=2||!queue.length)return;
+  const img=queue.shift(),src=img.dataset.preview;
+  if(!img.isConnected)return pump();
+  active++;
+  try{
+   const response=await fetch(src,{signal,priority:'low'});
+   if(!response.ok)throw Error('preview');
+   const blob=await response.blob();
+   if(signal.aborted||!img.isConnected)return;
+   // Keep each decoded preview scoped to its element. No object URL
+   // or image cache survives a detached menu.
+   const reader=new FileReader();
+   reader.onload=()=>{if(img.isConnected&&!signal.aborted)img.src=reader.result};
+   reader.onerror=()=>{if(img.isConnected&&!signal.aborted)img.src=src};
+   reader.readAsDataURL(blob);
+  }catch{
+   if(!signal.aborted&&img.isConnected)img.src=src;
+  }finally{active--;pump()}
+ }
+ // Do not start large, decorative downloads while a menu is sliding
+ // past or the visitor is already moving to the next screen.
+ const pending=new Map();
+ const add=img=>{
+  if(pending.has(img)||signal.aborted)return;
+  const timer=setTimeout(()=>{
+   pending.delete(img);
+   watch?.unobserve(img);
+   if(img.isConnected&&!signal.aborted){queue.push(img);pump()}
+  },500);
+  pending.set(img,timer);
+ };
+ if(typeof IntersectionObserver==='function'){
+  watch=new IntersectionObserver(rows=>{
+   for(const r of rows){
+    if(r.isIntersecting)add(r.target);
+    else{clearTimeout(pending.get(r.target));pending.delete(r.target)}
+   }
+  });
+  for(const img of images)watch.observe(img);
+ }else images.forEach(add);
+}
 const legacyLesson=()=>load('learning-depth');
 const lesson=async target=>{await Promise.all([target==='campus'?null:legacyLesson(),load('walkthrough'),load('transfer'),load('bridges'),load('practice-prompts'),load('curriculum'),load('spread-lessons'),load('chapter-cases'),load('chapter-matrix'),load('chapter-path'),load('course'),load('fresh-cases'),load('studio-play')]);await load('study')};
 const toast=msg=>{const box=$('#toast');box.textContent=msg;box.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('on'),2350)};
-window.TP={toast,legacyLesson,academy:()=>load('academy'),lessonRoute:cid=>{
+window.TP={toast,legacyLesson,menuArt,startPreviews,stopMenuArt:()=>stopPreviews(),academy:()=>load('academy'),lessonRoute:cid=>{
  if(part!=='study')return;
  const next='study'+(cid?'/'+cid:'');
  if(path!==next){path=next;id=cid||'';history.replaceState({...history.state},'','#'+path)}
@@ -118,7 +186,7 @@ function go(next,replace=false){
     const labels=part==='guide'&&next.startsWith('manual/'+id+'/')?(session.data.drafts[id]?.labels||PocketLabels.sessionNames(id)):null;
     history.pushState({depth:(history.state?.depth||0)+1,...(labels?{choice:{id,labels}}:{})},'','#'+next);
   }else if(replace)history.replaceState({depth:history.state?.depth||0},'','#'+next);
-  return render(next,0);
+  return render(next,0,true);
 }
 function backPage(){if(layer.open)return dismiss(); if(history.state?.depth>0)return history.back();go(({spreads:'draw',hands:'draw',guide:'draw',manual:'guide/'+id,table:id==='day'?'home':'guide/'+id,card:'lib',result:'draw',study:'study'})[part]||'home',true)}
 // Reference pages never read the course, its answers or its backup. An open
@@ -146,7 +214,7 @@ window.TP.closePaper=started=>{
  window.TP.onReference=null;
  if(localStorage.getItem(signalKey)?.replace('!','')===String(started))localStorage.removeItem(signalKey);
 };
-async function render(next,y=0){
+async function render(next,y=0,inApp=false){
   thumbnails?.disconnect();
   // Detached images can keep downloading and block the next screen's scripts.
   // Cancel only unfinished card art in the view that is about to be replaced.
@@ -154,6 +222,7 @@ async function render(next,y=0){
     if(!image.complete)image.removeAttribute('src');
   }
   stopMotion(true);clearFlight();close();fan?.destroy();fan=null;session.expire();
+  stopPreviews();
   const me=++ticket;
   // Keep old bookmarks usable without letting an extra path segment change a reading.
   const [area,key,angle,...rest]=next.split('/');
@@ -175,7 +244,9 @@ async function render(next,y=0){
     if(['guide','result','manual'].includes(part)&&!(part==='guide'&&id==='day'))await reader();
     if(part==='manual'&&id==='day')return go('guide/day',true);
     if(part==='lib'||part==='card')await Promise.all(['atlas','definitions','attributions','encyclopedia','major-history','minor-history'].map(load));
-    if(part==='study')await lesson(id);
+    // Direct links and browser history entries open the study room fully
+    // loaded. On in-app entry, fetch its older exercises on first use.
+    if(part==='study')await lesson(!id&&inApp?'campus':id);
     if(['home','draw'].includes(part)&&session.data.daily)await load('card-reference');
     if(me!==ticket)return;
     if(['table','guide','manual'].includes(part)&&!Object.hasOwn(S,id))return go('draw',true);
@@ -224,14 +295,14 @@ function home(){
  ${act(`${stars(58)}<div class="orbit" aria-hidden="true"><i></i><i></i><i></i><b>✦</b>${today?face(today):back}</div>
  <div class="herotxt"><span class="date">${dateLabel(a)}</span><h2>塔罗日运</h2><p>${today?front(today):'听听今天的自己。'}</p><span class="gild">${today?'重温今日签':session.data.drafts.day?'继续今日签':'抽取今日牌'}</span></div>`,'day','hero')}
  ${open(`<div class="portalcopy"><small>READING</small><h2>开始抽牌</h2><p>${recent?'继续 · '+S[recent.id].name:'选择你的牌阵'}</p></div>${stack(5)}`,'draw','portal velvet')}
- ${open(`<div class="portalcopy"><small>JOURNEY</small><h2>学牌之旅</h2><p class="journey-caption">从看图到独立解阵</p></div><span class="pair" aria-hidden="true">${face(C.m17)}${face(C.m00)}</span>`,'study','portal sand')}
+ ${open(`<div class="portalcopy"><small>JOURNEY</small><h2>学牌之旅</h2><p class="journey-caption">从看图到独立解阵</p></div><span class="pair" aria-hidden="true">${menuArt(face(C.m17)+face(C.m00))}</span>`,'study','portal sand')}
  </div>
  <div class="lower landing-end">
  ${r?`<section class="resume"><div class="headline"><h2>最近解读</h2>${open('查看记录','records','quiet')}</div>${historyRow(r)}</section>`:''}
  ${open(`<span class="atlas-seal">${I('atlas')}</span><span class="atlas-label"><strong>塔罗牌库</strong><small>78 张牌 · 牌义、图像与原典</small></span>${I('arrow')}`,'lib','atlas-link')}
  </div>
  <footer class="foot">${act('离线与来源','about','quiet')}</footer>`;
-
+ startPreviews(main);
 }
 function historyRow(r){return open(`<span class="mini-pair">${r.cards.slice(0,2).map(c=>face(c,'','lazy')).join('')}</span><strong>${displayName(r.id)}${r.lens!=='general'&&lenses[r.lens]?' · '+lenses[r.lens]:''}${PocketLabels.caption(r.id,r.labels)?'<small class="choice-names">'+esc(PocketLabels.caption(r.id,r.labels))+'</small>':''}<small class="record-faces">${r.cards.slice(0,3).map(front).join('　')}${r.cards.length>3?' 等 '+r.cards.length+' 张':''}</small><small>${esc(r.reading.headline)}</small><small class="open-reading">查看完整解读 ${I('arrow')}</small></strong>`,'result/'+r.uid,'historyrow')}
 let recordLimit=15;
