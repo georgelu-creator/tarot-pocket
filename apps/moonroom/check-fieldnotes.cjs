@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),pw=require('playwright'),http=require
 const notes=require('./prose/campus/fieldnotes.json'),bank=require('./prose/campus/assessment.json'),check=require('./prose/campus/validate.cjs');
 const validate=m=>{const bad=structuredClone(notes);m(bad.c05,bad);assert.throws(()=>check(bad,bank))};
 check(notes,bank);
-for(const mutate of [x=>x.targets.u.pop(),x=>x.targets.r[1]=x.targets.r[2],x=>x.u.pop(),x=>x.r[2][0]=x.r[1][0]+'。',x=>x.u[1][1]='',x=>x.reverse=x.example,x=>x.r[0]=x.u[0],x=>x.u[0]=bank.c05.cases[0][1],x=>x.links[1][1]=x.links[0][1],x=>x.trap='<script>',(x,n)=>delete n.p08])validate(mutate);
+for(const mutate of [x=>x.scene.u=x.u[0],x=>x.scene.r=x.scene.u,x=>x.scene.r=x.targets.r[0]+'。',x=>x.targets.u.pop(),x=>x.targets.r[1]=x.targets.r[2],x=>x.u.pop(),x=>x.r[2][0]=x.r[1][0]+'。',x=>x.u[1][1]='',x=>x.reverse=x.example,x=>x.r[0]=x.u[0],x=>x.u[0]=bank.c05.cases[0][1],x=>x.links[1][1]=x.links[0][1],x=>x.trap='<script>',(x,n)=>delete n.p08])validate(mutate);
 const dist=path.join(__dirname,'dist'),worker=fs.readFileSync(path.join(dist,'sw.js'),'utf8');
 const allowed=new Set(JSON.parse(worker.match(/files=(\[.*\]);/)[1]));
 const mime={js:'text/javascript',css:'text/css',html:'text/html; charset=utf-8',webp:'image/webp',json:'application/json',svg:'image/svg+xml',webmanifest:'application/manifest+json',png:'image/png'};
@@ -32,7 +32,7 @@ async function run(engine,url){
     const f=k=>{const v=panel().querySelector('[data-value="'+k+'"]');ok(v&&!v.disabled,k);v.click()};
     const choose=x=>{const n=all('[data-field] [data-value^=answer]').find(el=>el.innerText===x);ok(n,x);n.click()};
     const answer=(d)=>{
-     const q=info[d];ok(txt().includes(q[0])&&panel().dataset.field==='field1/'+id+'/'+d,'missing scenario');
+     const q=info[d];ok(txt().includes(info.scene[d])&&!txt().includes(q[0])&&panel().dataset.field==='field1/'+id+'/'+d,'missing scenario');
      ok(!txt().includes(q[1][1]),'premature answer');
      f('answer2');ok(panel().innerText.includes('上一步已选'),'third');f('undo');
      const asked=[];
@@ -44,7 +44,7 @@ async function run(engine,url){
       choose(q[1+(k+(j===0?1:0))%3][0]);
      }
      const review=panel().querySelector('[role=status]').innerText;
-     ok(review.includes('你选了')&&info.targets[d].every((t,k)=>review.includes(t)&&review.includes(q[k+1][1])),'pair feedback');
+     ok(review.includes(q[0])&&review.includes('你选了')&&info.targets[d].every((t,k)=>review.includes(t)&&review.includes(q[k+1][1])),'pair feedback');
      f('next');ok(txt().includes(info.contrast[0]),'no variant');choose(info.contrast[3]);ok(txt().includes(info.contrast[6]),'missing uncertainty');
      f('next');choose(info.contrast[3]);choose(info.contrast[1]);f('submit');
      ok(panel().innerText.includes('多选了')&&panel().innerText.includes('漏选')&&panel().innerText.includes(info.contrast[5]),'no error diagnosis');

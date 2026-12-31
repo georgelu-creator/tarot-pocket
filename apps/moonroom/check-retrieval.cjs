@@ -49,6 +49,7 @@ async function check(engine){
       ensure(state().activity.drill.visual===t.visualOrder[2],'image not retained');
      }
      if(t.targets){
+      ensure(prompt.endsWith('。')&&!/[？?]/.test(prompt),'ambiguous pairing');
       for(let j=0;j<3;j++)go('trailPick',2); // independent picks, no process of elimination
      }else if(i===10)go('trailPick',1);
      else go('trailPick',2);
@@ -59,6 +60,10 @@ async function check(engine){
      const row=state().history.at(-1);
      ensure(!row.valid&&row.assisted&&row.trace.i===i&&row.trace.retry===(t.mode==='repair'),'practice ledger');
      ensure(document.querySelector('main [role=status]').innerText.length>=16,'explanation');
+     if(i===4&&!row.ok){
+      const explanations=Array.from(document.querySelectorAll('main [role=status] p'),p=>p.lastChild.textContent);
+      ensure(explanations.length===2&&explanations.every(x=>x.length>3)&&new Set(explanations).size===2,'missing contrast');
+     }
      if(!row.ok&&(i===1||i===2)){
       const text=document.querySelector('main [role=status]').innerText;
       ensure(text.includes('换题前')&&window.CardAnchors[id].every((x,n)=>

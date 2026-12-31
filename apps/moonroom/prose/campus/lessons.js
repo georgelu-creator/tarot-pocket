@@ -141,7 +141,7 @@ function question(a){
  }else if(q.match)html+=`<ol>${targets.map((k,i)=>`<li>${q.match[k]}　${picks[i]===undefined?'…':q.answers[picks[i]][0]}</li>`).join('')}</ol>`;
  if(q.keys&&a.write&&!done)return draw(html+'<label>先自己想<input maxlength="12" autocomplete="off"></label>'+go('structureTry','独立核对')+btn('structureChoices','换成点选')+link('later','稍后再练'));
  if(a.given!==undefined){
-  return draw(html+note('你的回答 · '+esc(a.given)+'　'+(a.ok?'吻合':'参考 · '+q.keys[0]))+'<p>'+structure(id)+'</p>'+go('advance',a.flow?'继续学习':'回到进度')+btn('variant','换一道练习'));
+  return draw(html+note('你的回答 · '+esc(a.given)+'　'+(a.ok?'吻合':'参考 · '+q.keys[0]))+(a.ok?'':structureContrast(id,a.given))+'<p>'+structure(id)+'</p>'+go('advance',a.flow?'继续学习':'回到进度')+btn('variant','换一道练习'));
  }
  if(!q.visual||done)html+=a.order.map(choice).join('');
  const bridge=go('trailStart','用这张牌做回想与新情境');

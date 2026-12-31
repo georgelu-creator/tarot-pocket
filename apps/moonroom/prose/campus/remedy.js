@@ -14,6 +14,15 @@ function structureKey(id){
   n>10?{prompt:'这张牌在宫廷中承担哪一种角色？',keys:[c.number]}:
   {prompt:'按这门课，图中花色对应哪个元素？',keys:[c.element,c.element+'元素']};
 }
+// Look up only known terms. Free text is escaped in the view and never
+// interpolated here. Wrong terms need their own example, not the answer's.
+function structureContrast(id,v){
+ const form=x=>E.form(x).toUpperCase();
+ const key=ids.find(k=>k[0]===id[0]&&(k[0]==='m'||+k.slice(1)>10)&&structureKey(k).keys.some(x=>form(x)===form(v)));
+ if(key)return label(key)+' · '+(key[0]==='m'?grouping(key):rankScenes[key[0]][+key.slice(1)-1])+'。';
+ const suit=Object.keys(suits).find(k=>deck[k+'01'].element===form(v).replace(/元素$/,''));
+ return suits[suit]||'';
+}
 function remedy(id,i){
  const a=pins(id),side=[12,17,18].includes(i)?'u':'r';
  const row=(skill,prompt,answers,attrs={})=>({id,side,family:'supplement2/'+id+'/'+i,skill,prompt,answers,...attrs});
@@ -21,7 +30,7 @@ function remedy(id,i){
  if([12,14].includes(i)){
   const {keys,prompt}=structureKey(id),m=id[0]==='m',n=Number(id.slice(1));
   const opts=m?[-2,0,1,3].map(x=>String((n+x+22)%22)):n>10?['侍从','骑士','王后','国王']:['火','水','风','土'];
-  return row(3,prompt,opts.map(v=>[v,keys[0]===v,structure(id)]),{keys});
+  return row(3,prompt,opts.map(v=>[v,keys[0]===v,keys[0]===v?structure(id):structureContrast(id,v)]),{keys});
  }
  if([15,16].includes(i)){
   const k=i===15?0:2;

@@ -61,11 +61,11 @@ function fieldPanel(id,kind){
      '你选了「'+q.rows[pick][0]+'」，它更贴近「'+q.targets[pick]+'」。<br>对照 · '+text)+'</p>';
    }).join('');
    return caption+'<div role="status" tabindex="-1"><b>'+(right?'三处都找到了':'再看这些区别')+'</b>'+lines+
-    '<h3>回到刚才的问题</h3><p>'+q.prompt+'</p>'+q.rows.map(([v,,why],i)=>
+    '<h3>换成单选，再看一次</h3><p>'+q.prompt+'</p>'+q.rows.map(([v,,why],i)=>
      '<p>'+(i?'再辨 · ':'本题的依据 · ')+v+'<br>'+why+'</p>').join('')+'</div>'+
      action('next',labels[q.next],'','campus-link');
   }
-  return caption+'<p>'+q.prompt+'</p>'+
+  return caption+'<p>'+fieldnotes[id].scene[q.side]+'</p>'+
    '<small>先想一想，再给三种读法各找一句依据。</small>'+
    '<div data-match tabindex="-1" aria-live="polite">'+
    (n?'<small>上一步已选 · '+q.rows[match[n-1]][0]+'</small>':'')+
@@ -117,7 +117,7 @@ function fieldPanel(id,kind){
     const found=q.keys.some(k=>E.form(k).toUpperCase()===E.form(given).toUpperCase());
     slot.innerHTML='<h2>'+q.title+'</h2><div role="status" tabindex="-1">'+
      (given?'<p>你写下了「'+esc(given)+'」。'+(found?'和本课用词吻合。':'换个说法也可能成立，可以对照下面的讲法。')+'</p>':'')+
-     '<b>本课用词 · '+q.keys[0]+'</b><p>'+fieldnotes[id].root+'</p></div>';
+     (given&&!found?structureContrast(id,given):'')+'<b>本课用词 · '+q.keys[0]+'</b><p>'+fieldnotes[id].root+'</p></div>';
     showFeedback(slot.querySelector('[role=status]'));return;
    }
    if(q.targets&&v==='undo'&&!done&&match.length){

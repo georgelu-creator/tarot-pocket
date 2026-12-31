@@ -17,8 +17,8 @@ function trailTask(id,t){
   return row('root',3,q.prompt,q.answers,{keys:q.keys,tip:f.root});
  }
  if(i===6||i===8){
-  const [story,...options]=f[d];
-  return row(d,d==='u'?5:4,story,options.map(([line,why])=>[line,false,why]),{targets:f.targets[d],tip:d==='u'?f.why:f.turn});
+  const options=f[d].slice(1);
+  return row(d,d==='u'?5:4,f.scene[d],options.map(([line,why])=>[line,false,why]),{targets:f.targets[d],tip:d==='u'?f.why:f.turn});
  }
  if(i===9){
   const g=transferCases[id];
@@ -140,10 +140,10 @@ function trailPage(a,keep=false){
     return '<h3>'+paired[k]+'</h3><p>'+(v===k?'✓ 对上了':'你选的「'+rows[v][0]+'」更符合「'+paired[v]+'」。')+'</p>'+why(k);
    }).join('');
   }else{
-   if(t.given)report+='<p>你填了「'+esc(t.given)+'」。对应的结构词是「'+q.keys[0]+'」。</p>';
+   if(t.given)report+='<p>你填了「'+esc(t.given)+'」。'+(t.ok?'':structureContrast(id,t.given))+'这张牌对应的结构词是「'+q.keys[0]+'」。</p>';
    report+=order.filter(k=>q.multi||picks.includes(k)||rows[k][1]).map(k=>{
     const picked=picks.includes(k),right=rows[k][1];
-    return '<b>'+(right?picked?'选对了':t.given?'回到牌图':'漏掉的依据':picked?q.multi?'多选了':'你选的细节':'背景信息')+'</b>'+why(k);
+    return '<b>'+(right?picked?'选对了':t.given?'回到牌图':i===4?'这张牌的结构词':'漏掉的依据':picked?q.multi?'多选了':i===4?'你选的结构词':'你选的细节':'背景信息')+'</b>'+why(k);
    }).join('');
   }
   if(i===9){

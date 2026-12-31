@@ -5,7 +5,7 @@ module.exports=function validate(data,bank,notes){
  const keys=Object.keys(bank);
  assert.equal(keys.length,78);
  assert.deepEqual(Object.keys(data).sort(),keys.sort());
- const taken=new Set(keys.flatMap(id=>{const f=notes[id];return [f.example,f.reverse,f.u[0],f.r[0],f.contrast[0],...bank[id].cases.map(v=>v[1])]}).map(norm));
+ const taken=new Set(keys.flatMap(id=>{const f=notes[id];return [f.scene.u,f.scene.r,f.example,f.reverse,f.u[0],f.r[0],f.contrast[0],...bank[id].cases.map(v=>v[1])]}).map(norm));
  const answers=new Set();
  for(const id of keys){
   const g=data[id];
