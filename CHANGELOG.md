@@ -1,12 +1,13 @@
 # Changelog · 版本记录
 
-## 2026-12-31 (UTC+8) · [单牌示范与情境辨析](https://github.com/georgelu-creator/tarot-pocket/commit/14b4afab38de81f200877cd9273341f9af1dae00) · `8cb39679697b41`
+## 2026-12-31 (UTC+8) · [单牌示范与情境辨析](https://github.com/georgelu-creator/tarot-pocket/commit/da95ac96853d821dcae4e6276dda6bd041f53200) · `d10fc985296d81`
 
 - 78 张牌的正逆位都有新的讲解和生活示范。看图找词，再从词找回画面。拆开数字、宫廷角色或大牌原型，说明图像如何支持读法。
 - 156 个随堂情境各有三句话需要辨析。另有 78 个变式故事。错配时同时解释你选了什么、能说明什么以及还缺什么依据。长反馈从开头显示。
 - 随堂练习不计入独立成绩。跨日再看提示会重新记录帮助，发现另一窗口已经更新进度时暂停旧页面。原题库、考试与历史记录保持兼容。
+- 慢网下离开菜单会取消装饰牌图下载。从首页进入主课时，旧练习资料会留到打开练习时再加载。旧链接会完整加载练习。答卷进行中查阅初学指南或单牌精练，后续作答只计练习。
 
-The Chinese course adds picture cues, structural reasoning, worked upright and reversed examples, three-way evidence matching and follow-up stories for every card. In-lesson practice has no independent credit. Revealing a hint after an overnight pause renews the assistance marker. A stale tab stops before showing feedback.
+On slow connections, leaving the menu cancels preview downloads. When entering the course from Home, the older exercises load on demand. Opening the beginner guide or a practice lesson during an exam marks subsequent answers as assisted. The Chinese course adds picture cues, structural reasoning, worked upright and reversed examples, three-way evidence matching and follow-up stories for every card. In-lesson practice has no independent credit. Revealing a hint after an overnight pause renews the assistance marker. A stale tab stops before showing feedback.
 
 ## 2026-12-31 (UTC+8) · [牌库图片加载](https://github.com/georgelu-creator/tarot-pocket/commit/365d4c816a30e38202c439b480440e5ba8de553c) · `1790e81c6ee149`
 
