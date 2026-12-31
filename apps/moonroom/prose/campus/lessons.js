@@ -53,6 +53,12 @@ function intro(){
  '<p>22 张大牌谈重要经历。56 张小牌里，权杖与火看行动，圣杯与水看感受，宝剑与风看判断，星币与土看资源。先看物件，再看数量或人物。</p>'+
  go('learn','从'+label(next()||'c05')+'开始',next()||'c05')+btn('begin','先做入学诊断 · 不计毕业','I')+link('home','自己选起点'));
 }
+function afterReview(){
+ s.activity=null;if(!save())return;
+ const count=Object.values(s.completed).filter(t=>stamp(t)===stamp(now())).length;
+ if(due().length&&(s.queueDay!==stamp(now())||s.queueCount<3)||next()&&count<s.plan)return today();
+ return dashboard();
+}
 function today(){
  if(s.book)return paper();
  if(s.activity)return activity();
@@ -60,6 +66,7 @@ function today(){
  const t=due()[0];
  if(t&&(s.queueDay!==stamp(now())||s.queueCount<3))return review(t.id,t.side,t.skill);
  const count=Object.values(s.completed).filter(t=>stamp(t)===stamp(now())).length;
+ if(!next()&&!due().length)return exams();
  if(!next()||count>=s.plan){
   const recentSkips=new Set(s.history.filter(e=>e.mode==='skip'&&now()-e.at<900000).map(e=>e.id));
   const pool=ids.filter(id=>met(id)&&!recentSkips.has(id)).sort((a,b)=>(s.lastSeen[a]||0)-(s.lastSeen[b]||0));
@@ -69,6 +76,8 @@ function today(){
  return learn(next()||ids[0]);
 }
 function learn(id){
+ if(s.book)return paused();
+ if(s.activity)return pendingLesson(id);
  nameShown(id);s.intro=true;delete s.bypass;delete s.bypassAt;s.activity={kind:'lesson',id,page:0,pin:0};s.lastSeen[id]=now();save();activity();
 }
 function activity(){
@@ -82,40 +91,38 @@ function activity(){
  }
  if(a.kind==='flash')return showFlash(a);
  if(a.kind==='coach'){expose(a.id,a.d,[0,1,2,4,5],'陪练');save();return showCoach(a)}
- const {id,page,pin}=a,d=page>=3?'r':'u',t=chapters[chapter(id)],c=pins(id)[pin];
- if(!reliable()||eligible(id,d,0,now())){nameShown(id);save()}
- const pages=['找细节','读核心词','看结构与示范','看逆位变化'];
- let body=head('主题 '+(chapter(id)+1)+' · '+t.title+'　'+(page+1)+'/4',label(id)+' · '+pages[page])+progress(page+1,4);
- if(page)body+=go('trailStart','转到本牌的回想与新情境');
- if(!page)body+=`<p>${t.aim}</p>`+art(id,d,false,pin)+
-  grid(pins(id).map((x,i)=>btn('pin',i+1,i,'',`aria-label="细节 ${i+1}" aria-pressed="${i===pin}"`)).join(''))+
-  `<div aria-live="polite"><h2>${c[2]}</h2><p>${c[4]}</p></div>`;
- // Passive restores of the same page must keep the saved snapshot byte-identical.
- // Refresh in memory on display. Commit on navigation, or immediately when the
- // old exclusion expired or the clock is unreliable.
+ const {id,page,pin}=a;
+ // A lecture page saved before course unification keeps its original coordinates.
+ // Rendering never writes a synthetic answer or starts a second lesson.
  if(page){
-  const skills=[[],[1,2],[3,5],[1,4,5]][page];
-  const stale=!reliable()||skills.some(i=>eligible(id,d,i,now()));
-  expose(id,d,skills,['','正位教学','示范','逆位教学'][page]);
-  if(stale)save();
+  const i=[-1,0,3,7][page];
+  return trailPage({id,drill:{i,step:i,d:page===3?'r':'u',mode:'course',picks:[],order:[]}},false,true);
  }
- const f=fieldnotes[id],exercise=page?fieldPanel(id,['','image','u','r'][page]):null;
- if(page===1)body+=note(f.hook)+'<h2>'+facts(id,d)+'</h2><p>'+f.why+'</p>'+art(id)+exercise.html+
-  list('再读一次正位',note(facts(id,d))+`<p>${text(id,d).teach[0]}</p>`+
-  window.WordBridge[id].map(([word,line])=>list(word,'<p>'+line+'</p>')).join('')+
-  list('对照本课释义与图像来源',`<p>${refs[id].core}</p><p>Rider–Waite–Smith 牌图。画面描述与现代课程解释分列，个人联想不作标准答案。</p>`));
- if(page===2)body+='<h2>拆开牌名</h2>'+note(f.root)+
-  '<p>'+(id[0]==='m'?'大牌 '+deck[id].number+' · '+grouping(id):structure(id))+'</p><h2>跟着读一次</h2><p>'+f.example+'</p>'+exercise.html+
-  list('再看一个例子',`<p>${text(id,d).teach[1]}</p><h2>换到生活里</h2><p>${window.Transfer[id].scene}</p>`+note(window.Transfer[id].reason))+
- list('换到不同位置',['现状','阻碍','建议'].map((x,i)=>`<p>${x} · ${roleNotes[id][['state','obstacle','advice'][i]]}</p>`).join(''));
- if(page===3)body+=art(id,d)+note(facts(id,d))+
-  '<p>'+f.turn+'</p><small>倒转的是牌。故事里想象的动作，是帮助理解变化的一种读法。</small><h2>把变化放进生活</h2><p>'+f.reverse+'</p>'+exercise.html+
-  '<h2>容易读错的地方</h2><p>'+f.trap+'</p>'+
-  list('还有哪些可能',`<p>${text(id,d).teach[0]}</p><p>${text(id,d).teach[1]}</p>`);
- draw(body+(page?'':go('trailStart','开始回想 · 先记住三处线索'))+
-  link('forward',page===3?'原练习 · 逆位':page===2?'原练习 · 画面与情境':'逐页读讲解 · '+pages[page+1])+
-  (page?link('back','上一步'):link('skip','已学过，跳到本课练习'))+link('home','保存进度，稍后继续'));
- if(exercise&&!blocked)exercise.mount(root.firstElementChild);
+ const c=pins(id)[pin];
+ if(!reliable()||eligible(id,'u',0,now())){nameShown(id);save()}
+ draw(lessonHead(id,-1,'找细节')+
+  art(id,'u',false,pin)+
+  grid(pins(id).map((x,i)=>btn('pin',i+1,i,'',`aria-label="细节 ${i+1}" aria-pressed="${i===pin}"`)).join(''))+
+  '<div aria-live="polite"><h2>'+c[2]+'</h2><p>'+c[4]+'</p></div>'+
+  go('forward','读核心词')+list('本主题的目标','<p>'+chapters[chapter(id)].aim+'</p>')+link('skip','已经学过，直接练习')+saveLink());
+}
+// Keep in-flight quizzes from older releases. Once answered they continue at
+// their knowledge point in the shared sequence; no old chain can be started.
+const continuation={picture:3,structure:5,story:7,reverse:9};
+function lessonHead(id,step,title,hidden=false,mode='course',direction=''){
+ const stage=step<0?'观察':step<3?'核心词':step<5?'结构':step<7?'正位':step<9?'逆位':'应用';
+ const main=mode==='course'||mode==='repair';
+ const chapterNo='主题 '+(chapter(id)+1)+' · ';
+ const pos=main?stage+'　'+(step+2)+' / 12':'复习';
+ const info=chapterNo+pos+(['repair','again'].includes(mode)?' · 换题再练':'')+(direction&&(!main||direction!==stage)?' · '+direction:'');
+ return head(info,(hidden?'':label(id)+' · ')+title.replace(/^(正位|逆位) · /,''))+(main?progress(step+2,12):'');
+}
+const saveLink=()=>link('home','保存进度，稍后继续');
+function checkedNext(a){
+ const next=a.flow?'继续 · '+trailSteps[continuation[a.flow]]:'回到单牌进度';
+ if(!a.ok&&!a.retry&&!task(a.id,a.i).explore&&!task(a.id,a.i).links)
+  return go('variant','换一道题，试试刚才的区别')+link('advance',next);
+ return go('advance',next)+(!a.flow?link('variant','换一道练习'):'');
 }
 function quiz(id,i,flow='',retry=false){
  const q=task(id,i);if(!q.keys)nameShown(id);retry=retry||s.history.some(e=>e.family===q.family);
@@ -124,14 +131,17 @@ function quiz(id,i,flow='',retry=false){
 }
 function question(a){
  const q=task(a.id,a.i),{id,picks,done}=a,chosen=k=>picks.includes(k);
- const checkRoot=done&&a.i===9?fieldPanel(id,'structure'):null;
+
+ const checkRoot=done&&!a.flow&&a.i===9?structurePanel(id):null;
  const choice=(k,j)=>btn('pick',`${q.match&&chosen(k)?(picks.indexOf(k)+1)+' ↔ ':chosen(k)?'✓ ':''}${q.answers[k][0]}`,j,'ca-choice',
  `aria-pressed="${chosen(k)}" ${done?'disabled':''}`);
  const targets=a.targets||[0,1,2,3],current=targets[Math.min(3,picks.length)];
  const paired=q.match?targets.map((_,i)=>picks[targets.indexOf(i)]):[];
  const covered=!!q.keys&&!done;
  const card=art(id,q.side,covered,q.visual&&!done?current:done&&Number.isInteger(q.focus)?q.focus:-1);
- let html=head((a.retry?'变式重试 · ':'')+(q.coached?'引导练习':(taskLabels[a.i]||E.names[q.skill]+'补练'))+' · '+sideName(q.side),covered?'从图中找结构':label(id))+
+ const step=a.flow?continuation[a.flow]-1:0;
+ let html=lessonHead(id,step,covered?'补出结构词':taskLabels[a.i]||E.names[q.skill],covered,
+  a.flow?a.retry?'repair':'course':a.retry?'again':'review',sideName(q.side))+
   (q.visual&&!done?'':card)+orientation(q.side)+`<h2>${q.prompt}</h2>`+
   (q.links?'<small>任选一个角度，再看牌找依据。三种读法都可以讨论，本轮只比较图像和解释。</small>':'');
  if(a.hint&&!q.visual)html+=note(['','先找画面中的动作和方向。',pins(id)[q.focus??0][2],text(id,q.side).teach[0]][a.hint]);
@@ -139,12 +149,12 @@ function question(a){
   html+='<div class="ca-compare">'+card+'<div>'+a.order.map(choice).join('')+'</div></div>'+
    '<small aria-live="polite">'+(picks.length===4?'四处均已配对，核对前还可以撤回。':'请看第 '+(picks.length+1)+' 处。'+(a.hint?'这里是「'+q.match[current]+'」。':'需要文字描述可点线索。'))+'</small>';
  }else if(q.match)html+=`<ol>${targets.map((k,i)=>`<li>${q.match[k]}　${picks[i]===undefined?'…':q.answers[picks[i]][0]}</li>`).join('')}</ol>`;
- if(q.keys&&a.write&&!done)return draw(html+'<label>先自己想<input maxlength="12" autocomplete="off"></label>'+go('structureTry','独立核对')+btn('structureChoices','换成点选')+link('later','稍后再练'));
+ if(q.keys&&a.write&&!done)return draw(html+'<label>先自己想<input maxlength="12" autocomplete="off"></label>'+go('structureTry','核对填空')+btn('structureChoices','换成点选')+link('later','跳过此题，留到下次')+saveLink());
  if(a.given!==undefined){
-  return draw(html+note('你的回答 · '+esc(a.given)+'　'+(a.ok?'吻合':'参考 · '+q.keys[0]))+(a.ok?'':structureContrast(id,a.given))+'<p>'+structure(id)+'</p>'+go('advance',a.flow?'继续学习':'回到进度')+btn('variant','换一道练习'));
+  return draw(html+note('你的回答 · '+esc(a.given)+'　'+(a.ok?'吻合':'参考 · '+q.keys[0]))+(a.ok?'':structureContrast(id,a.given))+'<p>'+structure(id)+'</p>'+checkedNext(a)+saveLink());
  }
  if(!q.visual||done)html+=a.order.map(choice).join('');
- const bridge=go('trailStart','用这张牌做回想与新情境');
+
  if(q.evidence!==undefined&&picks.length){
   const cues=window.StudioPlay({}).cues[id];
   html+='<h2>哪处细节支持你的判断？</h2>'+a.cueOrder.map((k,j)=>btn('cue',(a.spot===k?'✓ ':'')+cues[k],j,'ca-choice',`aria-pressed="${a.spot===k}" ${done?'disabled':''}`)).join('');
@@ -152,7 +162,7 @@ function question(a){
  if(!done){
   html+=`<small role="status">已选 ${picks.length+(a.spot!==undefined?1:0)} ${q.evidence!==undefined?' / 2，请选一个解释和一处依据。':q.match?' / 4，按顺序配对，点已选项可撤销。':q.multi?'项，可多选':'项'}</small>`+
    btn('check','核对答案','','campus-go',(!picks.length||q.match&&picks.length!==4||q.evidence!==undefined&&a.spot===undefined)?'disabled':'')+
-   (a.hint<(q.visual?1:3)?link('hint','给我一点线索'):'')+link('later','稍后再练');
+   (a.hint<(q.visual?1:3)?link('hint','给我一点线索'):'')+link('later','跳过此题，留到下次')+saveLink();
  }else{
   if(q.links){
    const cues=window.StudioPlay({}).cues[id], k=picks[0],at=q.links[k],other=q.links.indexOf(a.spot);
@@ -163,26 +173,24 @@ function question(a){
     [k,...a.order.filter(j=>j!==k)].map(explain).join('')+
     '<h2>换个焦点再想一想</h2>'+q.reference+'<p>课中示范 · '+q.answers[q.links.indexOf(q.evidence)][0]+'</p>'+
     '<small>这是象征联想，不预测结果。三种联系只作对照，不计独立作答。</small></section>'+
-    bridge+btn('advance',a.flow?'继续原练习':'回到单牌进度')+btn('variant','换个故事');
+    checkedNext(a)+saveLink();
    draw(html,{focus:'[role=status]'});return;
   }
   const wrong=q.match?q.answers.map((_,i)=>i).filter(i=>paired[i]!==i):q.answers.map((_,i)=>i).filter(i=>q.answers[i][1]!==chosen(i));
   html+=`<section class="ca-tint" role="status"><h2>${q.explore?'一种排法与理由':a.ok?'依据吻合':'再看这处区别'}</h2>`+
     (q.match?q.match.map((v,j)=>`<p>${paired[j]===j?'✓':q.explore?'你给这里选了「'+q.answers[paired[j]][0]+'」。另一种读法 · ':id==='m13'&&a.ok&&j>1&&paired[j]>1?'也可以谈新阶段。按画面动作再细分 · ':'错配 · '+q.answers[paired[j]][0]+' 应连到 '+q.match[paired[j]]+'。'}${v} → ${q.answers[j][0]}。${q.answers[j][2]}</p>`).join(''):
     q.answers.map(([v,right,why],i)=>!right&&!chosen(i)?'':`<p><b>${wrong.includes(i)?right?'漏选':'多选或错选':'符合'} · ${v}</b><br>${why}</p>`).join(''))+
-    '<small>本轮用于练习，不计闭卷。</small></section>'+(checkRoot?.html||'')+
-    bridge+btn('advance',a.flow==='reverse'?'完成本课':a.flow?'继续原练习':'回到单牌进度')+
-    (!a.ok&&!q.explore?btn('variant','换一道练习'):link('variant','再试一个情境'));
+    '<small>本轮用于练习，不计闭卷。</small></section>'+(checkRoot?.html||'')+checkedNext(a)+saveLink();
  }
  draw(html,{keep:!!a.keep,focus:done?'[role=status]':''});delete a.keep;
  if(checkRoot&&!blocked)checkRoot.mount(root.firstElementChild);
 }
 function advance(a){
- if(a.flow==='picture')return quiz(a.id,9,'structure');
- if(a.flow==='structure')return quiz(a.id,5,'story');
- if(a.flow==='story'){s.activity={kind:'lesson',id:a.id,page:3,pin:0};save();return activity()}
- if(a.flow==='reverse')return finish(a.id);
+ if(a.flow)return startTrail(a.id,continuation[a.flow]);
  s.activity=null;save();detail(a.id);
+}
+function milestone(k,txt){
+ return run(k)?btn('report',txt+' · 查看报告',k):allowed(k)?btn('begin',txt,k):link('exams',txt+' · 查看开放时间');
 }
 function finish(id){
  s.activity=null;if(s.bypass!==id)s.completed[id]||=now();delete s.bypass;delete s.bypassAt;
@@ -190,9 +198,10 @@ function finish(id){
  save();
  const nx=next(),t=chapter(id),weak=Object.values(s.mistakes).filter(x=>x.id===id);
  draw(head((met(id)?'初识':'未完成')+' · '+ids.filter(met).length+' / 78',label(id)+' · 本课结束')+progress(ids.filter(met).length,78)+
-  note(!met(id)?'跳过了教学，练习已记录。可回看本课补完初识。':weak.length?'建议再练 '+weak.map(x=>sideName(x.side)+E.names[x.skill]).join('、')+'。已经记下，可以先往前走。':'明天再独立回想一次。学完本课只记初识。')+
+  note(!met(id)?'跳过了教学，练习已记录。可回看本课补完初识。':weak.length?'建议再练 '+[...new Set(weak.map(x=>sideName(x.side)+E.names[x.skill]))].join('、')+'。已经记下，可以先往前走。':'明天再独立回想一次。学完本课只记初识。')+
   (nx?go('learn',(nx===id?'补完本课 · ':'下一张 · ')+label(nx),nx):go('exams','开始独立考试'))+
-  (chapters[t].ids.every(met)?btn('begin','主题小考','T'+t):'')+
+  (chapters[t].ids.every(met)?milestone('T'+t,'主题小考'):'')+
+  stageEnds.map((n,i)=>t===n-1&&chapters.slice(0,n).every(c=>c.ids.every(met))?milestone('S'+(i+1),'第 '+(i+1)+' 阶段考'):'').join('')+
   btn('flash','不看词，试试回想',id+'-u')+link('detail','查看本牌与补练',id)+practiceLinks(t));
 }
 function review(id,d,skill){
@@ -214,7 +223,7 @@ function showFlash(a){
  const named=a.cue.kind==='name';
  if(named&&eligible(id,d,0,now())){nameShown(id);save()}
  const clue=a.reveal||a.cue.kind==='picture'?art(id,d,!a.reveal):a.cue.kind==='detail'?note(pins(id)[0][2]+' · '+pins(id)[2][2]):note(label(id)+'　不看图，说出两个词');
- draw(head('回想 · '+sideName(d),a.reveal?label(id):named?'看到牌名，想出两个词':'先在心里想出牌名和两个词')+clue+
+ draw(lessonHead(id,0,a.reveal?'回想核对':named?'看到牌名，想出两个词':'先在心里想出牌名和两个词',!a.reveal,'review',sideName(d))+clue+
  (a.reveal?note(facts(id,d))+'<p>'+(d==='r'?fieldnotes[id].turn:fieldnotes[id].why)+'</p>'+
   list('看例子和读法','<p>'+(d==='r'?fieldnotes[id].reverse:fieldnotes[id].example)+'</p><p>'+text(id,d).teach[0]+'</p>')+
   (a.grade?feedback(a.grade,a.terms,id,d,named)+note(unresolved(a.grade,a.terms)?'原答已保留，缺项或用词待核对。不算记错，也不增加独立核心词成绩。':s.history.findLast(e=>e.id===id&&e.family===a.cue.family&&e.mode==='recall')?.valid?'已记录独立作答。':'看过本题、牌名或提示时只记练习。未填的项目留待下次。')+go('flashEnd','记录本次回想','done'):

@@ -75,44 +75,42 @@ function startTrail(id,i=0,mode='course',d='u',step=i,anchor,avoid,reviewSkill){
  if(!q||t.hint)expose(id,d,i===0?[1,2]:i===3?[3]:[1,4,5],'单牌讲解');
  s.lastSeen[id]=now();save();activity();
 }
-function drillFrom(id){
- if(s.book)return paused();
- if(s.activity){
-  if(s.activity.id===id)return activity();
-  return draw(head('主课有未完成的进度','先接着上一次学')+
-   note('上一次的答题和草稿还在。完成后可从课程进度选择这张牌，或回到自由练习。')+
-   go('resume','接着上次的进度')+link('leave','回到自由练习'));
- }
- if(!met(id))return learn(id);
- return startTrail(id,0);
+function pendingLesson(id){
+ if(s.activity.id===id)return activity();
+ return draw(head('已保存进度','先完成手上的练习')+
+  note('还有一道题或一节课没有结束。继续后可以接着选牌。')+
+  go('resume','接着上次的进度')+link('home','查看课程进度'));
 }
+function drillFrom(id){return learn(id)}
 const pinLegend=id=>pins(id).map(x=>'<p><b>'+x[2]+'</b> · '+x[3]+'</p>').join('');
 function drillIntro(id,i){
  const f=fieldnotes[id];
  if(i===0)return art(id)+note(f.hook)+'<h2>'+facts(id,'u')+'</h2><p>'+f.why+'</p>'+
   f.links.map(([what,word])=>'<p>'+what+' → <b>'+word+'</b></p>').join('')+
-  '<small>下一页会收起词义。先在心里给每处画面起个名字。</small>';
- if(i===3)return note(f.root)+'<p>'+structure(id)+'</p>'+art(id)+
-  '<h2>把结构放回画面</h2>'+pinLegend(id);
- if(i===5)return art(id)+note(f.example)+'<p>'+f.why+'</p><small>这是现代情境的示范。下一题换一个故事，找出每种读法各自的依据。</small>';
- return art(id,'r')+note(facts(id,'r'))+'<p>'+f.turn+'</p><h2>换到生活里</h2><p>'+f.reverse+'</p>'+note(f.trap);
+  list('词义与例句','<p>'+text(id,'u').teach[0]+'</p>'+window.WordBridge[id].map(([word,line])=>list(word,'<p>'+line+'</p>')).join(''))+
+  list('牌图与释义来源','<p>'+refs[id].core+'</p><p>Rider–Waite–Smith 牌图。画面事实与课程解释分开，个人联想可以不同。</p>')+
+  '<small>下一步合上讲解，试着用自己的话说出关键词。</small>';
+ if(i===3)return art(id)+note(f.root)+'<p>'+structure(id)+'</p>'+list('回到图上看四处细节',pinLegend(id));
+ if(i===5)return art(id)+note(f.example)+
+  list('再看一个例子','<p>'+text(id,'u').teach[1]+'</p><p>'+window.Transfer[id].scene+'</p>'+note(window.Transfer[id].reason))+
+  list('换到不同位置',['现状','阻碍','建议'].map((x,i)=>'<p>'+x+' · '+roleNotes[id][['state','obstacle','advice'][i]]+'</p>').join(''))+
+  '<small>这是现代情境示范。接下来换个故事，为三种读法各找一句依据。</small>';
+ return art(id,'r')+note(facts(id,'r'))+'<p>'+f.turn+'</p><h2>换到生活里</h2><p>'+f.reverse+'</p><h2>容易误读的地方</h2>'+note(f.trap)+
+  list('还有哪些可能','<p>'+text(id,'r').teach.join('</p><p>')+'</p><small>情境是帮助理解变化的象征解释，不能预测实际结果。</small>');
 }
-function trailPage(a,keep=false){
+function trailPage(a,keep=false,lecture=false){
  const {id,drill:t}=a,{i,d,picks,order}=t,q=trailTask(id,t);
- // Returning to a yesterday-old screen reveals the same help again. Update
- // exclusion clocks without rewriting an unchanged, still-current snapshot.
- const skills=!q||t.hint||t.done?[1,2,3,4,5]:[q.skill];
- const stale=!reliable()||['u','r'].some(side=>eligible(id,side,0,now()))||skills.some(k=>eligible(id,d,k,now()));
- nameShown(id);expose(id,d,skills,t.done?'随堂核对':t.hint?'随堂提示':'单牌课');
+ const skills=lecture?(i===0?[1,2]:i===3?[3,5]:[1,4,5]):!q||t.hint||t.done?[1,2,3,4,5]:[q.skill];
+ const nameDue=!reliable()||eligible(id,d,0,now())||!lecture&&eligible(id,d==='u'?'r':'u',0,now());
+ const stale=nameDue||skills.some(k=>eligible(id,d,k,now()));
+ if(!lecture||nameDue)nameShown(id);
+ expose(id,d,skills,lecture?({0:'正位教学',3:'示范',7:'逆位教学'})[i]:t.done?'随堂核对':t.hint?'随堂提示':'单牌课');
  if(stale&&!save())return;
  const main=t.mode==='course'||t.mode==='repair';
- const num=main?(t.step+1)+' / 11':'单牌补练';
- const title=trailSteps[i]||drillTitle[i];
- const side=q?sideName(d):'';
- let html=head(num+'　'+(t.mode==='repair'||t.mode==='again'?'错后换题 · ':t.mode==='review'?'到期与补练 · ':'')+side,(i===4&&!t.done||i===1&&!t.choices&&!t.done)?title:label(id)+' · '+title);
- if(main)html+=progress(t.step+1,11);
- const leave=link('home','保存进度，稍后继续');
- if(!q)return draw(html+drillIntro(id,i)+go('trailNext',({0:'合上讲解，试着回想',3:'试着补出结构词',5:'我来读正位',7:'我来读逆位'})[i])+leave);
+ const hidden=(i===4&&!t.done||i===1&&!t.choices&&!t.done);
+ let html=lessonHead(id,t.step,trailSteps[i]||drillTitle[i],hidden,t.mode,q?sideName(d):'');
+ const leave=saveLink();
+ if(!q)return draw(html+drillIntro(id,i)+go(lecture?'forward':'trailNext',({0:'合上讲解，试着回想',3:'试着补出结构词',5:'我来读正位',7:'我来读逆位'})[i])+leave);
  const cue=transferCases[id].cue;
  if(i===9&&t.visual===undefined){
   const pic=pins(id);
@@ -139,6 +137,8 @@ function trailPage(a,keep=false){
     const v=picks[j];
     return '<h3>'+paired[k]+'</h3><p>'+(v===k?'✓ 对上了':'你选的「'+rows[v][0]+'」更符合「'+paired[v]+'」。')+'</p>'+why(k);
    }).join('');
+   const drill=fieldnotes[id][d];
+   report+=list('换个问法，抓住重点','<p>'+drill[0]+'</p><p>'+drill[1][0]+' · '+drill[1][1]+'</p>');
   }else{
    if(t.given)report+='<p>你填了「'+esc(t.given)+'」。'+(t.ok?'':structureContrast(id,t.given))+'这张牌对应的结构词是「'+q.keys[0]+'」。</p>';
    report+=order.filter(k=>q.multi||picks.includes(k)||rows[k][1]).map(k=>{
@@ -158,12 +158,12 @@ function trailPage(a,keep=false){
   }
   return draw(html+'<section class="ca-tint" role="status"><h2>'+(correct?'依据吻合':'把两处区别分开看')+'</h2>'+report+
    '<small>'+(correct?'本次只记练习。':'已记下这处错因。')+' 到期再独立回想。</small></section>'+
-   go('trailNext',change?'换一道题，试试刚才的区别':main?t.step===10?'完成本课':'继续 · '+trailSteps[t.step+1]:'查看补练记录')+
+   go('trailNext',change?'换一道题，试试刚才的区别':main?t.step===10?'完成本课':'继续 · '+trailSteps[t.step+1]:'继续今天课程')+
    (change?link('trailPass','这次先不重试'):'')+leave,{focus:'[role=status]'});
  }
  if(!reveal){
   html+=i===4?'<label>填一个结构词，也可以直接点选<input autocomplete="off" maxlength="20" value="'+esc(t.draft||'')+'"></label>'+go('trailCheck','核对填空')+btn('trailChoices','换成点选'):
-   go('trailChoices','想好了，选出对应的'+(i===2||i===14?'画面':'意思'));
+   go('trailChoices','想好了，选出对应的'+(i===2||i===14?'画面':i===1?'意思':'依据'));
  }else{
   if(paired){
    html+='<p>给三种读法各找一句依据。每次都可以选任意一句。</p>'+
@@ -235,7 +235,7 @@ function trailAdvance(a,pass=false){
    return startTrail(id,other,main?'repair':'again',d,step,(anchor+1)%3,at);
   }
  }
- if(!main){s.activity=null;save();return detail(id)}
+ if(!main)return afterReview();
  if(step===10)return finish(id);
  startTrail(id,step+1,'course',d,step+1,anchor);
 }

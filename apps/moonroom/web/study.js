@@ -1089,7 +1089,11 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     const k=play.weak(row(id))[0];
     return k?`<small class="study-focus-tip">上次容易混淆 · ${play.skills[k]}</small>`:'';
   }
-  const course=window.CreateCourse({label,face,button,primary,icon,esc,learned,dueNow,progress,save,bridge,roleNotes});
+  // Completed single-card lessons unlock relevant practice. Never create
+  // a legacy review date or a practice achievement by copying a course score.
+  let snapshot;
+  const coveredCard=id=>learned(id)||!!snapshot?.completed?.[id];
+  const course=window.CreateCourse({label,face,button,primary,icon,esc,learned:coveredCard,dueNow,progress,save,bridge,roleNotes});
   const memory=window.MemoryPractice({order,learned,progress,deck,face,label,bridge,button,primary,icon,esc,suits,save:()=>save(true)});
   function summary(){
     const due=pending(), last=progress.last;
@@ -1105,60 +1109,58 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     const date=new Date(row(id).due);
     return dueNow(id)?'现在可复习':`${date.getMonth()+1} 月 ${date.getDate()} 日复习`;
   };
-  const marks=group=>group.filter(learned).length+' / '+group.length;
+  const marks=group=>group.filter(coveredCard).length+' / '+group.length;
   function tiles(group){
     return `<div class="study-tiles">${group.map(id=>button('start',
-      face(id,'','lazy')+`<b>${label(id)}</b><small>${row(id).run?phaseName(row(id).run):learned(id)?mode(id):'未学习'}</small>`,
-      'study-tile'+(learned(id)?' is-done':''),id)).join('')}</div>`;
+      face(id,'','lazy')+`<b>${label(id)}</b><small>${snapshot?.activity?.id===id?'继续':coveredCard(id)?'已初识':'开始观察'}</small>`,
+      'study-tile'+(coveredCard(id)?' is-done':''),id)).join('')}</div>`;
   }
-  function singleProgress(){
+  function courseSnapshot(){
     try{
       const raw=window.localStorage.getItem(STORE.replace(/1$/,'2'));
       if(raw){
        const [body,checksum]=JSON.parse(raw);let h=2166136261;
        for(let i=0;i<body.length;i++)h=Math.imul(h^body.charCodeAt(i),16777619);
-       if((h>>>0).toString(36)===checksum)return JSON.parse(body).completed||{};
+       if((h>>>0).toString(36)===checksum)return JSON.parse(body);
       }
     }catch{/* Full loader presents read errors before saving. */}
     return {};
   }
+  const singleProgress=()=>courseSnapshot().completed||{};
   const pendingSingle=()=>{
     const done=singleProgress();
     return window.Curriculum.chapters.flatMap(t=>t.ids).find(k=>!learned(k)&&!done[k]);
   };
   function journey(){
-    const single=singleProgress(),covered=ids.filter(k=>learned(k)||single[k]).length;
-    const {id,completed,due}=summary(), s=row(id).run, focus=lessons[id];
-    const reviewing=s?s.review:dueNow(id);
-    const target=course.next()||course.more(), showLast=!!s||reviewing||!target;
-    const recent=progress.focus,personal=!showLast&&learned(recent)&&!row(recent).run;
-    
-    const teaser=s&&!reviewing&&play.names[s.phase]?'继续「'+play.names[s.phase]+'」，从上次停下的地方接着练。':reviewing?'先不看图，把记住的细节和一个词连起来。':s?.phase==='tell'?'这次换一个故事，由你解释。':s?.phase==='drill'?'沿用刚才的进度，接着练习。':focus.question;
-    return `<header class="study-heading"><h1>学牌之旅</h1><small>初识 ${covered} / 78</small></header>
-      <div class="campus-entry"><div><small>单牌主课 · 17 个主题</small><h2>从认牌到独立解读</h2><small>看图想词 · 从词找图 · 正逆位辨析 · 换题再练</small></div>
-        ${button('campus','继续今天课程','campus-go','today')}
-        <div>${button('campus','进度与复习','campus-link','home')}${button('campus','独立考试','campus-link','exams')}</div></div>
-      <h2 class="campus-sub">解阵与自由练习</h2>
-      ${showLast?`<article class="study-hero">
-        <div><small>${s?'上次停在 · '+phaseName(s):reviewing?'隔日回想':completed===78?'自由练习':completed?'接着读一张':'第一站 · 从看见开始'}</small>
-        <h2>${label(id)}</h2><p>${teaser}</p>
-        ${primary('start',s?'继续学习':reviewing?'开始回想':learned(id)?'再读这张':'开始观察',id)}
-        ${button('campus','随这张牌练回想与新情境','campus-link','drill-'+id)}</div>
-        ${reviewing?'<img alt="" class="study-face" src="assets/design/card-back.svg">':face(id)}</article>`:personal?`<article class="study-hero"><div><small>接着上次的练习</small><h2>${label(recent)}</h2>${play.options(recent,row(recent),true)}</div>${face(recent)}</article>`:course.hero(target)}
-      ${(showLast||personal)&&target&&target!=='begin'&&target!==id?button('route','接着学 · '+course.title(target)+icon('arrow'),'studio-start',target):''}
-      <section class="lab-entry"><h2>单牌精练</h2><small>一次读一张 · 从图像到新故事</small><div>${['p08','c05'].map(k=>button('lab',label(k),'',k)).join('')}</div></section>
+    snapshot=courseSnapshot();
+    const current=snapshot.activity,next=course.more(),completed=ids.filter(coveredCard).length;
+    const ongoing=ids.filter(id=>row(id).run||learned(id)).sort(orderDue);
+    const day=new Date().toLocaleDateString('zh-CN');
+    const count=Object.values(snapshot.completed||{}).filter(t=>new Date(t).toLocaleDateString('zh-CN')===day).length;
+    const touches=Object.values(snapshot.touches||{}),due=touches.filter(t=>t.due<=Date.now()).length+
+      pending().filter(id=>!touches.some(t=>t.id===id)).length;
+    const dueFirst=due&&(snapshot.queueDay!==day||snapshot.queueCount<3);
+    const hasRecall=current||snapshot.book||dueFirst||!next||count>=(snapshot.plan||3);
+    const caption=snapshot.book?'接着完成答卷':current?'接着上一次的进度':dueFirst?'先回想到期的牌':!next?'回想与独立考试':count>=(snapshot.plan||3)?'完成今日新牌，回想一张':!completed&&!snapshot.intro?'先看见，再解释':'下一张 · '+label(next);
+    return `<header class="study-heading"><h1>学牌之旅</h1><small>初识 ${completed} / 78</small></header>
+      <div class="campus-entry"><div><small>单牌主课 · 17 个主题</small><h2>${caption}</h2>
+      <small>今日新牌 ${count} / ${snapshot.plan||3}　到期 ${due}　待补 ${Object.keys(snapshot.mistakes||{}).length}</small></div>
+      ${button('campus','继续今天课程','campus-go','today')}
+      <div class="study-endlinks">${button('campus','进度与复习','campus-link','home')}${button('campus','独立考试','campus-link','exams')}</div></div>
+      ${course.expansion(!hasRecall)}
+      <h2 class="campus-sub">专项练习</h2>
       ${course.map()}
       ${memory.menu()}
+      <section class="lab-entry"><h2>单牌精练</h2><small>多选、配对与顺序辨析</small><div>${['p08','c05'].map(k=>button('lab',label(k),'',k)).join('')}</div></section>
       ${button('basic','<span><b>初学指南 · 先听懂问题</b><small>从起源、花色和宫廷人物，到独立回应一个人</small></span>'+icon('arrow'),'studio-start',0)}
       <details class="study-track" data-structure><summary><b>元素、数字与宫廷角色</b><span>速查</span>${icon('arrow')}</summary>
         ${[['四元素',Object.values(suits)],['数字一至十',numbers.slice(1,11)],['宫廷角色',numbers.slice(11)]].map(([title,lines])=>
           '<h3>'+title+'</h3>'+lines.map(x=>'<p>'+esc(x)+'</p>').join('')).join('')}
       </details>
-      <details class="study-track" ${due?'open':''}><summary><b>待回想 ${due}</b><span>无提示回顾 ${ids.filter(revisited).length}</span>${icon('arrow')}</summary>
-        <p>已巩固 ${ids.filter(solid).length} 张。练过正逆位并连续两次在到期回想中无提示通过，才计入巩固。题目会轮换复用，此记录只反映练习表现。</p>
-        ${completed?`<div class="study-queue">${ids.filter(learned).sort(orderDue).map(k=>
-          button('start',`<b>${label(k)}</b><span>${reviewTip(k)} ${dueLabel(k)}</span>${icon('arrow')}`,'study-review',k)).join('')}</div>`:''}</details>
-      ${course.expansion()}
+      ${ongoing.length?`<details class="study-track"><summary><b>我的专项练习 · ${ongoing.length}</b><span>${pending().length} 张到期</span>${icon('arrow')}</summary>
+        <p>接着完成已开始的练习。这里保留专项记录，主课和独立考试分开计分。</p>
+        <div class="study-queue">${ongoing.map(k=>button('start','<b>'+label(k)+'</b><span>'+(row(k).run?'继续 · '+phaseName(row(k).run):reviewTip(k)+dueLabel(k))+'</span>'+icon('arrow'),'study-review',k)).join('')}</div>
+        ${learned(progress.focus)&&!row(progress.focus).run?play.options(progress.focus,row(progress.focus),true):''}</details>`:''}
       <div class="study-heading"><h2>自由选牌</h2><small>按花色翻找单张课</small></div>
       ${chapters.map(({index,title,hint,group},i)=>`<details class="study-chapter" ${progress.chapter===i?'open':''} data-chapter="${i}">
         <summary><i>${index}</i><span><b>${title}</b><small>${hint}</small></span><small>${marks(group)}</small>${icon('arrow')}</summary>
@@ -1434,7 +1436,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
   }
   function mount(root,cardId){
     let current='',route='';
-    const trail=course.mount({root,open,show:(content,path,keep)=>{
+    const trail=course.mount({root,open:id=>campus('drill-'+id),show:(content,path,keep)=>{
       current='';route=path;render(content,keep?'inline':'');
     }});
     const practice=memory.mount((html,kind,action)=>{
@@ -1519,6 +1521,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       if(ticket===pendingExit&&page===root.firstElementChild)show(value);
     };
     async function campus(where){
+      snapshot=courseSnapshot();
       const ticket=++pendingExit;
       window.TP.stopMenuArt?.();
       const prev=root.firstElementChild;
@@ -1529,13 +1532,17 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       if(ticket!==pendingExit||prev!==root.firstElementChild||!window.location.hash.startsWith('#study'))return;
       current='';route='campus';window.TP.lessonRoute(route);
       window.CampusMount({root,where,esc,label,deck,roleNotes,suits,numbers,refs,learned,legacyDue:dueNow,
-        leave:outside(()=>{route='';render(journey(),'','menu')}),studio:outside(k=>trail.begin(k)),lab:outside(k=>lab('lab',k))});
+        leave:outside(()=>{route='';render(journey(),'','menu')}),studio:outside(k=>{snapshot=courseSnapshot();trail.begin(k)}),lab:outside(k=>lab('lab',k))});
     }
     function click(event){
       const control=event.target.closest('[data-study]');
       if(!control||control.disabled)return;
       const {study:action,value}=control.dataset;
       if(action==='campus')return campus(value);
+      if(ids.includes(value)){
+        if(action==='route'||action==='start'&&control.closest?.('[data-chapter]'))return campus('drill-'+value);
+        if(action==='memory'&&coveredCard(value))return campus('recall-'+value);
+      }
       if(!window.TAROT_LEARNING_DEPTH&&window.TP?.legacyLesson){
         window.TP.stopMenuArt?.();
         return outside(()=>click({target:control}))();
@@ -1805,11 +1812,20 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
         }
       }
     }
+    snapshot=courseSnapshot();
     if(cardId==='campus')campus('resume');
-    else if(ids.includes(cardId))open(cardId);
+    else if(ids.includes(cardId)){
+      const active=courseSnapshot().activity;
+      if(active?.id===cardId||!row(cardId).run&&!learned(cardId))campus('drill-'+cardId);
+      else open(cardId);
+    }
     else if(cardId?.startsWith('memory-')&&progress.memory?.[cardId.slice(7)]?.live)practice.open(cardId.slice(7));
     else if(cardId?.startsWith('trail-'))trail.begin(cardId.slice(6));
     else if(!/^check-\d+$/.test(cardId)||!trail.attempt(+cardId.slice(6)))render(journey(),'','menu');
   }
-  window.Study={mount,summary};
+  window.Study={mount,summary,canPractice(k){
+    snapshot=courseSnapshot();
+    const nx=course.next();
+    return !nx||course.stages.indexOf(k)<=course.stages.indexOf(nx);
+  }};
 })();

@@ -1,8 +1,8 @@
 const unitInput=(v)=>v.split('-');
 function act(c,v,button){
  const a=s.activity, b=s.book, it=b?.items[b.pos], [id,d,skill]=unitInput(v);
- if(a?.kind==='lesson'&&a.page&&!a.drill&&c!=='resume')save();
- if(c==='trailStart'){delete s.bypass;delete s.bypassAt;return startTrail(a.id)}
+ if(button&&a?.kind==='lesson'&&a.page&&!a.drill&&c!=='resume')save();
+ if(a&&['learn','review','train','coach','flash','guide'].includes(c)&&a.kind!=='coach')return pendingLesson(id);
  if(c==='flashTrail')return startTrail(a.id,9,'review',a.d);
  if(c.startsWith('trail')&&a?.drill)return trailAction(a,c,v);
  switch(c){
@@ -17,12 +17,8 @@ function act(c,v,button){
  case 'plan':s.plan=+v;save();return dashboard();
  case 'learn':return learn(v);
  case 'pin':a.pin=+v;save();const y=window.scrollY;activity();window.scrollTo(0,y);return;
- case 'back':a.page--;save();return activity();
- case 'skip':s.bypass=a.id;s.bypassAt=now();return quiz(a.id,8,'picture');
- case 'forward':
-  if(a.page===2)return quiz(a.id,8,'picture');
-  if(a.page===3)return quiz(a.id,1,'reverse');
-  a.page++;save();return activity();
+ case 'skip':s.bypass=a.id;s.bypassAt=now();return startTrail(a.id,1);
+ case 'forward':return startTrail(a.id,[0,1,4,8][a.page]);
  case 'train':return quiz(id,+d);
  case 'structureTry':return structureTry(a);
  case 'structureChoices':a.write=false;a.hint=1;save();return activity();
@@ -98,7 +94,7 @@ function act(c,v,button){
  }
  case 'flashEnd':
   if(v!=='done')log(a.id,a.d,a.skill??1,'self','self',v==='self',{assisted:v==='miss'});
-  s.activity=null;save();return dashboard();
+  return afterReview();
  case 'exams':return exams();
  case 'begin':return begin(v);
  case 'pause':if(b&&!b.rest&&it){b.draft=values();save()}return paused();
@@ -142,5 +138,6 @@ if(reliable()&&Object.values(s.help||{}).some(h=>h.pending)){
 }
 if(s.book)where='resume';
 if(where?.startsWith('drill-')&&ids.includes(where.slice(6)))drillFrom(where.slice(6));
-else if(where==='next')learn(next()||ids[0]);
+else if(where==='next')s.activity?activity():learn(next()||ids[0]);
+else if(where?.startsWith('recall-')&&ids.includes(where.slice(7)))s.activity?activity():review(where.slice(7),'u',1);
 else act(where||'home','');

@@ -41,7 +41,7 @@ const art=(id,d='u',mask=false,focus=-1)=>`<div class="ca-art ${mask?'ca-mask':'
  ${focus<0?'':`<i aria-hidden="true" style="left:${pins(id)[focus][0]}%;top:${pins(id)[focus][1]}%"></i>`}</div>`;
 function draw(html,{keep=false,focus='',menu=true}={}){
  if(blocked)return;
- root.innerHTML=`<section class="study-shell study-focus campus">${menu?grid(link('home','课程进度')+link('exams','考试')+link('leave','全部练习')):''}
+ root.innerHTML=`<section class="study-shell study-focus campus">${menu?grid(link('leave','学牌首页')+link('home','进度与复习')+link('exams','独立考试')):''}
  ${reliable()?'':note('设备时间有变化。请核对后刷新，本次不增加独立证据。')}${html}</section>`;
  const box=root.firstElementChild;
  box.onclick=e=>{
@@ -107,10 +107,10 @@ function dashboard(){
  const badges=p=>measures(p).map((v,i)=>v?gradeNames[i]:'').filter(Boolean).join(' · ')||'未测';
  const action=(t,i)=>btn('review',`<b>第 ${i+1} 项 · ${sideName(t.side)}</b>　${E.names[t.skill]}${t.count?' × '+t.count:''}`,[t.id,t.side,t.skill].join('-'));
  const nx=next();
- draw(head('单牌主课　／　17 主题','今天的学习')+
+ draw(head('单牌主课　／　17 主题','进度与复习')+
    `<div class="ca-panel"><small>新牌 ${today} / ${s.plan}　·　到期 ${queue.length} 项　·　待补 ${misses.length} 项</small>
     ${progress(all.filter(p=>p.met).length,78)}<h2>${s.activity?'接着上次的进度':queue.length?'先回想，再学新牌':nx?label(nx):'回顾与独立考试'}</h2>
-    ${go('today','继续今天课程')}${nx?link('learn','直接学新牌 · '+label(nx),nx):''}</div>`+
+    ${go('today',s.activity?'接着上次的进度':'继续今天课程')}</div>`+
    grid(gradeNames.map((x,j)=>`<span>${x}<b>${all.filter(p=>measures(p)[j]).length}</b></span>`).join(''))+
    list('这五项如何计算',`<p>初识保留原有课程进度。会认包括无提示辨认。会记要正逆两面各有不同题族的独立回忆，至少相隔一天。会用要求两面都在新情境中找对图像依据。稳固另要间隔七天的回忆与应用。翻面、提示和练过的故事只参与练习。</p><p>本机自测依赖设备时间，无法防范修改本地记录。进度保存在本浏览器。在「记录」的备份与恢复里，单独导出新课程和答卷。常规备份不含这部分。清除网站数据将丢失记录。</p>`)+
    list('到期复习　'+queue.length,queue.map(action).join('')||'<p>暂无到期项</p>')+
@@ -123,16 +123,16 @@ function dashboard(){
 function detail(id){
  nameShown(id);save();
  const p=profile(id);
- draw(head('单牌档案 · 最近接触 '+stamp(s.lastSeen[id]),label(id))+go('learn',met(id)?'重温单牌':'开始观察',id)+
+ draw(head('单牌档案 · 最近接触 '+stamp(s.lastSeen[id]),label(id))+go('learn',s.activity?.id===id?'接着上次的进度':met(id)?'重温单牌':'开始观察',id)+
  ['u','r'].map(d=>`<h2>${sideName(d)}</h2>`+grid(btn('flash','回想',id+'-'+d)+btn('coach','陪练',id+'-'+d))+
  p[d].counts.map((x,i)=>btn('review',`${E.names[i]}　${x.weak?'待补':x.seen?'练过 '+x.seen+' 次':'未测'}　独立通过 ${x.independent}`,[id,d,i].join('-'))).join('')).join('')+
  list('查看首答、重试与帮助记录',s.history.filter(e=>e.id===id).reverse().map(e=>`<p>${stamp(e.at)} · ${sideName(e.side)} · ${E.names[e.skill]} · ${e.repeat?'重试 · ':''}${e.trace?e.trace.hint?'随堂 · 看过线索':'随堂练习':e.assisted?'有提示':e.valid?'独立':e.mode==='self'?'自评':e.mode==='skip'?'跳过':e.mode==='recognition'?'辨认':'练习'} · ${e.deferred?'留待核对':e.mode==='self'&&e.assisted?'已安排补练':e.mode==='skip'?'未测':e.mode==='compare'?'已对照':e.ok?'符合':'待补'}<br><small>${esc(e.family)}</small>${trailMistake(e)}</p>`).join(''))+
  grid(['u','r'].map(d=>btn('train',sideName(d)+'结构填空',id+'-'+(d==='u'?12:14))).join(''))+
- list('换项练习',taskLabels.map((x,i)=>btn('train',x,id+'-'+i)).join(''))+
+ list('单项补练',taskLabels.map((x,i)=>btn('train',x,id+'-'+i)).join(''))+
  (['c05','p08'].includes(id)?btn('lab','单牌精练 · 多选、配对与顺序',id):''));
 }
 function practiceLinks(i){
- const paths={0:['begin','c05','p08','duo','w08','eights','s03','m00','turn'],3:['ask','roles'],8:['lead'],12:['together'],16:['solo']};
- const names=['导学','圣杯五','星币八','双牌比较','权杖八','两张八','宝剑三','愚人','正逆','提问','位置','主线','连读','独立解阵'];
- return (paths[i]||[]).map(k=>link('studio','选修 · '+names[Object.values(paths).flat().indexOf(k)],k)).join('');
+ const paths={0:['begin','duo','eights','turn'],3:['ask','roles'],8:['lead'],12:['together'],16:['solo']};
+ const names=['观察与推论','双牌比较','两张八','正逆辨析','提问','位置','跟读','连读','独立解阵'];
+ return (paths[i]||[]).filter(k=>window.Study.canPractice(k)).map(k=>link('studio','解阵 · '+names[Object.values(paths).flat().indexOf(k)],k)).join('');
 }

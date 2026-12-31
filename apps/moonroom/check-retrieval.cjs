@@ -1,10 +1,10 @@
-// Exercise real navigation and save points. No app imports or access to the exam key.
+// Structural coverage through the UI. Separate touch tests cover entry and perceived continuity.
 'use strict';
 const pw=require('playwright'),assert=require('node:assert/strict');
 const url=process.env.TP_URL;
 assert.match(url,/^http:\/\/127\.0\.0\.1:\d+\/$/);
 async function check(engine){
- const b=await pw[engine].launch();
+ const b=await pw[engine].launch(engine==='chromium'?{chromiumSandbox:true}:{});
  try{
   const p=await b.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
   const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
@@ -15,8 +15,17 @@ async function check(engine){
   await p.locator('[data-ca=learn]').tap();
   const ids=await p.evaluate(()=>Curriculum.chapters.flatMap(t=>t.ids));
   assert.equal(new Set(ids).size,78);
-  assert.equal(await p.locator('main button.campus-go').first().getAttribute('data-ca'),'trailStart','Main action still goes straight to the static reading');
+  const primary=p.locator('main button.campus-go:visible');
   for(const [index,id]of ids.entries()){
+   assert.equal(await primary.count(),1);
+   const opening=await p.locator('main').innerText();
+   assert(!/转到本牌|逐页读讲解|原练习/.test(opening));
+   assert.match(opening,/找细节/);
+   const position=()=>p.locator('main progress').evaluate(n=>({value:n.value,max:n.max}));
+   const before=await position();
+   await primary.tap();
+   const after=await position();
+   assert(after.value>before.value&&after.max===before.max);
    const out=await p.evaluate(({id,index})=>{
     const state=()=>CampusEngine.decode(localStorage.getItem('tp-web-study-v2'));
     const get=k=>document.querySelector('main [data-ca="'+k+'"]');
@@ -27,16 +36,20 @@ async function check(engine){
     };
     const ensure=(v,msg)=>{if(!v)throw Error([id,msg].join(' '))};
     ensure(state().activity.id===id,'order');
-    go('trailStart');
+    const primary=()=>{const nodes=document.querySelectorAll('main button.campus-go');ensure(nodes.length===1&&!nodes[0].disabled,'missing sole continuation');nodes[0].click()};
     let initial=[],repairs=[],last='',calls=0,stems=new Set();
-    for(let n=0;n<32&&state().activity?.drill;n++){
+    let maximum,previous=0;
+    for(let n=0;n<36&&!document.querySelector('main h1').innerText.includes('本课结束');n++){
+     const bar=document.querySelector('main progress');maximum??=bar.max;
+     ensure(bar.value>=previous&&bar.max===maximum,'lost course progress');previous=bar.value;
+     ensure(!/原练习|转到本牌|逐页读讲解/.test(document.querySelector('main').innerText),'parallel routes');
      const t=state().activity.drill;
      const i=t.i;
-     if(t.mode==='course')initial.push(i);else repairs.push(i);
+     if(t.mode==='course')initial.push(document.querySelector('main h1').innerText);else repairs.push(i);
      ensure(document.querySelectorAll('#tabs button').length>=4,'tabs');
      ensure(document.documentElement.scrollWidth<=innerWidth+1,'overflow');
      ensure(!document.querySelector('main [role=alert],#warning:not([hidden])'),'storage '+document.querySelector('#warning')?.textContent);
-     if(!t.order.length){go('trailNext');continue}
+     if(!t.order.length){primary();continue}
      const prompt=document.querySelector('main h2').textContent;
      ensure(t.mode!=='repair'||prompt!==last,'same stem after miss');
      ensure(!stems.has(prompt),'prompt recycled '+prompt);
@@ -56,7 +69,7 @@ async function check(engine){
      const a=state().activity.drill;
      ensure(a.picks[0]===t.order[i===10?1:2],'lost selection');
      if(i===9)ensure(t.order.length===4,'transfer options');
-     go('trailCheck');
+     primary();
      const row=state().history.at(-1);
      ensure(!row.valid&&row.assisted&&row.trace.i===i&&row.trace.retry===(t.mode==='repair'),'practice ledger');
      ensure(document.querySelector('main [role=status]').innerText.length>=16,'explanation');
@@ -70,7 +83,7 @@ async function check(engine){
        text.includes(id==='p01'&&n===0?'刻着五角星的圆币':x[2])&&text.includes(x[3])),'remedial detail tested before teaching');
      }
      const step=t.step;calls++;
-     go('trailNext');
+     primary();
      if(!row.ok&&t.mode==='course'){
       const x=state().activity.drill;
       ensure(x.mode==='repair'&&i!==x.i&&step===x.step,'missing retry');
@@ -81,12 +94,12 @@ async function check(engine){
     ensure(h.filter(x=>!x.trace.retry&&!x.trace.image).length===7&&h.filter(x=>x.trace.image).length===1,'missing main tasks');
     ensure(s.touches[id+'u1']&&s.touches[id+'r1'],'recall schedule');
     ensure(document.querySelector('main h1').innerText.includes('本课结束'),'no end');
-    if(index!==77)go('learn');
+    if(index!==77)primary();
     return {id,initial,repairs,calls};
    },{id,index});
-   assert.deepEqual(out.initial,Array.from({length:11},(_,n)=>n));
+   assert.match(out.initial.join('/'),/线索.*看图想词.*从词找图.*拆开牌名.*结构词.*正位.*找三处依据.*转过来.*找三处依据.*现场.*分清方向/);
    assert.deepEqual(errors,[]);
-   if(index%13===0){await p.reload();await p.waitForSelector('[data-ca=trailStart]')}
+   if(index%13===0){await p.reload();await p.getByRole('heading',{name:/找细节/}).waitFor()}
    console.log(engine,JSON.stringify(out));
   }
   assert.deepEqual(errors,[]);

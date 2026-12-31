@@ -42,30 +42,31 @@ window.ChapterPath=({blocks,stages,done,next,title,button,icon,face,esc,progress
       'path-node '+style,k);
     return `<p class="path-aim">${esc(aim)}</p><div class="path-walk">`+keys.map(k=>{
       const active=k===now, visited=done(k), card=isCard(k);
-      const resume=card&&progress.rows[k]?.run, due=card&&dueNow(k);
-      const available=i>=main||ready(k)||(card&&(resume||visited));
-      const caption=resume?'接着上次的练习':due?'先试着从记忆里找回画面':i<main?subtitling[k]:window.Curriculum.why[k];
-      const status=resume?'继续':due?'回想':active?'开始':!available?'稍后':visited?'回看':'';
+      // The five shared cards already have a lesson in the topic map.
+      if(i<main&&card)return '<p class="path-aim">'+esc(title(k))+(visited?' · 已初识':' · 在主题一学习')+'</p>';
+      const available=i>=main||ready(k);
+      const caption=i<main?subtitling[k]:window.Curriculum.why[k];
+      const status=active?'开始':!available?'稍后':visited?'回看':'';
       const lesson=cell(available?'route':'pathLater',k,k==='begin'?icon('leaf'):face(getArt(k)),esc(title(k)),esc(caption),
         (active?'path-active ':'')+(available?'':'path-dim ')+(visited?'path-done':''),status);
-      if(!card)return lesson;
-      const hint=!visited?'先看懂这张牌':resume?'继续未完的练习':due?'到期了，先试着回想':'把画面和关键词配成对';
-      return lesson+cell('memory',k,icon('repeat'),'记牌',hint,'path-memory'+(visited?'':' path-dim'));
+      if(!card||!visited)return lesson;
+      const hint='先想牌名和两个词';
+      return lesson+cell('memory',k,icon('repeat'),'记牌',hint,'path-memory');
     }).join('')+cell('chapterTest',i,icon('practice'),i<main?'章末测试':'主题加练',quizGoals[i]||'换个故事，找出每张牌的依据',
       'path-end'+(missing(i)?' path-dim':''),missing(i)?'稍后':'试一试')+'</div>';
   }
   function map(){
     const target=next();
-    return `<div class="route-heading"><h2>第一次独立解阵</h2><small>${stages.filter(done).length} / ${stages.length} 节</small></div>
+    return `<div class="route-heading"><h2>解阵实践</h2><small>${stages.filter(done).length} / ${stages.length} 节</small></div>
       <div class="route-map">${blocks.map((b,i)=>{
-        const active=b[2].includes(target);
+        const active=b[2].includes(target)&&done('begin');
         return `<details class="route-block tone-${i} ${active?'is-here':''}" ${active?'open':''}>${head(b,i)}<div class="path-body">${path(i)}</div></details>`;
       }).join('')}</div>`;
   }
-  function expansion(){
-    return `<details class="route-all" ${next()?'':'open'}><summary><span><b>循序认识全部 78 张牌</b><small>按主题精读 · 从下一张继续</small></span>${icon('arrow')}</summary>
+  function expansion(show=true){
+    return `<details class="route-all" open><summary><span><b>循序认识全部 78 张牌</b><small>17 个主题 · 选牌或接着上次学习</small></span>${icon('arrow')}</summary>
       ${topics.map((b,j)=>{
-        const open=!next()&&b[2].includes(more()),i=main+j;
+        const open=show&&b[2].includes(more()),i=main+j;
         return `<details class="route-list tone-${j%main}" data-path-topic="${i}" ${open?'open':''}>${head(b,i)}
           <div class="path-body">${open?path(i):''}</div></details>`;
       }).join('')}</details>`;

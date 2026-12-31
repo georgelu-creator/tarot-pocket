@@ -16,7 +16,7 @@ const srv=http.createServer((req,res)=>{
  res.end(fs.readFileSync(path.join(dist,k)));
 });
 async function run(engine,url){
- const b=await pw[engine].launch();
+ const b=await pw[engine].launch(engine==='chromium'?{chromiumSandbox:true}:{});
  try{
   const p=await b.newPage({viewport:{width:390,height:844},serviceWorkers:'block',hasTouch:true,isMobile:true,locale:'zh-CN',reducedMotion:'reduce'});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(20000);
@@ -27,54 +27,78 @@ async function run(engine,url){
    const report=await p.evaluate(({id,info,ix})=>{
     const get=sel=>document.querySelector(sel),all=sel=>Array.from(document.querySelectorAll(sel));
     const act=(name,n=0)=>{const v=all('[data-ca='+name+']')[n];ok(v&&!v.disabled,name);v.click()};
-    const panel=()=>get('[data-field]'),txt=()=>get('main').innerText;
-    function ok(cond,label){if(!cond)throw Error(id+' '+label+' '+txt().slice(-194))}
-    const f=k=>{const v=panel().querySelector('[data-value="'+k+'"]');ok(v&&!v.disabled,k);v.click()};
-    const choose=x=>{const n=all('[data-field] [data-value^=answer]').find(el=>el.innerText===x);ok(n,x);n.click()};
-    const answer=(d)=>{
-     const q=info[d];ok(txt().includes(info.scene[d])&&!txt().includes(q[0])&&panel().dataset.field==='field1/'+id+'/'+d,'missing scenario');
-     ok(!txt().includes(q[1][1]),'premature answer');
-     f('answer2');ok(panel().innerText.includes('上一步已选'),'third');f('undo');
-     const asked=[];
-     for(let j=0;j<3;j++){
-      const question=panel().querySelector('[data-match] h3').innerText.split(' · ').pop();
-      const k=info.targets[d].indexOf(question);
-      ok(k>=0&&!asked.includes(k),'distinct matching target');asked.push(k);
-      ok(!txt().includes(q[1][1]),'early explanation');
-      choose(q[1+(k+(j===0?1:0))%3][0]);
-     }
-     const review=panel().querySelector('[role=status]').innerText;
-     ok(review.includes(q[0])&&review.includes('你选了')&&info.targets[d].every((t,k)=>review.includes(t)&&review.includes(q[k+1][1])),'pair feedback');
-     f('next');ok(txt().includes(info.contrast[0]),'no variant');choose(info.contrast[3]);ok(txt().includes(info.contrast[6]),'missing uncertainty');
-     f('next');choose(info.contrast[3]);choose(info.contrast[1]);f('submit');
-     ok(panel().innerText.includes('多选了')&&panel().innerText.includes('漏选')&&panel().innerText.includes(info.contrast[5]),'no error diagnosis');
-    };
+    const txt=()=>get('main').innerText;
+    const status=()=>get('main [role=status]').innerText;
     const ledger=()=>CampusEngine.decode(localStorage.getItem('tp-web-study-v2'));
     const old=ledger().history.length;
-    ok(get('.ca-art img').getAttribute('src').endsWith('/'+id+'.webp'),'order');act('pin',2);act('forward');
-    ok(txt().includes(info.hook)&&txt().includes(info.why),'word');
-    f('answer2');ok(panel().querySelector('[aria-pressed=true]'),'third');f('next');ok(panel().innerText.includes('从词找画面'),'word to detail');f('answer0');f('next');
-    f('answer1');f('submit');ok(panel().innerText.includes('漏选'),'miss');act('forward');
-    ok(txt().includes(info.root)&&txt().includes(info.example),'root');answer('u');ok(ledger().history.length===old,'scored preview');
-    act('forward');
-    for(let stage=0;stage<4;stage++){
-     if(stage===3){
-      ok([info.turn,info.trap,info.reverse].every(t=>txt().includes(t)),'reverse context');
-      answer('r');act('forward');
-     }
-     for(const n of stage?[2]:[2,1,3,0])act('pick',n);
-     if(stage===2)act('cue',1);
-     act('check');
-     if(stage===1){const input=panel().querySelector('input');input.value='<xx>';f('test');ok(!get('xx')&&panel().innerText.includes(info.root),'blank')}
-     act('advance');
+    function ok(cond,label){if(!cond)throw Error(id+' '+label+' '+txt().slice(-194))}
+    function primary(){
+     const nodes=all('main button.campus-go');
+     ok(nodes.length===1&&!nodes[0].disabled,'one primary action');nodes[0].click();
     }
+    const heading=()=>get('main h1').innerText;
+    const visible=()=>all('main button.ca-choice');
+    const select=(j)=>{const el=visible()[j];ok(el&&!el.disabled,'choose '+j);el.click()};
+    ok(ledger().activity.id===id,'card');
+    ok(all('main [aria-label^=细节]').length===4,'image anchors');
+    primary();ok(txt().includes(info.hook)&&txt().includes(info.why),'word');
+    const first=txt();ok(info.links.every(r=>first.includes(r[0])&&first.includes(r[1])),'image and meaning');
+    ok(old===ledger().history.length,'reading gave a score');
+    const seen=[];
+    for(let step=0;step<36&&!/本课结束/.test(heading());step++){
+     const page=txt(),drill=ledger().activity.drill;
+     ok(document.documentElement.scrollWidth<=innerWidth+1,'overflow');
+     if(drill.mode==='repair'){act('trailPass');continue}
+     if(!drill.order.length){
+      for(const key of ['root','example','turn','trap','reverse'])if(page.includes(info[key]))seen.push(key);
+      primary();continue;
+     }
+     if(drill.targets){
+      const d=drill.d,q=info[d],targets=info.targets[d];
+      ok(page.includes(info.scene[d])&&!page.includes(q[0]),'pairing scene');seen.push(d);
+      ok(!page.includes(q[1][1]),'premature answer');
+      select(2);ok(status().includes('1 / 3'),'third');act('trailUndo');
+      const asked=new Set();
+      for(let j=0;j<3;j++){
+       const current=get('main h3').innerText.split(' · ').slice(1).join(' · ');
+       const k=targets.indexOf(current);ok(k>=0&&!asked.has(k),'target');asked.add(k);
+       ok(!txt().includes(q[1][1]),'early explanation');
+       select(visible().findIndex(el=>el.innerText===q[1+(k+(j===0?1:0))%3][0]));
+      }
+      primary();const feedback=status();
+      ok(feedback.includes('你选的')&&targets.every((t,j)=>feedback.includes(t)&&feedback.includes(q[j+1][1])),'matching feedback');
+      ok(get('main [role=status]').textContent.includes(q[0]),'post-task analysis');
+     }else if(get('main input')){
+      ok(seen.includes('root'),'structure tested before teaching');
+      const input=get('main input');input.value='<xx>';input.dispatchEvent(new Event('input'));
+      ok(!get('xx')&&!/[<>]/.test(ledger().activity.drill.draft),'invalid markup');
+      input.value='另一个词';input.dispatchEvent(new Event('input'));primary();
+      ok(status().includes('结构词'),'blank');seen.push('blank');
+     }else{
+      if(!visible().length)primary();
+      if(get('main [data-ca=trailPoint]')){select(2);primary();seen.push('evidence')}
+      if(page.includes(info.contrast[0])){
+       select(visible().findIndex(el=>el.innerText===info.contrast[3]));
+       select(visible().findIndex(el=>el.innerText===info.contrast[1]));
+       primary();ok(status().includes('漏掉')&&status().includes('多选')&&status().includes(info.contrast[6]),'excess, miss, uncertain');
+       seen.push('both');
+      }else{
+       select(2);ok(visible()[2].getAttribute('aria-pressed')==='true','third selected');
+       primary();ok(status().length>16,'explanation');
+       if(heading().includes('从词找图'))seen.push('reverse link');
+      }
+     }
+     const event=ledger().history.at(-1);ok(event.assisted&&!event.valid,'false mastery');
+     primary();
+    }
+    for(const goal of ['root','example','turn','trap','reverse','u','r','blank','both','evidence','reverse link'])ok(seen.includes(goal),goal);
     ok(txt().includes('本课结束')&&all('#tabs button').length===4,'finish');
-    const state=ledger();ok(state.history.length===old+5&&!state.history.some(h=>h.valid),'new practice gave credit');
-    ok(document.documentElement.scrollWidth<=innerWidth+1,'overflow');
-    if(ix<77)act('learn');
-    return [id,Object.keys(state.completed).length,state.history.length];
+    const state=ledger();ok(!state.history.some(h=>h.valid),'false credit');
+    ok(state.history.slice(old).filter(e=>e.trace&&!e.trace.retry).length===8,'source evidence count');
+    if(ix<77)primary();
+    return [id,Object.keys(state.completed).length];
    },{id,ix,info:notes[id]});
-   assert.deepEqual(report,[id,ix+1,5*(ix+1)]);
+   assert.deepEqual(report,[id,ix+1]);
    if([0,12,40,56].includes(ix)){await p.reload();await p.locator('[data-ca=pin]').first().waitFor()}
   }
   // Reopen a worked example in an isolated learner profile with two tabs.
@@ -90,17 +114,17 @@ async function run(engine,url){
   await other.goto(url);
   await other.locator('.portal.sand').click();
   await other.locator('[data-study=campus][data-value=today]').click();
-  await other.locator('[data-field]').waitFor();
-  await other.locator('[data-ca=forward]').click();
-  await other.locator('[data-field$="/u"]').waitFor();
+  await other.getByText('合上讲解，试着回想').waitFor();
+  await other.getByText('合上讲解，试着回想').click();
+  await other.getByText(/想好了，选出对应/).waitFor();
   const before=await other.evaluate(()=>localStorage.getItem('tp-web-study-v2'));
   await race.bringToFront();
-  await race.locator('[data-field] [data-value=answer2]').click();
+  await race.getByText('合上讲解，试着回想').click();
   await race.getByText('已暂停保存').waitFor({timeout:3000});
-  assert.equal(await race.locator('[data-field]').count(),0);
+  assert.equal(await race.locator('button.ca-choice').count(),0);
   assert.equal(await other.evaluate(()=>localStorage.getItem('tp-web-study-v2')),before);
   assert.deepEqual(errors,[]);
-  console.log('PASS',engine,ids.length,'from Home, 156 scenarios, variants, corrections, 390 unchanged ledger events, zero mastery by taps');
+  console.log('PASS',engine,ids.length,'from Home, 156 scenarios, variants, corrections, 624 guided observations, zero mastery by taps');
  }finally{await b.close()}
 }
 (async()=>{

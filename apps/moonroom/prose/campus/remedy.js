@@ -18,7 +18,7 @@ function structureKey(id){
 // interpolated here. Wrong terms need their own example, not the answer's.
 function structureContrast(id,v){
  const form=x=>E.form(x).toUpperCase();
- const key=ids.find(k=>k[0]===id[0]&&(k[0]==='m'||+k.slice(1)>10)&&structureKey(k).keys.some(x=>form(x)===form(v)));
+ const key=Object.keys(deck).find(k=>k[0]===id[0]&&(k[0]==='m'||+k.slice(1)>10)&&structureKey(k).keys.some(x=>form(x)===form(v)));
  if(key)return label(key)+' · '+(key[0]==='m'?grouping(key):rankScenes[key[0]][+key.slice(1)-1])+'。';
  const suit=Object.keys(suits).find(k=>deck[k+'01'].element===form(v).replace(/元素$/,''));
  return suits[suit]||'';
