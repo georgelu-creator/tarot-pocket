@@ -136,28 +136,32 @@ function intro(){
 }
 function afterReview(){
  s.activity=null;if(!save())return;
- const count=Object.values(s.completed).filter(t=>stamp(t)===stamp(now())).length;
- if(due().length&&(s.queueDay!==stamp(now())||s.queueCount<3)||next()&&count<s.plan)return today();
+ const p=coursePlan();
+ if(['activity','learn','review','table','paper'].includes(p.kind))return today();
  return dashboard();
 }
 function today(){
- if(s.book)return paper();
- if(s.activeTable!==undefined)return tableLesson(s.activeTable);
- if(s.activity)return activity();
- if(!s.intro&&!ids.some(met)&&!due().length)return learn(next()||ids[0]);
- const t=due()[0];
- if(t&&(s.queueDay!==stamp(now())||s.queueCount<3))return act('review',[t.id,t.side,t.skill].join('-'));
- const count=Object.values(s.completed).filter(t=>stamp(t)===stamp(now())).length;
- const desk=recommendedTable();
- if(desk>=0)return tableLesson(desk);
- if(!next()&&!due().length)return s.skipped?.length?dashboard():exams();
- if(!next()||count>=s.plan){
+ const p=coursePlan();
+ switch(p.kind){
+ case 'paper':return paper();
+ case 'activity':return activity();
+ case 'table':return tableLesson(p.desk);
+ case 'review':{
+  const t=p.queue[0];return act('review',[t.id,t.side,t.skill].join('-'));
+ }
+ case 'gaps':return dashboard();
+ case 'exams':return exams();
+ case 'flash':{
   const recentSkips=new Set(s.history.filter(e=>e.mode==='skip'&&now()-e.at<900000).map(e=>e.id));
   const pool=ids.filter(id=>met(id)&&!recentSkips.has(id)).sort((a,b)=>(s.lastSeen[a]||0)-(s.lastSeen[b]||0));
-  if(pool.length)return act('flash',pool[0]+'-u');
-  if(!next())return dashboard();
+  if(pool.length){
+   const id=pool[0],last=s.history.findLast(e=>e.id===id&&e.skill===1);
+   return act('flash',id+(last?.side==='u'?'-r':'-u'));
+  }
+  if(!p.next)return dashboard();
  }
- return learn(next()||ids[0]);
+ }
+ return learn(p.next);
 }
 function learn(id){
  if(s.book)return paused();
@@ -215,9 +219,14 @@ function inspectDetail(a,k){
   h.stage=1;h.found.clear();h.reply='四处都找到了';
  }else h.reply='四个意思都对上了';
 }
-function fragments(id,a){
- const h=huntFor(a),points=pins(id),target=points[h.order[0]];
+function cluePrompt(id,h){
+ const target=pins(id)[h.order[0]];
  const ask=target?(h.stage?'哪处让你想到「'+target[3]+'」？':target[2]):closeReading[id][0];
+ const label=!h.reply?'点图找一找 · 也可选下方局部图':h.reply==='另一处'?'你点到了另一处 · 再试试':!target?h.reply:h.reply+(h.stage?' · 从意思找画面':' · 再找一处');
+ return '<strong>'+esc(label)+'</strong>'+esc(ask);
+}
+function fragments(id,a){
+ const h=huntFor(a),points=pins(id);
  const crops=points.map(([x,y,title],i)=>{
   const dx=Math.min(0,Math.max(-166,Math.round(22-x*2.1)));
   const dy=Math.min(0,Math.max(-306,Math.round(22-y*3.5)));
@@ -225,13 +234,47 @@ function fragments(id,a){
   return btn('pin',tile+'<span hidden id="clue-'+i+'">'+esc(title)+'</span>',i,'ca-tile',
    'aria-label="细节 '+(i+1)+'" aria-describedby="clue-'+i+'" aria-pressed="'+(i===a.pin)+'" data-found="'+h.found.has(i)+'"');
  }).join('');
- const label=!h.reply?'点图找一找 · 也可选下方局部图':h.reply==='另一处'?'你点到了另一处 · 再试试':!target?h.reply:h.reply+(h.stage?' · 从意思找画面':' · 再找一处');
- return '<p class="ca-look" aria-live="polite"><strong>'+esc(label)+'</strong>'+esc(ask)+'</p>'+(h.unsaved?'<small role="alert">本机未能保存找图小步，课程进度已另存。</small>':'')+
+ return '<p class="ca-look" aria-live="polite">'+cluePrompt(id,h)+'</p>'+(h.unsaved?'<small role="alert">本机未能保存找图小步，课程进度已另存。</small>':'')+
   art(id,'u',false,a.pin).replace('ca-art','ca-art ca-hunt')+grid(crops);
+}
+// A new element can trigger a second download on an uncached connection.
+// Keep the loaded card and the four tap targets for this observation only.
+const observations=new WeakMap();
+function refreshClue(a,h,explanation){
+ const face=root.querySelector('.ca-hunt');
+ if(!face||observations.get(face)!==a||!reliable()||h.unsaved||root.querySelector('[role=alert]'))return false;
+ const [x,y]=pins(a.id)[a.pin];
+ // Only the focus ring should replay its cue. Its CSS respects reduced motion.
+ const ring=face.querySelector('i'),nextRing=ring.cloneNode(false);
+ Object.assign(nextRing.style,{left:x+'%',top:y+'%'});
+ ring.replaceWith(nextRing);
+ for(const tile of root.querySelectorAll('.ca-tile')){
+  const n=Number(tile.dataset.value);
+  tile.setAttribute('aria-pressed',String(n===a.pin));
+  tile.dataset.found=String(h.found.has(n));
+ }
+ root.querySelector('.ca-look').innerHTML=cluePrompt(a.id,h);
+ root.querySelector('.ca-explanation').innerHTML=explanation;
+ return true;
 }
 function findOnCard(a){
  const face=root.querySelector('.ca-hunt');
- if(!face)return;
+ if(!face?.isConnected)return;
+ observations.set(face,a);
+ // Keep space for the choices, but don't offer a picture answer before the
+ // learner can see the picture. The same image handles a failed-load retry.
+ const photo=face.querySelector('img'),choices=face.nextElementSibling;
+ if(!photo.complete||!photo.naturalWidth){
+  choices.style.visibility='hidden';
+  choices.inert=true;
+  face.setAttribute('aria-busy','true');
+  photo.addEventListener('error',()=>face.removeAttribute('aria-busy'));
+  photo.addEventListener('load',()=>{
+   choices.inert=false;
+   choices.style.visibility='';
+   face.removeAttribute('aria-busy');
+  },{once:true});
+ }
  face.onclick=e=>{
   if(a!==s.activity||s.book||blocked||!face.isConnected)return;
   const r=face.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
@@ -264,11 +307,13 @@ function activity(){
   return trailPage({id,drill:{i,step:i,d:page===3?'r':'u',mode:'course',picks:[],order:[]}},false,true);
  }
  const c=pins(id)[pin];
- huntFor(a);
+ const hunt=huntFor(a);
  if(!reliable()||eligible(id,'u',0,now())){nameShown(id);if(!save())return;rememberHunt(a)}
+ const explanation='<h2>'+c[2]+'</h2><p><b>'+c[3]+'</b> · '+c[4]+'</p>';
+ if(refreshClue(a,hunt,explanation))return;
  draw(lessonHead(id,-1,'找细节')+
   fragments(id,a)+
-  '<div aria-live="polite"><h2>'+c[2]+'</h2><p><b>'+c[3]+'</b> · '+c[4]+'</p></div>'+
+  '<div class="ca-explanation" aria-live="polite">'+explanation+'</div>'+
   go('forward','读核心词')+list('本主题的目标','<p>'+closeReading[id][0]+'</p><p>'+chapters[chapter(id)].aim+'</p>')+link('skip','已经学过，直接练习')+(!met(id)?link('laterCard','跳过这张，留到以后补'):'')+saveLink());
  findOnCard(a);
 }
@@ -359,15 +404,15 @@ function milestone(k,txt){
  return run(k)?btn('report',txt+' · 查看报告',k):allowed(k)?btn('begin',txt,k):link('exams',txt+' · 查看开放时间');
 }
 function finish(id){
- s.activity=null;if(s.bypass!==id){s.completed[id]||=now();s.pathAfter=id}delete s.bypass;delete s.bypassAt;
+ const resume=settle(id);
  for(const d of ['u','r'])if(!s.touches[id+d+'1'])s.touches[id+d+'1']={id,side:d,skill:1,due:now()+E.day,step:0,misses:0};
  save();
- const nx=next(),t=chapter(id),desk=recommendedTable(),weak=Object.values(s.mistakes).filter(x=>x.id===id);
+ const nx=next(),t=chapter(id),desk=resume?-1:recommendedTable(),weak=Object.values(s.mistakes).filter(x=>x.id===id);
  draw(head((met(id)?'初识':'未完成')+' · '+ids.filter(met).length+' / 78',label(id)+' · 本课结束')+progress(ids.filter(met).length,78)+
   note(!met(id)?'跳过了教学，练习已记录。可回看本课补完初识。':weak.length?'建议再练 '+[...new Set(weak.map(x=>sideName(x.side)+E.names[x.skill]))].join('、')+'。已经记下，可以先往前走。':'明天再独立回想一次。学完本课只记初识。')+
   (met(id)?'<div class="ca-summary"><b>'+fieldnotes[id].hook+'</b><p>'+closeReading[id][1]+'</p><p>转到逆位 · '+fieldnotes[id].turn+'</p></div>':'')+
-  (desk>=0?tableLink(desk,true):nx&&nx!==id?'<p class="ca-look">'+label(nx)+' · '+closeReading[nx][0]+'</p>':'')+
-  (nx?(desk>=0?btn:go)('learn',(nx===id?'补完本课 · ':'下一张 · ')+label(nx),nx):s.skipped?.length?btn('home','回补跳过的牌'):go('exams','开始独立考试'))+
+  (resume?'':desk>=0?tableLink(desk,true):nx&&nx!==id?'<p class="ca-look">'+label(nx)+' · '+closeReading[nx][0]+'</p>':'')+
+  (resume?go('today','接着上次的进度'):nx?(desk>=0?btn:go)('learn',(nx===id?'补完本课 · ':'下一张 · ')+label(nx),nx):s.skipped?.length?btn('home','回补跳过的牌'):go('exams','开始独立考试'))+
   (chapters[t].ids.every(met)?milestone('T'+t,'主题小考'):'')+
   stageEnds.map((n,i)=>t===n-1&&chapters.slice(0,n).every(c=>c.ids.every(met))?milestone('S'+(i+1),'第 '+(i+1)+' 阶段考'):'').join('')+
   list('回顾这张牌',btn('flash','不看词，试试回想',id+'-u')+link('detail','查看本牌与补练',id))+(chapters[t].ids.every(met)?practiceLinks(t,window.CoursePractice[desk]?.topic===t):''));

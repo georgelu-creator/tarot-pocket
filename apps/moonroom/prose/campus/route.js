@@ -40,9 +40,9 @@ function act(c,v,button){
  }
  case 'laterCard':{
   if(!a||a.kind!=='lesson'||met(a.id))return;
-  if(!s.skipped?.includes(a.id))(s.skipped||=[]).push(a.id);s.pathAfter=a.id;s.activity=null;
+  const resume=settle(a.id,true);
   if(!save())return;
-  return next()?learn(next()):dashboard();
+  return resume?activity():next()?learn(next()):dashboard();
  }
  case 'today':return today();
  case 'resume':return b?paper():s.activeTable!==undefined?tableLesson(s.activeTable):a?activity():dashboard();
@@ -108,6 +108,11 @@ function act(c,v,button){
  case 'later':{
   const q=a.kind==='quiz'?task(a.id,a.i):null;
   const key=a.id+(q?.side||a.d)+(q?.skill??a.skill??1);
+  // A migrated reminder may still live only in the read-only archive.
+  // Snooze just this reminder without deriving a successful review.
+  const archived=key===a.id+'u1'&&legacyDue(a.id);
+  if(!s.touches[key]&&archived&&archived<=now())
+   s.touches[key]={id:a.id,side:'u',skill:1,due:archived,step:0,misses:0};
   const t=s.touches[key];
   if(t&&t.due<=now())t.due=now()+15*60000;
   s.history.push({id:a.id,side:a.d||task(a.id,a.i).side,skill:q?.skill??a.skill??1,at:now(),mode:'skip',family:'暂缓',valid:false});if(a.kind==='quiz')return advance(a);s.activity=null;save();return dashboard();
@@ -187,6 +192,6 @@ if(reliable()&&Object.values(s.help||{}).some(h=>h.pending)){
 if(s.book)where='resume';
 if(/^table-[0-4]$/.test(where))tableLesson(+where.slice(6));
 else if(where?.startsWith('drill-')&&ids.includes(where.slice(6)))drillFrom(where.slice(6));
-else if(where==='next')s.activity?activity():learn(next()||ids[0]);
+else if(where==='next')today();
 else if(where?.startsWith('recall-')&&ids.includes(where.slice(7)))act('review',where.slice(7)+'-u-1');
 else act(where||'home','');

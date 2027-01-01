@@ -12,7 +12,36 @@ const now=()=>Date.now(),reliable=()=>E.clock(s,now(),performance.timeOrigin+per
 const stamp=t=>t?new Date(t).toLocaleDateString('zh-CN'):'未测';
 const met=id=>!!s.completed[id]||learned(id);
 const next=()=>window.courseNext(ids,s,met);
-const recommendedTable=()=>window.nextApplication(s,met);
+const line=window.CourseLine;
+const coursePlan=()=>line.plan(s,met,legacyDue,now());
+const recommendedTable=()=>coursePlan().desk;
+function engaged(a){
+ if(!a||met(a.id))return false;
+ if(a.kind==='quiz')return !!a.flow;
+ if(a.kind!=='lesson')return false;
+ if(a.drill)return ['course','repair'].includes(a.drill.mode);
+ return !!(a.page||a.pin||huntFor(a).reply);
+}
+// A preview does not choose a starting point. An answer, even a wrong
+// one, does. Preserve a real unfinished course while studying another card.
+function mainDraft(){
+ if(s.anchor&&s.parked?.[s.anchor]&&!met(s.anchor))return s.anchor;
+ const id=next(),draft=s.parked?.[id];
+ return draft&&!draft.at&&engaged(draft.a)?id:null;
+}
+function settle(id,skip=false){
+ const prior=mainDraft(),resume=prior&&prior!==id?prior:null;
+ const native=!s.pathAfter||next()===id;
+ if(s.bypass!==id){
+  if(!resume&&native&&!met(id))s.pathAfter=id;
+  if(skip){
+   if(!s.skipped?.includes(id))(s.skipped||=[]).push(id);
+  }else if(!met(id))s.completed[id]=now();
+ }
+ s.activity=null;delete s.bypass;delete s.bypassAt;
+ if(resume)unpack(resume);
+ return resume;
+}
 function park(){
  const a=s.activity;
  if(!a)return;
@@ -21,13 +50,16 @@ function park(){
  const copy={a,...(s.bypass===a.id?{at:s.bypassAt}:{})};
  // A previous release can begin another draft for a parked card. Keep both.
  if(s.parked?.[a.id])(s.recovered||=[]).push(copy);
- else (s.parked||={})[a.id]=copy;
+ else {
+  if(!s.anchor&&!copy.at&&engaged(a))s.anchor=a.id;
+  (s.parked||={})[a.id]=copy;
+ }
  s.activity=null;delete s.bypass;delete s.bypassAt;
 }
 function unpack(id){
  const old=s.parked?.[id];
  if(!old)return false;
- s.activity=old.a;
+ s.activity=old.a;if(s.anchor===id)delete s.anchor;
  if(old.at){s.bypass=id;s.bypassAt=old.at}
  delete s.parked[id];if(!Object.keys(s.parked).length)delete s.parked;
  return true;
@@ -40,7 +72,7 @@ function resumeCard(id){
 function tableLink(k,primary=false){
  const x=window.CoursePractice[k],a=s.tables?.[k];
  if(!x)return '';
- return (primary?go:btn)('table',(a?.need?'补练':a?.done?'回看':a?'继续':'实战')+' · '+x.title,k);
+ return (primary?go:btn)('table',(a?.need?'补练':a?.done&&a.checked?'回看':a?'继续':'实战')+' · '+x.title,k);
 }
 const sideName=d=>d==='r'?'逆位':'正位';
 const orientation=d=>d==='r'?'<small>按逆位解读。上下左右以把牌转正后看到的位置为准。</small>':'';
@@ -149,24 +181,20 @@ function log(id,side,skill,family,mode,ok,extra={}){
  const at=now();
  E.record(s,{id,side,at,skill,family,mode,ok,...extra,certified:!!extra.certified&&reliable()});
 }
-const stageEnds=[3,9,13,17];
+const stageEnds=line?.stages||[3,9,13,17];
 const chapter=id=>chapters.findIndex(t=>t.ids.includes(id));
 const gradeNames=['初识','会认','会记','会用','稳固'];
 const profile=id=>E.profile(s,id,learned(id));
 const measures=p=>[p.met,p.known,p.memory,p.usage,p.stable];
-const due=()=>{
- const queued=E.schedule(s,now());
- for(const id of ids)if(legacyDue(id)&&!Object.values(s.touches).some(t=>t.id===id))queued.push({id,side:'u',skill:1});
- return queued;
-};
+const due=()=>line.reviews(s,legacyDue,now());
 function dashboard(){
  if(s.book)return paused();
- const all=ids.map(profile), queue=due(), misses=Object.values(s.mistakes).sort((a,b)=>b.count-a.count);
- const today=Object.values(s.completed).filter(t=>stamp(t)===stamp(now())).length;
+ const plan=coursePlan(),all=ids.map(profile),queue=plan.queue,misses=Object.values(s.mistakes).sort((a,b)=>b.count-a.count);
+ const today=plan.count;
  const badges=p=>measures(p).map((v,i)=>v?gradeNames[i]:'').filter(Boolean).join(' · ')||'未测';
  const action=(t,i)=>btn('review',`<b>第 ${i+1} 项 · ${sideName(t.side)}</b>　${E.names[t.skill]}${t.count?' × '+t.count:''}`,[t.id,t.side,t.skill].join('-'));
- const nx=next(),active=s.activeTable,queueFirst=queue.length&&(s.queueDay!==stamp(now())||s.queueCount<3);
- const desk=active??(!s.activity&&!queueFirst?recommendedTable():-1);
+ const nx=plan.next,queueFirst=plan.kind==='review';
+ const desk=plan.kind==='table'?plan.desk:-1;
  const labelTable=k=>window.CoursePractice[k].title+' · '+['完整示范','一起试读','独立解读','换例补练'][s.tables?.[k]?.step||0];
  const drafts=Object.keys(s.tables||{}).filter(k=>+k!==desk&&(!s.tables[k].done||!s.tables[k].checked));
  const wrong=Object.entries(s.tables||{}).flatMap(([k,t])=>[1,2,3].flatMap(i=>{
@@ -178,7 +206,7 @@ function dashboard(){
  }));
  draw(head('17 个主题 · 从单牌到解阵','进度与复习')+
    `<div class="ca-panel"><small class="ca-counts"><span>新牌 ${today} / ${s.plan}</span> <span>到期 ${queue.length} 项</span> <span>单牌待补 ${misses.length} 项</span> <span>解阵错因 ${wrong.length} 项</span></small>
-    ${progress(all.filter(p=>p.met).length,78)}<h2>${desk>=0?labelTable(desk):s.activity?'已初识 '+all.filter(p=>p.met).length+' / 78 张':queueFirst?'先回想，再学新牌':nx&&today<s.plan?label(nx):nx?'回想一张学过的牌':'回顾与独立考试'}</h2>
+    ${progress(all.filter(p=>p.met).length,78)}<h2>${desk>=0?labelTable(desk):s.activity?'已初识 '+all.filter(p=>p.met).length+' / 78 张':queueFirst?'先回想，再学新牌':nx&&plan.kind==='learn'&&nx!==s.anchor?label(nx):nx&&nx===s.anchor?'接着上次的进度':nx?'回想一张学过的牌':'回顾与独立考试'}</h2>
     ${go('today',s.activity?'接着上次的进度':'继续今天课程')}</div>`+
    (drafts.length?list('未完成的解阵练习',drafts.map(k=>btn('table','继续 · '+labelTable(k),k)).join(''),true):'')+
    (wrong.length?list('解阵错因与补练　'+wrong.length,wrong.join('')):'')+

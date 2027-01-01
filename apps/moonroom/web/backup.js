@@ -131,6 +131,7 @@
   if(tail.length)return false;
   if(p==='paper2')return paper(k)&&d===id&&['recall','topic','structure','direction','situation','fixed','open'].includes(t);
   if(k!==id)return false;
+  if(p==='practice')return ['image','sign','twins','match','position','situation','turn','lab','topic'].includes(d)&&!!t&&/^[A-Za-z0-9_-]{1,24}$/.test(t);
   if(p==='flash2')return side(d)&&['name','detail'].includes(t);
   if(t!==undefined)return false;
   if(p==='trail1')return ['links','root','u','r','transfer','contrast','spot','derive'].includes(d);
@@ -155,12 +156,14 @@
   if(done)check(n>0&&(typed||t.picks.length>0));
  }
  function checkpoint(t){
-  fields(t,'i step d mode anchor picks order hint choices','targets done ok draft given visualOrder point visual reviewSkill');
+  fields(t,'i step d mode anchor picks order hint choices','targets done ok draft given visualOrder point visual reviewSkill story');
   check(index(t.i,19)&&index(t.step,19)&&side(t.d)&&bool(t.choices)&&['course','repair','review','again'].includes(t.mode));
-  check(t.mode==='course'?t.i===t.step&&t.step<=10:drills.includes(t.i)&&drills.includes(t.step));
+  const derive=t.step===4&&t.d==='u';
+  check(t.mode==='course'?(t.i===t.step&&t.step<=10||derive&&t.i===12):drills.includes(t.i)&&drills.includes(t.step));
   if(t.mode==='review')check(t.step===t.i&&t.i<15);
-  if(t.mode==='repair'||t.mode==='again')check(({1:14,2:11,4:12,6:15,8:16,9:17,10:18,11:2,12:4,13:9,14:1})[t.step]===t.i);
+  if(t.mode==='repair'||t.mode==='again')check(({1:14,2:11,4:12,6:15,8:16,9:17,10:18,11:2,12:4,13:9,14:1})[t.step]===t.i||t.mode==='repair'&&derive&&t.i===11);
   check(t.mode!=='repair'||t.step<=10);
+  if('story' in t)check(t.story===true&&derive&&t.i===12&&t.mode==='repair');
   if('reviewSkill' in t){
    check(t.mode==='review'&&[2,3,4,5].includes(t.reviewSkill));
    check((t.reviewSkill===2?[2,11]:t.reviewSkill===3?[4,12]:[6,8,9,13]).includes(t.i));
@@ -209,6 +212,7 @@
  // property or a raw DOM value. A checksum alone cannot enforce those bounds.
  const fixed='w01 w08 c02 c08 s03 s06 p07 p02 m01 m08 m12 m21 p08 c05 s11 p12 w10 c04 s02 p04 w03 c06 s10 p05'.split(' ');
  const diagnostic=['c05','p08','w08','s03','m00','c02'],openCases=['s02','c05','w10'];
+ const turns=['w02 c01 m00 w03','w09 s02 s06 p07','c11 w13 p12 c13','m16 m08 m02 m12'];
  const situations=[['p08','c05'],['s08','p04'],['w11','s13'],['m14','m21']];
  function itemSize(k,it){
   const {id,d,kind,n,family}=it;
@@ -219,10 +223,10 @@
   else if(k==='C'){
    check(kind==='fixed'&&index(n,24)&&fixed[n]===id&&d===(n>=16&&n<20?'r':'u'));
    return n<8||n>=12&&n<16?4:3;
-  }else if(k[0]==='T')check(['recall','topic'].includes(kind)&&d==='u'&&n===-1);
+  }else if(k[0]==='T')check(['recall','topic'].includes(kind)&&d==='u'&&(n===-1||kind==='topic'&&index(n,4)));
   else if(k[0]==='S'){
    if(kind==='situation'){check(situations[k[1]-1][n-19]===id&&d==='r');return 3}
-   check(['recall','structure','direction'].includes(kind)&&d===(kind==='direction'?'r':'u')&&n===-1);
+   check(['recall','structure','direction'].includes(kind)&&d===(kind==='direction'?'r':'u')&&(n===-1||kind==='direction'&&index(n,4)&&turns[k[1]-1].split(' ')[n]===id));
    if(kind==='structure'&&id[0]==='m')return 3;
   }else check(kind==='reserved'&&reserve(k)===n&&d===(n>=4?'r':'u'));
   return 4;
@@ -307,7 +311,27 @@
   // Round-trip also rejects trailing payloads, ambiguous keys and noncanonical snapshots.
   check(E.encode(s)===file.snapshot);
   safeTree(s);
-  fields(s,'v plan completed last touches mistakes history spent runs book activity checks lastSeen','intro help bypass bypassAt queueDay queueCount parked skipped activeTable tables recovered pathAfter');
+  fields(s,'v plan completed last touches mistakes history spent runs book activity checks lastSeen','intro help bypass bypassAt queueDay queueCount parked skipped activeTable tables recovered pathAfter anchor practice workshops');
+  if('workshops' in s)check(list(s.workshops,x=>{
+   fields(x,'at chapter step cards variant ok retry');
+   return time(x.at)&&index(x.chapter,5)&&index(x.step,40)&&x.cards.length>0&&x.cards.length<=10&&
+    list(x.cards,k=>cardIds.has(k))&&words(x.variant,24)&&/^[a-zA-Z0-9_-]+$/.test(x.variant)&&bool(x.ok)&&bool(x.retry);
+  }));
+  if('anchor' in s)check(cardIds.has(s.anchor)&&s.parked?.[s.anchor]?.a?.id===s.anchor);
+  if('practice' in s){
+   const p=s.practice;
+   fields(p,'rows','seen cases units memory focus last chapter');
+   check(object(p.rows));
+   for(const [id,row] of Object.entries(p.rows)){
+    check(cardIds.has(id)&&object(row)&&(!row.run||object(row.run)));
+    if('due' in row)check(time(row.due));
+   }
+   for(const k of ['seen','cases'])if(k in p)check(list(p[k],n=>Number.isSafeInteger(n)&&n>=2)&&unique(p[k]));
+   if('units' in p)check(list(p.units,u=>['begin','duo','eights','turn','ask','roles','lead','together','solo'].includes(u))&&unique(p.units));
+   if('memory' in p)check(object(p.memory));
+   for(const k of ['focus','last'])if(k in p)check(p[k]===''||cardIds.has(p[k]));
+   if('chapter' in p)check(index(p.chapter,17));
+  }
   fields(s.checks,'');check(time(s.last));
   if('intro' in s)check(bool(s.intro));
   if('bypass' in s||'bypassAt' in s)check(cardIds.has(s.bypass)&&time(s.bypassAt));
@@ -353,7 +377,7 @@
   if('tables' in s){
    check(object(s.tables));
    for(const [id,t] of Object.entries(s.tables)){
-    fields(t,'step focus order tries','pick checked done later need');
+    fields(t,'step focus order tries','pick checked done later need deferredAt');
     check(/^[0-4]$/.test(id)&&index(t.step,4)&&index(t.focus,[2,3,3,5,10][id])&&permutation(t.order,4));
     check(list(t.tries,row=>{fields(row,'step pick at');return [1,2,3].includes(row.step)&&index(row.pick,4)&&time(row.at)}));
     if('pick' in t)check(t.step>0&&index(t.pick,4));
@@ -361,6 +385,7 @@
     if('done' in t)check(time(t.done)&&[1,2].every(i=>t.tries.some(x=>x.step===i)));
     if('need' in t)check(t.need===true&&t.tries.length>0);
     if('later' in t)check(t.later===true);
+    if('deferredAt' in t)check(time(t.deferredAt));
    }
   }
   const spent=[],attempts=new Set();
@@ -380,6 +405,7 @@
    for(const k of ['ok','assisted','repeat','certified','proof'])if(k in e)check(bool(e[k]));
    check(['lesson','self','recall','test','recognition','skip','compare'].includes(e.mode));
    check(e.mode==='skip'?e.family==='暂缓':e.mode==='self'?e.family==='self':validFamily(e.family,e.id));
+   if(e.family.startsWith('practice/'))check(e.mode==='lesson'&&e.assisted===true&&e.certified===false&&!e.valid);
    if('trace' in e||e.family.startsWith('trail1/')){
     const t=e.trace;
     fields(t,'i anchor picks hint retry typed','targets visual image');
@@ -425,7 +451,20 @@
    try{
     const raw=localStorage.getItem(courseKey);
     if(raw===null)return error('本机还没有新课程记录。');
-    const file=courseFile(raw);validateCourse(file);
+    const file=courseFile(raw),copy=validateCourse(file),b=copy.book;
+    // A restored or reopened paper may have no live watcher yet. Carry a
+    // pending lookup into this export only, using the same lock boundary
+    // as recordReference in campus/papers.js. Never rewrite the source.
+    if(b&&!b.outside&&b.pos<b.items.length&&
+       localStorage.getItem(courseKey.replace(/study-v2$/,'paper'))===b.started+'!'){
+     const item=b.items[b.pos];
+     if(item.kind==='reserved'&&b.first&&item.help){
+      item.help[5]=b.cue===undefined?'锁定回忆后查阅':'锁定图像后查阅';
+     }
+     b.outside=true;
+     file.snapshot=w.CampusEngine.encode(copy);
+     validateCourse(file);
+    }
     download(file,'Tarot-Pocket-Course-');
     status.textContent='请在下载列表或文件中确认新课程备份已保存。';
    }catch{error('未能导出新课程，请检查进度文件和浏览器权限。')}

@@ -1,5 +1,6 @@
 /* Fixed inputs. No access to deployment configs, accounts, analytics, or private records. */
 const fs=require('node:fs'),path=require('node:path');
+require('./check-course-line.cjs');
 const root=path.resolve(__dirname,'..','..'),dist=path.join(__dirname,'dist');
 const list=['daily-content.js','offline-reading.js','reading-scenarios.js','spread-content.js','assets/cards.sha256',
  'assets/design/card-back.svg','assets/manifest.json','LICENSE','CONTENT_LICENSE.md','ARTWORK_LICENSE.md','LICENSES/CC-BY-SA-4.0.txt'];
@@ -17,6 +18,10 @@ for(const name of fs.readdirSync(path.join(__dirname,'web'))){
  copy(path.join(__dirname,'web',name),name);
 }
 const campus=name=>fs.readFileSync(path.join(__dirname,'prose','campus',name),'utf8');
+// Optional training can start before the large lesson bank has loaded.
+// Both clients use the same journal implementation, even offline.
+const syllabus=path.join(dist,'curriculum.js');
+fs.writeFileSync(syllabus,[campus('engine.js'),fs.readFileSync(syllabus,'utf8')].join('\n'));
 const reserve=JSON.parse(campus('assessment.json'));
 if(Object.keys(reserve).length!==78||Object.values(reserve).some(row=>row.cases.length!==8))throw Error('Incomplete independent papers');
 const layouts=JSON.parse(campus('layouts.json'));

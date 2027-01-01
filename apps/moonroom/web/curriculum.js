@@ -192,12 +192,230 @@ window.CoursePractice=[
  {topic:10,title:'五牌比较两种方案',units:[],tests:[]},
  {topic:15,title:'凯尔特十字',units:[],tests:[]}
 ];
-window.nextApplication=(s,met)=>window.CoursePractice.findIndex(({topic},i)=>{
- const a=s.tables?.[i];
- return !a?.done&&!a?.later&&window.Curriculum.chapters[topic].ids.every(met);
-});
+// One ordered syllabus. Maps, drafts, assessments and the daily plan use the
+// same node. Foundations are teaching prompts, never a lock on choosing a card.
+window.CourseLine=(()=>{
+ const {chapters,why}=window.Curriculum;
+ const stages=[3,9,13,17],ids=chapters.flatMap(t=>t.ids),nodes={};
+ const foundations=['','c05 p08 w08 s03','w01','c01','p01','p03 w03','w03 s01','c02 s03','s02 c04',
+  'w01 c01 s01 p01','w11 c11 s11 p11','w12 c12 s12 p12','w13 c13 s13 p13','m00','m01 m04','m09 m11','m14 m16'];
+ for(const [topic,group] of chapters.entries())for(const id of group.ids){
+  const index=ids.indexOf(id),stage=stages.findIndex(end=>topic<end)+1;
+  const earlier=foundations[topic].split(' ').filter(Boolean);
+  const suited=earlier.filter(p=>p[0]===id[0]);
+  const foundation=suited.length&&id[0]!=='m'?suited:earlier;
+  nodes[id]={id,topic,stage,index,previous:ids[index-1]||null,foundation,aim:group.aim,why:why[id]};
+ }
+ const required=[
+  'c05 p08 w08 m00 s03',
+  'c06 c02 w01 s01 p01 w06 c03 p08 w04',
+  'w05 p04 p03 p02 w10 p06 p07 s01',
+  'c07 p12 w12 p08 w10 p02 c11 s12 w03 p03 w09 s04 c08 w05 w08 p09',
+  'm14 w10 p10 c06 m16 p02 s13 p03 c05 m11 s02 w06 c10 p07 w05 w08 m09 p06 c07 s07 m03 p08 s05 s01 c13 p04 w09 m12 p01 s04 w02 s09'
+ ];
+ for(const [i,p] of window.CoursePractice.entries())p.requires=required[i].split(' ');
+ const day=86400000,stamp=t=>new Date(t).toLocaleDateString('zh-CN');
+ // A chapter exercise describes a skill of the whole hand. A later attempt
+ // on that same skill, or a completed application, supersedes the reminder.
+ // Keep the original errors and retries as they were actually answered.
+ function workshopDue(s,i){
+  const t=s.tables?.[i];
+  if(!t?.done||!t.checked||t.need||!s.workshops?.length)return 0;
+  const last=Math.max(t.done,t.tries.at(-1)?.at||0),byStep=new Map();
+  const chapters=window.CoursePractice[i].tests;
+  for(const answer of s.workshops){
+   if(answer.at>last&&chapters.includes(answer.chapter))
+    byStep.set(answer.chapter+'-'+answer.step,answer);
+  }
+  const misses=[...byStep.values()].filter(a=>!a.ok);
+  return misses.length?Math.min(...misses.map(a=>a.at))+day:0;
+ }
+ function application(s,met,at=Date.now()){
+  return window.CoursePractice.findIndex(({topic,requires},i)=>{
+   if(!chapters[topic].ids.every(met)||!requires.every(met))return false;
+   const t=s.tables?.[i];
+   if(!t)return true;
+   if(t.done&&!t.need&&t.checked){
+    const due=workshopDue(s,i);
+    return !!due&&due<=at;
+   }
+   if(!t.later&&!t.done)return true;
+   if(t.later&&t.deferredAt)return t.deferredAt+day<=at;
+   // A deferred hand remains available. Its own most recent display or
+   // attempted answer starts the delay. Never alter a past answer to defer it.
+   let seen=Math.max(t.done||0,t.tries.at(-1)?.at||0);
+   for(const id of requires)for(const d of ['u','r']){
+    const help=s.help?.[id+d+5];
+    if(help?.source==='解阵练习')seen=Math.max(seen,help.when);
+   }
+   // Older clients did not store the time of a deferral. An unfinished
+   // spread without a surviving help stamp must still be recoverable.
+   return seen+day<=at;
+  });
+ }
+ function following(order,s,met){
+  if(s.anchor&&s.parked?.[s.anchor]&&order.includes(s.anchor)&&!met(s.anchor)&&!s.skipped?.includes(s.anchor))return s.anchor;
+  const pos=order.indexOf(s.pathAfter)+1;
+  return [...order.slice(pos),...order.slice(0,pos)].find(id=>!met(id)&&!s.skipped?.includes(id));
+ }
+ function reviews(s,legacy,at){
+  const touches=s.touches||{},queue=Object.values(touches).filter(t=>t.due<=at);
+  for(const id of ids){
+   const due=legacy(id);
+   // Old reviews had no per-skill clock. Only the corresponding core-word
+   // reminder supersedes them, not an unrelated reverse or image task.
+   if(due&&due<=at&&!touches[id+'u1'])queue.push({id,side:'u',skill:1,misses:0,due:+due});
+  }
+  return queue.sort((a,b)=>a.due-b.due||b.misses-a.misses);
+ }
+ function plan(s,met,legacy,at=Date.now()){
+  const today=stamp(at),next=following(ids,s,met);
+  // An elective may be sampled before the corresponding lesson. Keep its
+  // evidence but teach the card before automatically asking for recall.
+  const queue=reviews(s,legacy,at).filter(t=>met(t.id));
+  const learnedToday=Object.values(s.completed||{}).filter(t=>stamp(t)===today);
+  const count=learnedToday.length;
+  const returning=next&&next===s.anchor;
+  const desk=s.activeTable??(returning?-1:application(s,met,at));
+  const dueFirst=!returning&&queue.length>0&&(s.queueDay!==today||(s.queueCount||0)<3);
+  // The daily target invites a short consolidation, then the next card.
+  // An omitted or self-rated recall clears that invitation, never a score.
+  const newest=Math.max(...learnedToday);
+  const consolidate=count>=(s.plan||3)&&!(s.history||[]).some(e=>
+   e.at>=newest&&['self','skip','recall'].includes(e.mode));
+  const kind=s.book?'paper':s.activeTable!==undefined?'table':s.activity?'activity':
+   returning?'learn':dueFirst?'review':desk>=0?'table':!next?s.skipped?.length?'gaps':'exams':
+   consolidate?'flash':'learn';
+  return {kind,queue,count,next,desk,dueFirst};
+ }
+ return {stages,ids,nodes,following,application,workshopDue,plan,reviews};
+})();
+window.courseNext=window.CourseLine.following;
+window.nextApplication=window.CourseLine.application;
 
-window.courseNext=(ids,s,met)=>{
- const pos=ids.indexOf(s.pathAfter)+1;
- return [...ids.slice(pos),...ids.slice(0,pos)].find(id=>!met(id)&&!s.skipped?.includes(id));
-};
+// Legacy activities are clients of the same journal, not writers of study-v1.
+// Keep their in-progress exercises in an overlay. Copy only the changed rows.
+((w)=>{
+ const key=w.location?.pathname?.startsWith('/alpha-1216/')?'tp-studio-study-v2':'tp-web-study-v2';
+ const oldKey=key.replace(/2$/,'1'),read=k=>w.localStorage.getItem(k),E=()=>w.CampusEngine;
+ const own=(v,k)=>Object.hasOwn(v,k);
+ const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function current(){
+  const base=read(oldKey),prior=read(key),s=E().decode(prior),old=JSON.parse(base||'null');
+  if(old!==null&&(!object(old)||!object(old.rows)))throw Error('旧练习无法读取');
+  if(!s.practice)return {base,raw:base,s,prior};
+  const x=s.practice;
+  if(!object(x)||!object(x.rows))throw Error('课程练习无法读取');
+  const out={...old,...x,rows:{...old?.rows,...x.rows}};
+  for(const k of ['cases','seen','units'])if(x[k])out[k]=[...new Set([...(old?.[k]||[]),...x[k]])];
+  return {base,raw:JSON.stringify(out),s,prior};
+ }
+ function practice(){
+  const {base,raw}=current();return {base,raw};
+ }
+ function transaction(view,update){
+  const {s,base,prior}=view,at=Date.now(),e=E(),valid=e.clock(s,at,performance.timeOrigin+performance.now());
+  if(s.book&&s.book.pos<s.book.items.length&&!s.book.outside){
+   const b=s.book,it=b.items[b.pos];
+   if(it.kind==='reserved'&&b.first&&it.help)it.help[5]=b.cue===undefined?'锁定回忆后查阅':'锁定图像后查阅';
+   b.outside=true;
+  }
+  update(s,at,valid);
+  if(valid)s.last=Math.max(at,s.last);
+  const value=e.encode(s);
+  if(read(oldKey)!==base||read(key)!==prior)throw Error('其他页面更新了学习进度');
+  w.localStorage.setItem(key,value);
+ }
+ function savePractice(last,value,evidence,completion){
+  const view=current();
+  if(view.raw!==last)throw Error('练习已在别处更新');
+  const a=JSON.parse(last||'null'),b=JSON.parse(value);
+  if(!object(b)||!object(b.rows))throw Error('练习数据有误');
+  transaction(view,(s,at)=>{
+   if(completion){
+    // Finishing a saved, fully taught legacy lesson earns the same
+    // introduction as it used to. A lab result alone never does.
+    const {id,due,review}=completion,run=a?.rows?.[id]?.run;
+    if(!own(w.CourseLine.nodes,id)||run?.phase!=='boundary'||run.result!=='right'||
+      !run.proved||!run.compared||run.repeat||!!review!==!!run.review||
+      b.rows[id]?.due!==due||!Number.isSafeInteger(due)||due<=0)throw Error('课程未完整核对');
+    const old=JSON.parse(view.base||'null')?.rows?.[id]?.due;
+    if(!review&&!old)s.completed[id]||=at;
+    const key=id+'u1',t=s.touches[key];
+    if(!t||review&&t.due<=at)s.touches[key]={id,side:'u',skill:1,step:0,misses:0,...t,due};
+    else if(!review)t.due=Math.min(t.due,due);
+   }
+   const delta=s.practice||{rows:{}};
+   for(const [id,row] of Object.entries(b.rows)){
+    if(!own(w.CourseLine.nodes,id)||!object(row))throw Error('未知练习牌');
+    if(!same(row,a?.rows?.[id]))delta.rows[id]=row;
+   }
+   for(const k of ['seen','cases','units','memory','focus','last','chapter']){
+    if(own(b,k)&&!same(a?.[k],b[k]))delta[k]=b[k];
+   }
+   if(Object.keys(delta.rows).length||Object.keys(delta).length>1)s.practice=delta;
+   for(const x of evidence?[].concat(evidence):[]){
+    if(!['image','sign','twins','match','position','situation','turn','topic','lab'].includes(x.source)||
+       !/^[A-Za-z0-9_-]{1,24}$/.test(x.family)||!['u','r'].includes(x.side)||typeof x.ok!=='boolean'||
+       ![1,2,3,4,5].includes(x.skill)||!Array.isArray(x.ids)||x.ids.length!==1||!own(w.CourseLine.nodes,x.ids[0]))
+      throw Error('练习未能对应到本课');
+    const id=x.ids[0],family=['practice',id,x.source,x.family].join('/');
+    const repeat=!!x.retry||s.history.some(e=>e.family===family&&e.side===x.side&&e.skill===x.skill);
+    const key=id+x.side+x.skill,previous=s.touches[key];
+    // A legacy reminder represents the same upright recall until the first journal entry.
+    const scheduled=previous?.due??(key===id+'u1'?a?.rows?.[id]?.due:0);
+    if(!previous&&scheduled>0)s.touches[key]={id,side:x.side,skill:x.skill,step:0,misses:0,due:scheduled};
+    E().record(s,{id,at,family,side:x.side,skill:x.skill,mode:'lesson',ok:x.ok,assisted:true,certified:false,repeat});
+    // A supplemental answer records feedback, never completion of a scheduled review.
+    // Keep the earliest appointment, including one due now. A miss can shorten the interval.
+    if(scheduled>0){
+     const t=s.touches[key];
+     t.due=Math.min(scheduled,t.due);
+     if(x.ok)t.step=previous?.step||0;
+    }
+   }
+  });
+  return practice().raw;
+ }
+ function expose(ids,source){
+  const cards=[...new Set(ids)].filter(id=>own(w.CourseLine.nodes,id));
+  if(!cards.length)return;
+  try{
+   const view=current(),{s}=view;
+   const at=Date.now(),valid=E().clock(s,at,performance.timeOrigin+performance.now());
+   const unchanged=id=>['u','r'].every(d=>E().names.every((_,i)=>{
+    const h=s.help?.[id+d+i];
+    return h&&h.source===source&&h.when===(valid?at:s.last)&&h.pending===!valid;
+   }));
+   if((!s.book||s.book.outside)&&cards.every(unchanged))return;
+   transaction(view,(s,at,valid)=>{
+    s.help||={};
+    for(const id of cards)for(const d of ['u','r'])for(let i=0;i<6;i++)
+     s.help[id+d+i]={when:valid?at:s.last,source:source.slice(0,32),pending:!valid};
+   });
+  }catch(e){
+   w.TP?.toast('未能记录这次练习，请重新打开课程核对进度。');throw e;
+  }
+ }
+ function rehearse(row){
+  try{
+   // One answer on a whole spread is evidence about the layout, not a
+   // separate correct answer or mistake on each of its constituent cards.
+   if(row.source==='spread'){
+    transaction(current(),(s,at)=>{
+     (s.workshops||=[]).push({at,chapter:row.chapter,step:row.step,cards:row.ids,
+       variant:row.family,ok:row.ok,retry:row.retry});
+    });
+   }else{
+    const {raw}=practice();
+    savePractice(raw,raw||'{"rows":{}}',row);
+   }
+   return true;
+  }catch{
+   w.TP?.toast('本题未能保存，请保留当前页面并检查本机储存。');
+   return false;
+  }
+ }
+ Object.assign(w.CourseLine,{practice,savePractice,expose,rehearse});
+})(window);

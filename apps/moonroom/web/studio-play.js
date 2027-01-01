@@ -265,7 +265,7 @@ window.MemoryPractice=({order,learned,progress,deck,face,label,bridge,button,pri
     if(kind==='twins')return stories.filter(s=>s.pair.every(learned));
     return order.filter(k=>learned(k)&&(kind!=='sign'||k[0]!=='m'));
   };
-  const ready=kind=>Object.hasOwn(kinds,kind)&&available(kind).length>=(kind==='twins'?1:2);
+  const ready=kind=>Object.hasOwn(kinds,kind)&&(!!progress.memory?.[kind]?.live||available(kind).length>=(kind==='twins'?1:2));
   const roll=n=>Math.floor(Math.random()*n);
   function shuffle(items){
     const a=items.slice();
@@ -285,15 +285,17 @@ window.MemoryPractice=({order,learned,progress,deck,face,label,bridge,button,pri
   // A visit or a correction cannot advance a lesson, recall streak or a badge.
   const variants=(kind,ids)=>kind==='twins'?3:kind==='sign'?ids.length*2:6;
   const same=(a,b)=>a.ids.join()===b.ids.join();
-  const dueFor=record=>record?.retries.find(t=>t.due<=Date.now());
+  const dueFor=record=>record?.retries.find(t=>t.due<=Date.now()&&t.ids.every(learned));
   function restore(raw){
     const result={};
     for(const kind of Object.keys(kinds)){
       const r=raw?.[kind];
-      if(!r||!ready(kind))continue;
+      // A saved round can predate the restored lesson records. Keep its
+      // checkpoint; only newly selected material requires current coverage.
+      if(!r)continue;
       const item={round:Math.max(0,r.round|0),retries:[]};
       const valid=keys=>Array.isArray(keys)&&[2,3].includes(keys.length)&&new Set(keys).size===keys.length&&
-        keys.every(k=>order.includes(k)&&learned(k))&&(kind==='twins'?keys.length===2&&!!groupFor(keys):kind!=='sign'||keys.every(k=>k[0]!=='m'));
+        keys.every(k=>order.includes(k))&&(kind==='twins'?keys.length===2&&!!groupFor(keys):kind!=='sign'||keys.every(k=>k[0]!=='m'));
       const sane=t=>t&&valid(t.ids)&&(kind!=='image'||t.ids.every(k=>exclusive(k,t.ids).length>=2))&&Number.isInteger(t.v)&&t.v>=0&&t.v<variants(kind,t.ids)&&
         Number.isInteger(t.step)&&t.step>=0&&t.step<size(kind,t.ids);
       if(r.last&&valid(r.last.ids)&&Number.isInteger(r.last.v)&&r.last.v>=0&&r.last.v<variants(kind,r.last.ids))
@@ -385,7 +387,7 @@ window.MemoryPractice=({order,learned,progress,deck,face,label,bridge,button,pri
       const [story,...parts]=groupFor(ids).cases[v];
       const i=(Number(flipped)+Math.floor(step/2))%2, alt=1-i;
       const evidence=step%2===0;
-      return {title:evidence?parts[i][0]:'哪张牌最贴近这一刻？',story,caption:evidence?'先找故事里的依据':parts[i][1],
+      return {family:'pair-'+ids.join('-')+'-'+v,skill:5,title:evidence?parts[i][0]:'哪张牌最贴近这一刻？',story,caption:evidence?'先找故事里的依据':parts[i][1],
         choices,answer:ids[i],draw:evidence?k=>esc(parts[ids.indexOf(k)][1]):face,
         images:!evidence,preview:evidence?ids:[],
         detail:evidence?'你找到的这段是「'+parts[i][1]+'」。留意这个动作，再去看图。':parts[i][2],
@@ -394,12 +396,12 @@ window.MemoryPractice=({order,learned,progress,deck,face,label,bridge,button,pri
     }
     if(kind==='sign'){
       if(!step)return {teach:true,title:'先把图案和花色连起来'};
-      const [name,fn,title]=pairsFor(ids)[step-1];
+      const field=pairsFor(ids)[step-1],[name,fn,title]=field;
       const answer=ids[(step-1+v)%ids.length];
       const options=choices.filter((id,i)=>choices.findIndex(k=>fn(k)===fn(id))===i);
       const inverse=v>=ids.length&&options.length===ids.length;
       const why=k=>name==='数字或人物'?label(k)+'的标记是「'+rank(k)+'」。'+bridge(k)[0][1]:suits[k[0]];
-      return {title:inverse?'哪幅图对应「'+fn(answer)+'」？':title,art:inverse?null:answer,choices:options,answer:options.find(k=>fn(k)===fn(answer)),draw:inverse?face:k=>esc(fn(k)),images:inverse,
+      return {family:'field-'+fields.indexOf(field),skill:3,card:answer,title:inverse?'哪幅图对应「'+fn(answer)+'」？':title,art:inverse?null:answer,choices:options,answer:options.find(k=>fn(k)===fn(answer)),draw:inverse?face:k=>esc(fn(k)),images:inverse,
         detail:why(answer),wrong:k=>'「'+fn(k)+'」可以在'+label(k)+'上找到。'+why(k)+' 再看'+label(answer)+'。'+why(answer)};
     }
     const reverse=step%2===0;
@@ -412,7 +414,7 @@ window.MemoryPractice=({order,learned,progress,deck,face,label,bridge,button,pri
     };
     const word=k=>clue(k)[0];
     const why=k=>label(k)+' · '+word(k)+'。'+clue(k)[1];
-    return {title:reverse?'哪幅图让你想到「'+word(answer)+'」？':'哪个词最贴近这幅画？',
+    return {family:'word-'+bridge(answer).findIndex(([term])=>term===word(answer)),skill:reverse?2:1,title:reverse?'哪幅图让你想到「'+word(answer)+'」？':'哪个词最贴近这幅画？',
       art:reverse?null:answer,answer,choices,images:reverse,draw:reverse?face:k=>esc(word(k)),
       detail:why(answer),wrong:k=>why(k)+' 再对照一下。'+why(answer)};
   }
@@ -440,7 +442,9 @@ window.MemoryPractice=({order,learned,progress,deck,face,label,bridge,button,pri
         }
       }
       if(done)html+=button('memoryMore','再来一组','study-link');
-      show(header+'<section class="memory-round">'+html+'</section>',kind,pick?'memoryFeedback':'');
+      const seen=new Set(q.teach?r.ids:q.images?q.choices:q.preview||[q.art]);
+      if(pick){seen.add(q.card||q.answer);if(!ok)seen.add(pick)}
+      show(header+'<section class="memory-round">'+html+'</section>',kind,pick?'memoryFeedback':'',[...seen]);
     }
     function open(k){
       if(!start(k))return false;
@@ -450,12 +454,17 @@ window.MemoryPractice=({order,learned,progress,deck,face,label,bridge,button,pri
       const record=progress.memory?.[kind],r=record?.live;
       if(!r)return false;
       const q=task(kind,r);
+      let result;
       if(action==='memoryPick'&&!pick&&q.choices?.includes(value)){
         pick=value;
+        // A repeated suit can have one shared button for several cards.
+        // Attribute the result to the actual picture shown in the question.
+        const outstanding=t=>same(t,r)&&t.step===r.step&&t.focus===q.answer;
+        result={source:kind,ids:[q.card||q.answer],skill:q.skill,side:'u',family:q.family,
+          ok:pick===q.answer,retry:record.retries.some(outstanding)};
         if(pick!==q.answer){
           r.miss=true;
           const due=new Date(Date.now());due.setHours(0,0,0,0);due.setDate(due.getDate()+1);
-          const outstanding=t=>same(t,r)&&t.step===r.step&&t.focus===q.answer;
           record.retries=record.retries.filter(t=>!outstanding(t));
           record.retries.push({ids:r.ids,v:r.v,step:r.step,focus:q.answer,due:due.getTime()});
         }
@@ -474,7 +483,7 @@ window.MemoryPractice=({order,learned,progress,deck,face,label,bridge,button,pri
         }
         r.order=shuffle(r.ids);pick='';
       }else return false;
-      save();display();return true;
+      save(result);display();return true;
     }
     return {open,click};
   }

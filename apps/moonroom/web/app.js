@@ -45,7 +45,9 @@ const load=name=>{
       };
       document.head.append(script);
     };
-    request(Boolean(expected));
+    // The memory exercise now restores saved rounds differently. An older
+    // controller must not serve that module, even as a speculative first try.
+    request(Boolean(expected)&&name!=='studio-play');
   }));return stash.get(name);
 };
 const reference=()=>Promise.all(['card-knowledge','card-reference'].map(load));
@@ -248,14 +250,33 @@ window.TP.watchPaper=(started,listener)=>{
  window.TP.onReference=()=>{if(check())listener()};
  return check;
 };
-window.addEventListener('storage',e=>{if(e.key===signalKey)window.TP.onReference?.()});
-function viewedReference(){
+window.addEventListener('storage',e=>{
+ if(e.key!==signalKey)return;
+ window.TP.onReference?.();
+ // A new paper in another tab must cover an already open course map.
+ if(part==='study'&&main.querySelector('.course-index')&&/^\d+$/.test(e.newValue||''))window.Study.mount(main,'');
+});
+window.TP.paperPending=()=>{
+ try{return /^\d+$/.test(localStorage.getItem(signalKey)||'')}
+ catch{return false}
+};
+function viewedReference(confirmed=false,started){
  try{
-  const open=localStorage.getItem(signalKey);
-  if(!open||!/^\d+$/.test(open))return;
+  let open=localStorage.getItem(signalKey);
+  if(confirmed===true&&started){
+   if(open===started+'!')return true;
+   if(open&&open!==String(started)){
+    toast('答卷已在其他页面更新。请回到学牌首页。');
+    return false;
+   }
+   open=String(started);
+  }
+  if(!open||!/^\d+$/.test(open))return confirmed!==true;
   localStorage.setItem(signalKey,open+'!');
+  if(localStorage.getItem(signalKey)!==open+'!')throw Error('paper changed');
   window.TP.onReference?.();
-  toast('答卷已保留。查阅后的作答仅计练习。');
+  if(confirmed!==true)toast('答卷已保留。查阅后的作答仅计练习。',true);
+  return true;
  }catch{toast('无法核对答卷状态，请检查浏览器储存权限。')}
 }
 window.TP.viewedReference=viewedReference;
@@ -345,7 +366,7 @@ function home(){
  ${act(`${stars(58)}<div class="orbit" aria-hidden="true"><i></i><i></i><i></i><b>✦</b>${today?face(today):back}</div>
  <div class="herotxt"><span class="date">${dateLabel(a)}</span><h2>塔罗日运</h2><p>${today?front(today):'听听今天的自己。'}</p><span class="gild">${today?'重温今日签':session.data.drafts.day?'继续今日签':'抽取今日牌'}</span></div>`,'day','hero')}
  ${open(`<div class="portalcopy"><small>READING</small><h2>开始抽牌</h2><p>${recent?'继续 · '+S[recent.id].name:'选择你的牌阵'}</p></div>${stack(5)}`,'draw','portal velvet')}
- ${open(`<div class="portalcopy"><small>JOURNEY</small><h2>学牌之旅</h2><p class="journey-caption">从看图到独立解阵</p></div><span class="pair" aria-hidden="true">${menuArt(face(C.m17)+face(C.m00))}</span>`,'study','portal sand')}
+ ${open(`<div class="portalcopy"><small>COURSE</small><h2>学牌课程</h2><p class="journey-caption">从认牌到解阵</p></div><span class="pair" aria-hidden="true">${menuArt(face(C.m17)+face(C.m00))}</span>`,'study','portal sand')}
  </div>
  <div class="lower landing-end">
  ${r?`<section class="resume"><div class="headline"><h2>最近解读</h2>${open('查看记录','records','quiet')}</div>${historyRow(r)}</section>`:''}
@@ -363,7 +384,22 @@ function records(){
  (session.data.daily?open('查看今天的日运','daily','continuation'):'')+
  '<div id="backup-tools"></div>'+
  (rows.length?'<div class="headline"><h2>过往解读 · '+rows.length+'</h2>'+act('清空解读','forgetAll','quiet')+'</div>'+rows.slice(0,recordLimit).map(r=>`<div class="stamp">${r.date} · ${new Date(r.at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})} ${r.manual?'· 手动选牌':''} ${act('移除','remove:'+r.uid,'quiet')}</div>${historyRow(r)}`).join('')+(rows.length>recordLimit?act('查看更早的解读','older','ghost'):''):`<div class="blankstate">${stack()}<p>还没有揭开的牌阵解读。</p>${open('去抽牌','draw','solid')}</div>`);
- PocketBackup.mount($('#backup-tools'),{show,close,toast});
+ // Restore writes only the course snapshot. Reconnect a paused paper to
+ // reference notifications before the reader can leave the import dialog.
+ function closeBackup(){
+  if(layer.querySelector('[data-backup=course-confirm]:disabled')){
+   try{
+    const raw=localStorage.getItem(signalKey.replace(/paper$/,'study-v2'));
+    if(raw&&!localStorage.getItem(signalKey)){
+     const {book}=window.CampusEngine.decode(raw);
+     if(book&&!book.outside&&book.pos<book.items.length)
+      localStorage.setItem(signalKey,String(book.started));
+    }
+   }catch{toast('请先继续答卷，核对完成后再查阅参考内容。')}
+  }
+  close();
+ }
+ PocketBackup.mount($('#backup-tools'),{show,close:closeBackup,toast});
 }
 const filters=(obj,active,cmd)=>`<div class="pills">${Object.entries(obj).map(([k,v])=>act(v,cmd+':'+k,'chip',`aria-pressed="${k===active}"`)).join('')}</div>`;
 function gallery(){
@@ -869,8 +905,35 @@ function checkOffline(repair=false){
  try{worker.postMessage({type:'check-offline',edition:new URLSearchParams(revision).get('edition'),repair},[port2])}
  catch{finish(null)}
 }
+// Picture challenges can appear before the card on a cold connection.
+// Wait for the actual card, without delaying the rest of the lesson.
+function pictureStatus(e){
+ const img=e.target;
+ if(!img.matches?.('.ca-hunt img'))return;
+ img.parentElement.dataset.picture=img.naturalWidth?'ready':'retry';
+}
+document.addEventListener('load',pictureStatus,true);
+document.addEventListener('error',pictureStatus,true);
+document.addEventListener('click',e=>{
+ const choice=e.target.closest?.('.ca-hunt,.ca-tile[data-ca=pin]');
+ if(!choice)return;
+ const img=choice.closest('.campus')?.querySelector('.ca-hunt img');
+ if(!img||img.complete&&img.naturalWidth)return;
+ e.stopPropagation();
+ if(img.complete){
+  delete img.parentElement.dataset.picture;
+  img.parentElement.setAttribute('aria-busy','true');
+  img.src=img.src;
+ }
+},true);
 function info(){
- show(`<div class="prose"><h2>秘境梦屿 · Tarot Pocket</h2><p>抽牌、解读和学习只使用本机牌库。记录保存在当前浏览器，可在「记录」中分别导出常规备份和新课程答卷。清除网站数据会清除这些记录。</p><p id="cacheState" role="status">正在检查离线资源…</p>
+ // Show the page that actually booted, including an old client with a newer worker waiting.
+ const edition=new URLSearchParams(revision).get('edition');
+ const version=/^[a-f0-9]{14}$/.test(edition)?edition:'本地文件';
+ const standalone=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+ show(`<div class="prose"><h2>秘境梦屿 · Tarot Pocket</h2><p id="pageEdition">当前网页版本 · <bdi>${version}</bdi></p>
+ <p>当前在${standalone?'独立窗口':'浏览器'}中打开。浏览器与 iPhone 主屏幕上的独立应用可能各自保存记录，续学请从上次的入口打开。</p>
+ <p>抽牌、解读和学习只使用本机牌库。记录保存在当前浏览器，可在「记录」中分别导出常规备份和新课程答卷。清除网站数据会清除这些记录。</p><p id="cacheState" role="status">正在检查离线资源…</p>
  <h3>牌图与内容来源</h3><p>Rider–Waite–Smith，Pamela Colman Smith 绘制，1910 Pam-A 牌图，Wikimedia Commons · TaionWC。</p><p>本版改编自 Tarot Pocket，保留原牌图。原创内容与改编文本采用 CC BY-SA 4.0，代码采用 MIT 许可。</p><p><a href="assets/manifest.json" target="_blank" rel="noopener">逐牌来源</a>　<a href="LICENSES/CC-BY-SA-4.0.txt" target="_blank" rel="noopener">内容许可</a>　<a href="LICENSE" target="_blank" rel="noopener">代码许可</a></p></div>`);
  if(location.protocol==='file:')$('#cacheState').textContent='本地文件版 · 资源来自当前文件夹。';
  else if(!('serviceWorker'in navigator))$('#cacheState').textContent='此浏览器不支持离线缓存。';

@@ -3544,7 +3544,7 @@ window.makeCardLab=({face,label,esc,button,root,show,leave})=>{
    card=id;step=0;first=0;second=0;transfer='';initialCount=0;retryCount=0;guidedCount=0;
    const now=new Date(Date.now());
    day=Math.abs(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000)%2;
-   frame('<div class="lab-intro">'+face(id)+'<div><small>单牌精练 · '+(day?'乙':'甲')+'卷</small><h1>'+label(id)+'</h1><p>看图 → 找依据 → 换情境</p></div></div><p>'+esc(bank[id].teach)+'</p><small>五题，答错后换一道练。次日切换另一卷，两卷轮替。仅本轮反馈，退出不保存。</small>'+act('Begin','开始练习'));
+   frame('<div class="lab-intro">'+face(id)+'<div><small>单牌精练 · '+(day?'乙':'甲')+'卷</small><h1>'+label(id)+'</h1><p>看图 → 找依据 → 换情境</p></div></div><p>'+esc(bank[id].teach)+'</p><small>五题，答错后换一道练。次日切换另一卷，两卷轮替。答后记录练习与错因，不计入独立成绩。</small>'+act('Begin','开始练习'));
  };
  function ask(retry){
   variant=day*2+Number(retry);
@@ -3628,6 +3628,11 @@ window.makeCardLab=({face,label,esc,button,root,show,leave})=>{
     g.slice(0,count).forEach(([t,reason],i)=>{if(!picks[k].includes(i))note(false,'漏了「'+t+'」。'+reason)});
    });
   }
+  const map=bank!==window.CardLabCases;
+  // Shuffling the labels or the observation pins does not create new material.
+  const family=(map?'picture':'example')+'-'+step+(map&&step<4?'':'-'+variant);
+  if(!window.CourseLine.rehearse({ids:[card],side:'u',source:'lab',skill:step===4?5:2,
+    family,ok,retry:variant%2===1}))return;
   answered=true;
   if(step===4)transfer=question.ask.includes('引导练习（不计独立完成）')?'引导练习':ok?(variant%2?'换题后完成':'首答完成'):'待复习';
   if(transfer==='引导练习')guidedCount++;
@@ -3654,7 +3659,7 @@ window.makeCardLab=({face,label,esc,button,root,show,leave})=>{
   if(action==='labRetry'&&answered)return ask(true);
   if(action==='labNext'&&answered){
     if(++step<5)return ask(false);
-    frame('<small>'+label(card)+' · 本轮练习</small><h1>再看这一张</h1><p>首次答对 '+first+' / '+initialCount+'　'+(retryCount?'换题后答对 '+second+' / '+retryCount:initialCount===first&&variant%2===0?'本轮无需换题':'换题后均为引导')+(guidedCount?'　引导作答 '+guidedCount+' 次（单列）':'')+'</p><p>情境题 · '+transfer+'</p><p>'+esc(bank[card].teach)+'</p><small>次日再来，用另一组故事试试。图像练习与情境复练单独核对，本轮不计入学习进度。</small>'+act('Exit','回到学牌'));
+    frame('<small>'+label(card)+' · 本轮练习</small><h1>再看这一张</h1><p>首次答对 '+first+' / '+initialCount+'　'+(retryCount?'换题后答对 '+second+' / '+retryCount:initialCount===first&&variant%2===0?'本轮无需换题':'换题后均为引导')+(guidedCount?'　引导作答 '+guidedCount+' 次（单列）':'')+'</p><p>情境题 · '+transfer+'</p><p>'+esc(bank[card].teach)+'</p><small>次日再来，用另一组故事试试。图像与情境练习分别核对，错因随本牌复习。</small>'+act('Exit','回到学牌'));
   }
  }
  return click;

@@ -970,7 +970,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     }
     const track=[...(mode?['recall','remember','apply','reflect']:['see','words','structure','model','tell','compare']),'proof','boundary'];
     const i=track.indexOf(p);
-    return `<div class="study-head">${button('journey',icon('back')+'旅程','study-link')}<h1>${label(id)}</h1><small>${phaseName(s)}</small></div>
+    return `<div class="study-head">${button('journey',icon('back')+'课程','study-link')}<h1>${label(id)}</h1><small>${phaseName(s)}</small></div>
       ${i<0?'':`<div class="studio-line" aria-label="${phaseName(s)}">${track.map((key,j)=>`<i class="${j<=i?'lit':''}"></i>`).join('')}</div>`}
       <div class="studio-page ${p==='see'?'studio-observe':''}">${panel}</div>
       <div class="study-foot">${i>0&&!['proof','boundary'].includes(p)?button('revisit',s.back?'回到试讲':'上一步','study-link',s.back||track[i-1]):''}${button('journey','稍后继续','study-link')}</div>`;
@@ -978,11 +978,13 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
 
 
   const initial=()=>({rows:{},last:'',chapter:0,units:[],cases:[],seen:[]});
-  let temporary=false,stale=false,lastStudy=null;
+  let temporary=false,stale=false,lastStudy=null,legacyRows={};
   function read(){
     const result=initial();
     try{
-      lastStudy=window.localStorage.getItem(STORE);
+      const {base,raw}=window.CourseLine.practice();
+      legacyRows=JSON.parse(base||'null')?.rows||{};
+      lastStudy=raw;
       const data=JSON.parse(lastStudy||'null');
       if(!data)return result;
       const validCases=v=>Number.isInteger(v)&&v>=2&&v<window.SpreadLessons.length;
@@ -1057,33 +1059,53 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     return result;
   }
   const progress=read();
-  function save(memoryOnly=false){
+  // read() normalizes pre-existing rows for display. Never copy those defaults
+  // into the new journal for cards the learner did not touch.
+  const storedRows=()=>new Map(Object.entries(progress.rows).map(([id,row])=>[id,JSON.stringify(row)]));
+  let savedRows=storedRows();
+  function save(memoryOnly=false,result,completedLesson,opened=''){
     if(temporary||stale)return;
     try{
-      if(window.localStorage.getItem(STORE)!==lastStudy){
+      if(window.CourseLine.practice().raw!==lastStudy){
         stale=true;
         window.TP?.toast('其他页面更新了学习进度，请刷新后继续。');
         return;
       }
       // A side round must never replace a paused lesson with the copy read
       // when this tab opened. Also preserve the original shape of old saves.
-      let snapshot=progress;
-      if(memoryOnly===true){
-        snapshot=JSON.parse(window.localStorage.getItem(STORE)||'null');
-        if(!snapshot?.rows)return;
-        snapshot.memory=progress.memory;
+      const stored=lastStudy===null?{rows:{}}:JSON.parse(lastStudy);
+      if(!stored?.rows)throw Error('专项记录缺少原始行');
+      let changed;
+      if(memoryOnly===true)stored.memory=progress.memory;
+      else{
+        changed=storedRows();
+        for(const [id,value] of changed){
+          if(id===opened||savedRows.get(id)!==value)stored.rows[id]=progress.rows[id];
+        }
+        for(const key of ['last','focus','chapter','units','seen','cases'])
+          if(Object.hasOwn(progress,key))stored[key]=progress[key];
       }
-      const value=JSON.stringify(snapshot);
-      window.localStorage.setItem(STORE,value);lastStudy=value;
+      const value=JSON.stringify(stored);
+      lastStudy=window.CourseLine.savePractice(lastStudy,value,result,completedLesson);
+      snapshot=courseSnapshot();
+      if(changed)savedRows=changed;
     }catch{temporary=true;window.TP?.toast('学习进度只能在本次页面保留')}
   }
   const row=id=>progress.rows[id]||{};
   const learned=id=>!!row(id).due;
+  const legacyDue=id=>{
+    const due=legacyRows[id]?.due;
+    return Number.isSafeInteger(due)&&due>0?due:0;
+  };
+  const initiallyLearned=id=>!!legacyDue(id);
   const revisited=id=>row(id).independent>0;
   const solid=id=>row(id).independent>=2&&row(id).streak>=2&&row(id).turned&&!row(id).weak&&!play.weak(row(id)).length;
-  const dueNow=id=>learned(id)&&row(id).due<=Date.now();
+  // A saved exercise can keep its draft but must not resurrect an expired
+  // reminder after the learner has already recalled this word in the course.
+  const reviewDate=id=>snapshot?.touches?.[id+'u1']?.due??row(id).due;
+  const dueNow=id=>learned(id)&&reviewDate(id)<=Date.now();
   const weight=id=>play.weak(row(id)).reduce((n,k)=>n+row(id).debt[k],0);
-  const orderDue=(a,b)=>dueNow(a)&&dueNow(b)?weight(b)-weight(a)||row(a).due-row(b).due:row(a).due-row(b).due;
+  const orderDue=(a,b)=>dueNow(a)&&dueNow(b)?weight(b)-weight(a)||reviewDate(a)-reviewDate(b):reviewDate(a)-reviewDate(b);
   const pending=()=>ids.filter(dueNow).sort(orderDue);
   function reviewTip(id){
     const k=play.weak(row(id))[0];
@@ -1091,95 +1113,108 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
   }
   // Completed single-card lessons unlock relevant practice. Never create
   // a legacy review date or a practice achievement by copying a course score.
-  let snapshot;
-  const coveredCard=id=>learned(id)||!!snapshot?.completed?.[id];
+  let snapshot=courseSnapshot();
+  const coveredCard=id=>initiallyLearned(id)||!!snapshot?.completed?.[id];
+  const plan=()=>window.CourseLine.plan(snapshot,coveredCard,legacyDue,Date.now());
   const course=window.CreateCourse({label,face,button,primary,icon,esc,learned:coveredCard,record:()=>snapshot||{},dueNow,progress,save,bridge,roleNotes});
-  const memory=window.MemoryPractice({order,learned,progress,deck,face,label,bridge,button,primary,icon,esc,suits,save:()=>save(true)});
+  const memory=window.MemoryPractice({order,learned:coveredCard,progress,deck,face,label,bridge,button,primary,icon,esc,suits,save:result=>save(true,result)});
   function summary(){
-    const due=pending(), last=progress.last;
-    const wanted=[...new Set([...chapters[progress.chapter].group,...order])];
-    const id=(row(last).run&&last)||due[0]||wanted.find(id=>row(id).run)||wanted.find(id=>!learned(id))
-      ||order.slice().sort((a,b)=>row(a).due-row(b).due)[0];
-    const target=course.next()||course.more();
-    const resume=row(id).run||due.length?'':target?(target==='begin'?'从看图到独立解阵':'接着学 · '+course.title(target)):'三张牌 · 换个情境';
-    return {id,completed:ids.filter(learned).length,due:due.length,resume};
+    snapshot=courseSnapshot();
+    const {next,queue,kind}=plan();
+    const id=snapshot.activity?.id||(kind==='review'&&queue[0]?.id)||next||progress.last;
+    const resume=kind==='learn'&&next?'接着学 · '+label(next):'';
+    return {id,completed:ids.filter(coveredCard).length,due:new Set(queue.map(t=>t.id)).size,resume};
   }
   const mode=id=>row(id).run?'继续学习':dueNow(id)?'到期复习':solid(id)?'已巩固':revisited(id)?'已回顾':learned(id)?'已初识':'开始观察';
   const dueLabel=id=>{
-    const date=new Date(row(id).due);
+    const date=new Date(reviewDate(id));
     return dueNow(id)?'现在可复习':`${date.getMonth()+1} 月 ${date.getDate()} 日复习`;
   };
   const marks=group=>group.filter(coveredCard).length+' / '+group.length;
   function tiles(group){
     return `<div class="study-tiles">${group.map(id=>button('start',
-      face(id,'','lazy')+`<b>${label(id)}</b><small>${snapshot?.activity?.id===id?'继续':coveredCard(id)?'已初识':'开始观察'}</small>`,
+      face(id,'','lazy')+`<b>${label(id)}</b><small>${course.path.cardStatus(id)||'开始观察'}</small>`,
       'study-tile'+(coveredCard(id)?' is-done':''),id)).join('')}</div>`;
   }
   function courseSnapshot(){
     try{
       const raw=window.localStorage.getItem(STORE.replace(/1$/,'2'));
-      if(raw){
-       const [body,checksum]=JSON.parse(raw);let h=2166136261;
-       for(let i=0;i<body.length;i++)h=Math.imul(h^body.charCodeAt(i),16777619);
-       if((h>>>0).toString(36)===checksum)return JSON.parse(body);
-      }
+      if(raw)return window.CampusEngine.decode(raw);
     }catch{/* Full loader presents read errors before saving. */}
     return {};
   }
-  const singleProgress=()=>courseSnapshot().completed||{};
   const pendingSingle=()=>{
-    const done=singleProgress();
-    return window.Curriculum.chapters.flatMap(t=>t.ids).find(k=>!learned(k)&&!done[k]);
+    snapshot=courseSnapshot();
+    const {kind,next}=plan();
+    return kind==='learn'&&next?'下一张 · '+label(next):'继续今天课程';
   };
   function journey(){
     snapshot=courseSnapshot();
-    const desk=snapshot.activeTable,offer=window.nextApplication(snapshot,coveredCard);
-    const current=snapshot.activity,next=course.more(),completed=ids.filter(coveredCard).length;
+    const {desk,queue,count,kind,next}=plan(),table=kind==='table';
+    const current=snapshot.activity,completed=ids.filter(coveredCard).length;
     const ongoing=ids.filter(id=>row(id).run||learned(id)).sort(orderDue);
-    const day=new Date().toLocaleDateString('zh-CN');
-    const count=Object.values(snapshot.completed||{}).filter(t=>new Date(t).toLocaleDateString('zh-CN')===day).length;
-    const touches=Object.values(snapshot.touches||{}),due=touches.filter(t=>t.due<=Date.now()).length+
-      pending().filter(id=>!touches.some(t=>t.id===id)).length;
-    const dueFirst=due&&(snapshot.queueDay!==day||snapshot.queueCount<3);
-    const hasRecall=desk!==undefined||offer>=0||current||snapshot.book||dueFirst||!next||count>=(snapshot.plan||3);
-    const fresh=!hasRecall&&!completed&&!snapshot.intro;
+    const due=queue.length;
+    const fresh=kind==='learn'&&!completed&&!snapshot.intro;
     const step=current?.drill;
     const lesson=current?.kind==='lesson';
     const test=snapshot.book;
+    const pendingPaper=test&&!test.outside&&test.pos<test.items.length;
     // Avoid revealing a name or a picture while a recall or a paper is open.
-    const hidden=test||desk!==undefined||current&&(!lesson||step&&!step.done&&(step.i===4||step.i===1&&!step.choices||step.mode==='review'||step.mode==='again'));
-    const preview=hidden?null:current?.id||(!hasRecall&&next);
+    const hidden=test||table||current&&(!lesson||step&&!step.done&&(step.i===4||step.i===1&&!step.choices||step.mode==='review'||step.mode==='again'));
+    const preview=hidden?null:current?.id||(kind==='learn'&&next);
     const stage=step?['核心词','看图想词','从词找图','拆开牌名','结构词','正位示范','正位练习','逆位示范','逆位练习','换个现场','正逆对照'][step.step]:null;
-    const cursor=step&&stage?(step.done?step.ok?'查看反馈':'回看错因':step.mode==='repair'?'换题再练':step.picks.length?'接着作答':'继续')+' · '+stage:lesson?['看图找细节','读核心词','结构与示范','读逆位'][current.page]:'继续上次的练习';
-    const caption=test?'接着完成答卷':desk!==undefined?'继续 · '+window.CoursePractice[desk].title:current?cursor:dueFirst?'先回想到期的牌':offer>=0?'合起来读 · '+window.CoursePractice[offer].title:!next?'回想与独立考试':count>=(snapshot.plan||3)?'回想一张学过的牌':fresh?'第一课 · 圣杯五':'下一张 · '+label(next);
-    const meta=test?'已答 '+test.pos+' / '+test.items.length:preview&&current?label(preview)+(stage?' · '+(step.step+2)+' / 12':''):fresh?'17 个主题 · 从单牌到解阵':'今日新牌 '+count+' / '+(snapshot.plan||3)+(due?'　到期 '+due:'');
-    return `<header class="study-heading"><div><div class="kicker" aria-hidden="true">Journey</div><h1>学牌之旅</h1></div><small>初识 ${completed} / 78</small></header>
-      <div class="campus-entry"><div class="today-lesson">${preview?face(preview):''}<small>${meta}</small><h2>${caption}</h2>
-      ${fresh?'<p>数一数，几只倒下，几只还立着？</p>':current&&preview&&step?.done?'<p>'+(!step.ok?'从上次的解释接着练。':'看完解释，继续下一步。')+'</p>':''}</div>
+    const cursor=step&&stage?(step.done?(step.ok?'查看反馈':'回看错因'):step.mode==='repair'?'换题再练':step.picks.length?'接着作答':stage):lesson?['看图找细节','读核心词','结构与示范','读逆位'][current.page]:'继续上次的练习';
+    const review=step&&['review','again'].includes(step.mode);
+    const topic=preview&&course.chapter(preview);
+    const heading=topic?'主题 '+(window.Curriculum.chapters.indexOf(topic)+1)+' · '+topic.title:'';
+    const caption=test?'接着完成答卷':table?(snapshot.activeTable===desk?'继续 · ':'合起来读 · ')+window.CoursePractice[desk].title:current?
+      (preview?label(preview)+' · ':'')+(review?'继续复习':cursor):kind==='review'?'先回想到期的牌':
+      kind==='gaps'?'回看跳过的牌':kind==='exams'?'回想与独立考试':kind==='flash'?'回想一张学过的牌':fresh?'第一课 · '+label(next):'下一张 · '+label(next);
+    const meta=test?'已答 '+test.pos+' / '+test.items.length:heading||'今日新牌 '+count+' / '+(snapshot.plan||3)+(due?'　到期 '+due+' 项':'');
+    const pos=lesson&&!review&&!test&&!table?(step?step.step+2:current.page===0?1:0):0;
+    const hint=fresh?'先找线索，再回想牌义。':step?.done&&preview?stage+' · '+(step.ok?'看完解释，继续下一步。':'从上次的错因接着练。'):'';
+    return `<header class="study-heading"><div><div class="kicker" aria-hidden="true">Course</div><h1>我的课程</h1></div><small>初识 ${completed} / 78</small></header>
+      <div class="campus-entry"><div class="today-lesson">${preview?face(preview):''}<small>${esc(meta)}</small><h2>${esc(caption)}</h2>
+      ${hint?'<p>'+hint+'</p>':''}
+      ${pos?`<div class="lesson-place"><progress value="${pos}" max="12" aria-label="本课位置"></progress><small>第 ${pos} / 12 步</small></div>`:''}</div>
       ${button('campus',fresh?'开始今天课程':'继续今天课程','campus-go','today')}
       <div class="study-endlinks">${button('campus','进度与复习','campus-link','home')}${button('campus','独立考试','campus-link','exams')}</div></div>
-      ${course.expansion(false)}
-      <h2 class="campus-sub">查漏补缺</h2>
+      <section class="course-index" aria-label="课程地图">
+      <div class="index-title"><h2>课程地图</h2>
+      <details class="study-tools"><summary>练习与资料 ${icon('arrow')}</summary>
+      <div class="tools-body">
       ${button('campus',snapshot.runs?.some(r=>r.k==='I')?'查看入学诊断报告':'入学诊断 · 帮我找起点','campus-link','diagnose')}
       ${memory.menu()}
-      <section class="lab-entry"><h2>单牌精练</h2><small>多选、配对与顺序辨析</small><div>${['p08','c05'].map(k=>button('lab',label(k),'',k)).join('')}</div></section>
+      <section class="lab-entry"><h3>随堂加练</h3><small>单牌精练只用这两张牌练多选、配对和排序，不计入考试。</small><div>${['p08','c05'].map(k=>button('lab',label(k),'',k)).join('')}</div></section>
       ${button('basic','<span><b>初学指南 · 先听懂问题</b><small>从起源、花色和宫廷人物，到独立回应一个人</small></span>'+icon('arrow'),'studio-start',0)}
       <details class="study-track" data-structure><summary><b>元素、数字与宫廷角色</b><span>速查</span>${icon('arrow')}</summary>
         ${[['四元素',Object.values(suits)],['数字一至十',numbers.slice(1,11)],['宫廷角色',numbers.slice(11)]].map(([title,lines])=>
           '<h3>'+title+'</h3>'+lines.map(x=>'<p>'+esc(x)+'</p>').join('')).join('')}
       </details>
       ${ongoing.length?`<details class="study-track"><summary><b>我的专项练习 · ${ongoing.length}</b><span>${pending().length} 张到期</span>${icon('arrow')}</summary>
-        <p>接着完成已开始的练习。这里保留专项记录，主课和独立考试分开计分。</p>
+        <p>可从上次停下的地方继续。加练记录单独保留，不计入考试。</p>
         <div class="study-queue">${ongoing.map(k=>button('start','<b>'+label(k)+'</b><span>'+(row(k).run?'继续 · '+phaseName(row(k).run):reviewTip(k)+dueLabel(k))+'</span>'+icon('arrow'),'study-review',k)).join('')}</div>
         ${learned(progress.focus)&&!row(progress.focus).run?play.options(progress.focus,row(progress.focus),true):''}</details>`:''}
-      <div class="study-heading"><h2>自由选牌</h2><small>按花色翻找单张课</small></div>
-      ${chapters.map(({index,title,hint,group},i)=>`<details class="study-chapter" ${progress.chapter===i?'open':''} data-chapter="${i}">
-        <summary><i>${index}</i><span><b>${title}</b><small>${hint}</small></span><small>${marks(group)}</small>${icon('arrow')}</summary>
-        <div class="study-chapter-content">${progress.chapter===i?tiles(group):''}</div></details>`).join('')}`;
+      </div></details></div>
+      <div class="index-modes" role="group" aria-label="查找课程">
+        ${button('index','按主题','','topics','aria-pressed="true" aria-controls="topic-index"')}
+        ${button('index','按牌找','','cards','aria-pressed="false" aria-controls="card-index"')}
+      </div>
+      ${pendingPaper?`<div class="index-notice" role="note">
+        <b>答卷已暂停</b><p>切换目录不会影响成绩。查看牌图和讲解后，已锁定的答案保留，后续作答只计练习。交卷后可继续选课。</p>
+        ${button('campus','继续答卷','campus-go','today')}
+        ${button('revealMap','查看牌图，后续只计练习','campus-link')}</div>`:''}
+      <div id="topic-index"${pendingPaper?' hidden':''}>${course.expansion(false)}</div>
+      <div id="card-index" hidden>
+      <div class="index-search"></div>
+      <div class="index-results" aria-live="polite"></div><div class="index-groups">
+      ${chapters.map(({title,hint,group},i)=>`<details class="study-chapter" ${progress.chapter===i?'open':''} data-chapter="${i}">
+        <summary><span><b>${title}</b><small>${i?hint:'入门五张 · 也可在下方各组找到'}</small></span><small>${i?marks(group):'快捷入口'}</small>${icon('arrow')}</summary>
+        <div class="study-chapter-content"></div></details>`).join('')}</div></div></section>`;
   }
 
   const pairFor=id=>courseFor(id).integration.cards[1];
-  const paired=(id,s)=>!!s?.paired&&learned(id)&&learned(pairFor(id));
+  const paired=(id,s)=>!!s?.paired&&coveredCard(id)&&coveredCard(pairFor(id));
   const stepLabels=(id,s)=>paired(id,s)?reviewSteps:steps;
   const walk=id=>window.Walkthrough[id];
   function contrast(id,k){
@@ -1221,7 +1256,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       const pool=window.FreshCases[id],item=pool[((s.variant||0)+swap)%pool.length];
       const answer=String(item.correct);
       const choices=arrange(item.options.map((t,i)=>[String(i),t]),answer);
-      return {kind:'scene',body:item.scene,prompt:item.ask,choices,answer,explain:item.why,
+      return {kind:'scene',family:'case-'+pool.indexOf(item),body:item.scene,prompt:item.ask,choices,answer,explain:item.why,
         hint:k=>'你选了「'+item.options[k]+'」。'+transferMiss(item,+k)+item.why};
     }
     const rev=step===4?round%2===1:round%2===0;
@@ -1231,7 +1266,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     const answer=q.correct,why=k=>q.options.find(o=>o.id===k).feedback;
     const remind=rev?'逆位可以表示过度、受阻或开始松动。哪一种有故事里的事实支持？':'从画中已经发生的动作出发，别把希望当成结果。';
     const anchor=lessons[id].question;
-    return {kind:step===3?'turn':'apply',rev,answer,coached:q.coached,anchor:q.anchor,
+    return {kind:step===3?'turn':'apply',family:'unit-'+list.indexOf(q),rev,answer,coached:q.coached,anchor:q.anchor,
       prompt:step===3?'哪种读法更贴近'+label(id)+(rev?'逆位':'正位')+'？':'换个故事，哪一项更有依据？',
       body:q.prompt.replace(/^虚构(?:情境|案例)：/,''),
       reminder:label(id)+(rev?'逆位':'正位')+' · '+remind,
@@ -1246,7 +1281,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     const polarity=(Math.floor(ids.indexOf(id)/2)+r)%2?'reversed':'upright';
     const rev=polarity==='reversed';
     if(step===1){
-      const peers=[pair,...order].filter(k=>k!==id&&learned(k));
+      const peers=[pair,...order].filter(k=>k!==id&&coveredCard(k));
       const pool=[id,...peers].filter((k,i,a)=>a.findIndex(t=>lessons[t].idea===lessons[k].idea)===i);
       // With no taught comparison, ask about a detail of THIS image instead.
       if(pool.length===1){
@@ -1264,7 +1299,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     }
     if(step===2&&!paired(id,s)){
       const item=play.get(id,s);
-      return {kind:'scene',prompt:item.ask,body:item.scene,
+      return {kind:'scene',family:'case-'+(s.variant||0),prompt:item.ask,body:item.scene,
         choices:options(item.options.map((text,i)=>[String(i),text]),Math.floor(seed/5)),answer:String(item.correct),
         explain:item.why,hint:k=>'你选了「'+item.options[k]+'」。'+transferMiss(item,+k)+item.why};
     }
@@ -1275,7 +1310,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       const item=pool[Math.floor(r/2)%pool.length];
       const detail=item.options[item.correct];
       const evidence=label(answer)+' · '+item.why;
-      return {kind:'near',prompt:'这段经历更贴近哪张牌？',body:item.scene+'特别留意「'+detail+'」。',
+      return {kind:'near',family:'case-'+examples.indexOf(item),prompt:'这段经历更贴近哪张牌？',body:item.scene+'特别留意「'+detail+'」。',
         reminder:label(id)+' · '+lessons[id].question+' '+label(pair)+' · '+lessons[pair].question,
         choices:options([id,pair],Math.floor(seed/5)).map(k=>[k,label(k)]),answer,
         explain:evidence,hint:k=>label(k)+' · '+bridge(k)[item.word][1]+' 再看「'+detail+'」。'+evidence};
@@ -1298,7 +1333,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       const correct=exercise.options.find(o=>o.id===exercise.correct);
       const alternatives=exercise.options.filter(o=>o.id!==exercise.correct);
       const miss=alternatives[Math.floor(r/2)%alternatives.length];
-      return {kind:'apply',rev:turned,prompt:exercise.prompt.includes('现状位')?'根据这个现状，怎样回应更合适？':'换个故事，哪种回应更有依据？',
+      return {kind:'apply',family:'example-'+(r%2),rev:turned,prompt:exercise.prompt.includes('现状位')?'根据这个现状，怎样回应更合适？':'换个故事，哪种回应更有依据？',
         body:exercise.prompt.replace(/^虚构(?:情境|案例)：/,''),
         reminder:label(id)+(turned?'逆位':'正位')+' · '+l.idea+'。'+(turned?'先看原来的动作哪里发生了变化。':'先看这个人已经做了什么。')+'再对照故事里给出的条件。',
         choices:options([['own',correct.text],['other',miss.text]],Math.floor(seed/37)),
@@ -1391,7 +1426,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     if(s.phase!=='drill')return workshop(id,s);
     const dots=stepLabels(id,s).map((title,i)=>i===0?'':`<li class="${i===s.step?'is-current':i<s.step?'is-past':''}" ${s.step===i?'aria-current="step"':''}>${title}</li>`).join('');
     return `<div class="study-head">
-      ${button('journey',icon('back')+'旅程','study-link')}
+      ${button('journey',icon('back')+'课程','study-link')}
       <h1>${label(id)}</h1><small>${s.swap?'换题 · '+s.swap:'加练'} · ${s.step} / 4</small>
       </div><ol class="study-steps">${dots}</ol>
       ${s.step===0?observe(id,s):quiz(id,s)}
@@ -1409,16 +1444,15 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       ${s.phase==='drill'||play.names[s.phase]||s.review||s.repeat?'':`<div class="study-recap"><b>从画面说到生活</b><p>${esc(e.image)}，就像故事里「${esc(e.quote)}」。</p><b>再多想一步</b><p>${esc(e.contrast)}</p></div>`}
       ${s.phase==='drill'&&s.format===5?'<p>首答通过 '+[2,4,8,16].filter(x=>!(x&(s.missed|s.coached))).length+' / '+[2,4,8,16].filter(x=>!(x&s.coached)).length+'　换题后完成 '+[2,4,8,16].filter(x=>(x&s.missed)&&!(x&s.coached)).length+' 题'+(s.coached?'　引导 '+[8,16].filter(x=>x&s.coached).length+' 题':'')+'</p>':''}
       ${s.review?'<p>本次回想 · '+(s.coached?'含引导，不计独立完成':s.missed&2?'用过提示':'没有提示')+'　图与案例 · '+(s.coached?'引导完成':s.missed&4?'换题完成':'首答通过')+'　情境迁移 · '+(s.missed&8?'换题完成':'首答通过')+'</p>':''}
-      ${button('campus','回到主课 · 换一个情境','campus-go','drill-'+id)}
-      <small>自由练习只记录本轮表现，不计入新课程的独立回忆或闭卷成绩。</small>
+      ${button('campus','回看本课 · '+label(id),'campus-go','drill-'+id)}
+      <small>这轮加练单独记录，不计入独立回忆或闭卷成绩。</small>
       <h3>${dueLabel(id)}</h3><p>${status}</p>
       ${weakness.length>1?`<p>还可以多练 · ${weakness.slice(1).join('、')}</p>`:''}
       ${!early&&!s.review?course.path.afterCard(id):''}
-      ${guided?course.onward():''}
-      ${!guided&&pendingSingle()?button('campus','下一张 · '+label(pendingSingle()),'campus-go','next'):''}
+      ${button('campus',pendingSingle(),'campus-go','today')}
       ${play.options(id,info,!guided)}
       ${memory.menu()}
-      <div class="study-endlinks">${button('start','选择其他练习','study-link',id)}${button('journey','回到旅程','study-link')}</div></div>`;
+      <div class="study-endlinks">${button('start','选择其他练习','study-link',id)}${button('journey','回到课程','study-link')}</div></div>`;
   }
 
   function recordSkills(info,s){
@@ -1450,9 +1484,9 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     const trail=course.mount({root,onward:()=>campus('today'),open:id=>campus('drill-'+id),show:(content,path,keep)=>{
       current='';route=path;render(content,keep?'inline':'');
     }});
-    const practice=memory.mount((html,kind,action)=>{
+    const practice=memory.mount((html,kind,action,shown)=>{
       current='';route='memory-'+kind;
-      render(html,action);
+      render(html,action,'lesson',shown);
     });
     function assignExample(s){
       if(s.phase==='situation'||(s.phase==='drill'&&s.step===2&&!paired(current,s))||
@@ -1466,14 +1500,14 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       trail.leave();route='';current=id;
       const record=progress.rows[id] ||= {round:0,streak:0,due:0};
       const review=dueNow(id);
-      record.run ||= {version:4,phase:review?'recall':learned(id)?'menu':'see',paired:learned(id)&&learned(pairFor(id)),step:review?1:0,seed:Math.floor(Math.random()*99991),pin:-1,seen:0,missed:0,pick:'',review};
+      record.run ||= {version:4,phase:review?'recall':learned(id)?'menu':'see',paired:coveredCard(id)&&coveredCard(pairFor(id)),step:review?1:0,seed:Math.floor(Math.random()*99991),pin:-1,seen:0,missed:0,pick:'',review};
       const run=record.run;
       if(run.phase==='drill'&&run.step===2&&run.variant===undefined&&!paired(id,run))run.pick='';
       if(run.phase==='menu'&&review)Object.assign(run,{phase:'recall',review:true,step:1});
       if(run.paired&&!paired(id,run)){run.paired=false;run.phase='see';run.step=0;run.pick='';run.missed=0}
       if(run.pick&&(!run.step||!task(id,run).choices.some(([key])=>key===run.pick)))run.pick='';
       assignExample(run);progress.last=id;
-      save();
+      save(false,undefined,undefined,id);
       render(lesson(id));
     }
     function startPlay(id,type,series=1){
@@ -1509,7 +1543,11 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       if(another)return startPlay(id,s.phase==='match'?'situation':s.phase,s.phase==='match'?1:(s.series||1)+1);
       progress.last='';
       current='';
-      save();
+      // A learner who resumed the original guided lesson still earned an
+      // introduction. Training rounds and self checks cannot issue it.
+      const completedLesson=!early&&!s.repeat&&s.phase==='boundary'&&s.compared&&s.proved&&
+        s.result==='right'?{id,due:info.due,...(s.review?{review:true}:{})}:undefined;
+      save(false,undefined,completedLesson);
       render(report(id,s,early));
     }
     const lab=window.makeCardLab({face,label,esc,button,root,
@@ -1542,16 +1580,89 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       }
       if(ticket!==pendingExit||prev!==root.firstElementChild||!window.location.hash.startsWith('#study'))return;
       current='';route='campus';window.TP.lessonRoute(route);
-      window.CampusMount({root,where,esc,label,deck,roleNotes,suits,numbers,refs,learned,legacyDue:dueNow,
+      window.CampusMount({root,where,esc,label,deck,roleNotes,suits,numbers,refs,learned:initiallyLearned,legacyDue,
         leave:outside(()=>{route='';render(journey(),'','menu')}),studio:outside(k=>{snapshot=courseSnapshot();trail.begin(k)}),lab:outside(k=>lab('lab',k))});
+    }
+    function setupSearch(shell,cards){
+      const box=shell.querySelector('.index-search');
+      box.innerHTML=cards?'<input type="search" aria-label="搜索牌名" placeholder="输入牌名，或按花色浏览" autocomplete="off" maxlength="20">':'';
+      const finder=box.querySelector('input');
+      if(!finder){
+        shell.querySelector('.index-groups').hidden=false;
+        shell.querySelector('.index-results').replaceChildren();
+        return;
+      }
+      finder.oninput=()=>{
+        const query=finder.value.trim().replace(/\s+/g,'');
+        const matches=query?course.cards.filter(id=>label(id).includes(query)):[];
+        shell.querySelector('.index-groups').hidden=!!query;
+        shell.querySelector('.index-results').innerHTML=!query?'':matches.length?tiles(matches):'<p>没找到这张牌。试试只输入牌名中的一两个字。</p>';
+      };
+    }
+    function fillGroup(group){
+      const content=group.querySelector('.study-chapter-content');
+      if(!content.firstElementChild)content.innerHTML=tiles(chapters[+group.dataset.chapter].group);
+    }
+    function switchIndex(index,control){
+      const cards=control.dataset.value==='cards';
+      for(const tab of index.querySelectorAll('[data-study=index]'))tab.setAttribute('aria-pressed',String(tab===control));
+      const notice=index.querySelector('.index-notice');
+      index.querySelector('#card-index').hidden=!cards||!!notice;
+      index.querySelector('#topic-index').hidden=cards||!!notice;
+      if(!notice){
+        setupSearch(index,cards);
+        if(cards){
+          window.TP?.viewedReference?.();
+          for(const group of index.querySelectorAll('[data-chapter][open]'))fillGroup(group);
+        }
+      }
+      const area=notice||index.querySelector(cards?'.index-search':'#topic-index summary');
+      const toolbar=index.querySelector('.index-modes');
+      if(area&&area.getBoundingClientRect().bottom>innerHeight-96||toolbar.getBoundingClientRect().top<60)
+        toolbar.scrollIntoView({block:'start',behavior:'instant'});
+    }
+    // Only a checked answer belongs to the learning log. A word or a spot
+    // picked as the first half of a pair is still a draft.
+    function outcome(id,source,skill,family,ok,retry,side='u'){
+      return {ids:[id],source,skill,family,side,ok,retry:!!retry};
+    }
+    function drillResult(id,s,q,ok,spot=false){
+      const retry=!!(s.swap||(s.missed&(1<<s.step)));
+      const side=q.rev?'r':'u';
+      if(spot)return outcome(id,'image',2,q.family,ok,retry,side);
+      if(q.kind==='idea')return outcome(id,'image',1,'word-'+q.answer,ok,retry);
+      if(q.kind==='turn')return outcome(id,'turn',4,q.family||'direction',ok,retry,side);
+      if(q.kind==='roles')return outcome(q.answer,'position',5,q.askState?'state':'advice',ok,retry);
+      return outcome(q.kind==='near'?q.answer:id,'situation',5,q.family,ok,retry,side);
     }
     function click(event){
       const control=event.target.closest('[data-study]');
       if(!control||control.disabled)return;
       const {study:action,value}=control.dataset;
+      if(action==='index'||action==='revealMap'){
+        const index=control.closest('.course-index');
+        if(!index)return;
+        if(action==='revealMap'){
+          const book=courseSnapshot().book;
+          if(!book||book.started!==snapshot.book?.started||book.pos>=book.items.length)
+            return render(journey(),'','menu');
+          if(!window.TP?.viewedReference?.(true,book.started))return;
+          const status=document.createElement('p');
+          status.setAttribute('role','status');
+          status.textContent='答卷已保留，后续作答只计练习。';
+          index.querySelector('.index-notice').replaceWith(status);
+          return switchIndex(index,index.querySelector('[data-study=index][data-value=cards]'));
+        }
+        if(!index.querySelector('.index-notice')&&window.TP?.paperPending?.()){
+          const book=courseSnapshot().book;
+          if(book&&!book.outside&&book.pos<book.items.length)return render(journey(),'','menu');
+        }
+        if(control.getAttribute('aria-pressed')!=='true'||index.querySelector('.index-notice'))switchIndex(index,control);
+        return;
+      }
       if(action==='campus')return campus(value);
       if(ids.includes(value)){
-        if(action==='route'||action==='start'&&control.closest?.('[data-chapter]'))return campus('drill-'+value);
+        if(action==='route'||action==='start'&&control.closest?.('#card-index'))return campus('drill-'+value);
         if(action==='memory'&&coveredCard(value))return campus('recall-'+value);
       }
       if(!window.TAROT_LEARNING_DEPTH&&window.TP?.legacyLesson){
@@ -1574,12 +1685,17 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
         if(practice.click(action,value)==='journey'){route='';render(journey(),'','menu')}
         return;
       }
-      if(action.startsWith('guide'))return course.guide.click(control);
+      if(action.startsWith('guide')){
+        course.guide.click(control);
+        if(action==='guideOpen'&&control.getAttribute('aria-expanded')==='true')
+          exposeArt(control.closest('[data-guide]'));
+        return;
+      }
       if(trail.click(action,value))return;
       if(action==='basic'&&course.guide.primer[Number(value)]){
         trail.leave();current='';route='';render(course.guide.basics(Number(value)));
         const box=root.firstElementChild.querySelector('.guide-full');
-        if(box)course.guide.teach(box);
+        if(box){course.guide.teach(box);exposeArt(box)}
         return;
       }
       if(action==='start'){
@@ -1612,7 +1728,15 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       if(play.names[s.phase]){
         if(action==='playDone'&&s.solved)return finish(s);
         if(action==='playNext'&&s.solved)return finish(s,true);
-        if(play.act(current,row(current),s,action,value)){save();render(lesson(current),'choice')}
+        const matching=s.phase==='match',mask=s.mask,retry=s.slips;
+        if(play.act(current,row(current),s,action,value)){
+          let result;
+          if(!matching||s.mask!==mask||s.wrong){
+            const family=matching?'word-'+s.focus:s.phase==='position'?play.slot(row(current),s).target:'case-'+s.variant;
+            result=outcome(current,s.phase,matching?2:5,family,!s.wrong,retry);
+          }
+          save(false,result);render(lesson(current),'choice');
+        }
         return;
       }
       const problem=message=>{
@@ -1621,6 +1745,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       };
       const work=s.phase==='proof'||s.phase==='boundary';
       if(work&&!['spot','mark','verify','redo','contrast','closeout'].includes(action))return;
+      let result;
       switch(action){
         case 'proof':
           if(!['compare','reflect'].includes(s.phase)||!s.compared)return;
@@ -1650,6 +1775,15 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
           if(groups.length>1&&groups[1].options[s.marked[1]]!==groups[1].answer)s.missedImage=true;
           if(check&&s.spot!==check.answer)s.missedImage=true;
           const correct=(!check||s.spot===check.answer)&&groups.every((g,i)=>g.options[s.marked[i]]===g.answer);
+          const retry=s.attempt||0,boundary=s.phase==='boundary';
+          const direction=boundary&&!s.review&&!s.repeat&&!retry;
+          const family=direction?'contrast':groups.length===1?'review-'+(((s.example||0)+retry)%3):
+            boundary||retry?'case-'+(((s.variant??-1)+retry)%window.FreshCases[current].length):'lesson';
+          const right=i=>groups[i].options[s.marked[i]]===groups[i].answer;
+          result=[outcome(current,direction?'turn':'situation',direction?4:5,family,right(0),retry,
+            direction&&evidence[current].answer==='blocked'?'r':'u')];
+          if(check)result.push(outcome(current,'image',2,family,s.spot===check.answer,retry));
+          if(groups.length>1)result.push(outcome(current,'image',boundary||retry?2:1,family,right(1),retry));
           s.result=correct?'right':'wrong';
           if(!correct)s.missed|=s.phase==='proof'?4:8;
           break;
@@ -1712,6 +1846,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
           const q=task(current,s);
           if(!q.choices.some(([k])=>k===value))return;
           if(q.coached)s.coached=(s.coached||0)|(1<<s.step);
+          result=drillResult(current,s,q,value===q.answer);
           s.pick=value;
           if(value!==q.answer)s.missed|=1<<s.step;
           break;
@@ -1720,6 +1855,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
           const map=drillMap(current,s);
           if(!map||map.result||!/^[0-3]$/.test(value)||s.pick!==task(current,s).answer)return;
           s.drillPin=Number(value);
+          result=drillResult(current,s,task(current,s),s.drillPin===sight(current,map).answer,true);
           if(s.drillPin!==sight(current,map).answer)s.missed|=1<<s.step;
           break;
         }
@@ -1747,10 +1883,19 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
           break;
         default:return;
       }
-      assignExample(s);save();
+      assignExample(s);save(false,result);
       render(lesson(current),action);
     }
-    function render(content,action='',view='lesson'){
+    function exposeArt(box,shown,active){
+      if(temporary||!box)return;
+      const faces=shown||Array.from(box.querySelectorAll('img[src^="assets/cards/"]'))
+        .filter(img=>!img.closest('details:not([open]),dialog:not([open]),[hidden],[aria-hidden="true"]'))
+        .map(img=>img.getAttribute('src').split('/').pop().split('.')[0]);
+      const seen=new Set(faces);
+      if(active)seen.add(active);
+      if(seen.size)window.CourseLine.expose([...seen],shown?'记忆练习':'专项练习');
+    }
+    function render(content,action='',view='lesson',shown){
       window.TP?.lessonRoute?.(current||route);
       if(stale){
         root.innerHTML='<section class="study-shell"><p class="study-warning" role="alert">其他页面更新了学习进度，请刷新后继续。</p><button class="study-primary" type="button">刷新进度</button></section>';
@@ -1768,7 +1913,12 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       if(menu)window.TP.startPreviews(shell);
       // The guide and single-card lab can reveal answers without a save.
       // Signal an open paper only after a lesson actually reached the page.
-      if(view==='lesson')window.TP?.viewedReference?.();
+      if(view==='lesson'){
+        window.TP?.viewedReference?.();
+        // Expose the cards in this exercise only. A collapsed solution,
+        // another topic or a preloaded deck is not a viewed answer.
+        exposeArt(shell,shown,current);
+      }
       course.path.wire(shell);
       for(const group of shell.querySelectorAll('[data-chapter]')){
         group.ontoggle=()=>{
@@ -1776,8 +1926,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
           // an earlier snapshot could otherwise replace newer progress.
           if(!group.open||!shell.isConnected||progress.chapter===Number(group.dataset.chapter))return;
           progress.chapter=Number(group.dataset.chapter);
-          const content=group.querySelector('.study-chapter-content');
-          if(!content.firstElementChild)content.innerHTML=tiles(chapters[progress.chapter].group);
+          fillGroup(group);
           save();
         };
       }

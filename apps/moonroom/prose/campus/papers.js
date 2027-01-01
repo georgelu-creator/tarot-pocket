@@ -112,8 +112,42 @@ const stageScenes=[
  ['m14','两家店原先每周交换样品并修改配方。如今各自在试，配方越改越不像。哪处能代表这次合作中少掉的那一环？',[0,1,2],'杯间的水把两端连起来，像交换试样建立的联系。静止的画面看不出水是否往返。脚下谈立足处，远路谈共同方向。'],
  ['m21','展览已经撤场，四地作者都交回作品，清册只差最后一位签收人盖章。复盘时想提醒大家距离正式收尾还差一道手续，用哪处图像最贴切？',[0,2,3],'四角可以联系到场的各方，舞姿像完成时的感受。末尾还差一步才能接回开头，取意于外围的环。']
 ];
+// A reverse reading depends on what changed. Keep two scenes per paper
+// unseen in the lessons. Index refers to the original, upright picture.
+// An image choice measures discrimination only, never unaided recall.
+const reversalScenes=[
+ [
+  ['w02',0,'想开一家流动书店。他把未来五年的分店都规划好了，连首站所在镇的路宽都没量过。要表达把很大的计划缩成眼前容易摆弄的模型，看哪一处？','掌心容得下整个世界，实际的街道却还没走过。远处的水面提示可扩展的空间，重点在于想象和实地尺度的落差。'],
+  ['c01',1,'读到老友来信时，她一口气录了九条语音，回听却找不到自己最想说的那句。要比喻感受一下涌得太多，哪一处更贴切？','越过杯沿的水强调容量。摊开的手可谈接纳，池上的花叶可谈滋养，都没有表现眼下的满溢。'],
+  ['m00',2,'第一次跟队远足。队友连喊两遍要改道，他仍照着昨天的计划走。只谈身旁已经发出却被忽略的提醒，图里什么最像那位队友？','小狗就在脚边，动作像在引起注意。岩层对应前路的风险，仰脸可谈本人没有留神，题目问的是同行者。'],
+  ['w03',3,'木工作坊样品寄出很久，外地的回执迟迟没到。要比喻已经离开自己这一端、仍在途中等消息的东西，你选哪处？','帆船已在远处，可比作寄出的样品。岸上张望的人更像等待回执的店主，不能单凭等待断言生意失败。']
+ ],
+ [
+  ['w09',0,'新负责人刚问了一句进度，他就以为要被追责。上次挨批的事还让他紧张。要说明过去留下的伤处，哪处最合适？','包扎痕迹提示已有受伤的经历。握紧木杖和分开双脚是现在的防备，不能证明对方已经要发难。'],
+  ['s02',1,'会前双方都不肯谈条件。散会前有人提出先交换一条底线。想象原本挡在身前的防备正松开，该改变哪一处姿势？','双臂交叉像挡住进一步接触。揭开眼罩更像得到新信息，这里改变的是愿不愿意先接触。'],
+  ['s06',2,'她换了合租房，和新室友仍因旧的轮值办法起争执。要指出搬家时一并带过去的老问题，哪处最贴切？','立在船内的剑跟着人过河，可以比喻沿用的办法。长篙在推动过渡，树丛更像新的落脚处。'],
+  ['p07',3,'试种一季只卖出一小筐，他便认定整片果园不行。用哪一处单独分出的成果，提醒他别用这次样本代替整片收成？','脚边孤立的一枚适合比喻被单拎出来看的收获。枝叶上还有多枚，提醒人把观察范围拉回整体。']
+ ],
+ [
+  ['c11',0,'朋友随口提到一起开店，他已在脑中办完开业庆典。要把故事退回最初那个出乎意料、只露了一点头的念头，哪处最贴切？','突然冒出来的小鱼可以代表意外的想法。歪头注视是人对想法的反应，还看不出任何承诺。'],
+  ['w13',1,'她一直是排练的发起人。这回所有人的创意都要改成她的版本。只看那股还在生长、却被她紧握在手里的行动力，选哪一处？','发芽的杖被握在手里，可借来谈如何使用主动权。花朵偏向表达热情，扶手的狮子更像地位的标记。'],
+  ['p12',2,'送件员把包装检查了五遍，路线早就选好，车却一直没离开原处。哪一处最能把稳当的脚步和迟迟没有迈步放在一起看？','马蹄仍然着地，稳定和停在原地可以由同一个细节引出。掌中星币像要交付的东西，田垄谈重复工作。'],
+  ['c13',3,'朋友一焦虑，她也马上慌起来，事后才发现两个人的难题搅到了一起。若用外面的情绪碰上自己的界线来比喻，应看哪处交界？','水贴着岸石，适合追问哪些感受来自外界。杯盖更像保护内容，注视杯子也可能只是专心体察。']
+ ],
+ [
+  ['m16',0,'他心里猛地意识到整个方案站不住，却还装作一切照旧。只谈突然击中他的那个瞬间，先不推断后果，哪处最贴切？','闪电可比喻突发的领悟。飞走的王冠或坠落的人更像后果，不说明外界已经发生什么。'],
+  ['m08',1,'她说自己从不生气，但每次发言都要咬紧牙关。想把温柔安抚变成强行压住的区别演给人看，改变哪一处接触的力度最清楚？','徒手触及狮口，手势可以安抚，也可能用力压住。狮子的体格说明力量的存在，区别在于如何对待它。'],
+  ['m02',2,'他只听到讨论的一小段，就替大家猜完了决定。如果把发言比作尚未读完整的文字，哪处能提醒他还有一截没读到？','衣袍盖住卷轴一部分，恰好对应话没听全。帷幕也有遮挡感，但没有给出已经读到一部分文字的对照。'],
+  ['m12',3,'停下来复盘了三周，他还是只肯重复原先的理由。要指出这次等待还缺少理解上的亮点，该看头部附近的什么？','头旁的光用来联想新理解。被系住的脚踝对应停下来的处境，光靠延长暂停时间未必出现新视角。']
+ ]
+];
+const reversalItem=id=>reversalScenes.flat().find(row=>row[0]===id);
+
 function makeItems(k){
- const item=(id,d='u',kind='recall',n=-1)=>({id,d,kind,n});
+ // Persist the focus, not an answer derived again on resume. Old
+ // papers have n=-1 and keep the original marking for their whole life.
+ const item=(id,d='u',kind='recall',n=-1)=>({id,d,kind,
+  n:kind==='topic'?E.shuffle([0,1,2,3])[0]:n});
  if(k==='D')return casesD.map((x,j)=>item(x[1],'u','open',j));
  if(k==='C')return E.shuffle(fixedC.map((x,j)=>item(x[0],cQuestion(j).side,'fixed',j)));
  if(k==='I')return E.shuffle(['c05','p08','w08','s03','m00','c02'].map((id,j)=>item(id,j%2?'r':'u')));
@@ -125,7 +159,11 @@ function makeItems(k){
  if(k[0]==='S'){
   const group=chapters.slice(0,stageEnds[k[1]-1]).flatMap(t=>t.ids);
   const scenes=stageScenes.slice((k[1]-1)*2,k[1]*2);
-  return [...E.shuffle(group).map(id=>item(id)),...E.shuffle(group.filter(id=>!scenes.some(row=>row[0]===id))).slice(0,4).map((id,j)=>item(id,j%2?'r':'u',j%2?'direction':'structure')),
+  const turns=E.shuffle(reversalScenes[k[1]-1]).slice(0,2);
+  const held=new Set([...scenes,...turns].map(row=>row[0]));
+  const structures=E.shuffle(group.filter(id=>!held.has(id))).slice(0,2);
+  return [...E.shuffle(group).map(id=>item(id)),
+   ...structures.flatMap((id,j)=>[item(id,'u','structure'),item(turns[j][0],'r','direction',turns[j][1])]),
    ...scenes.map(([id],i)=>item(id,'r','situation',19+i))];
  }
  const n=reserveIndex(k);
@@ -144,8 +182,13 @@ function extraQuestion(it){
   const key=major?opts[+id.slice(1)<8?0:+id.slice(1)<15?1:2]:c.element;
   return {prompt:major?'这张大牌位于故事的哪一段？':'按课里的花色，对应什么元素？',skill:3,answers:opts.map(x=>[x,x===key,structure(id)])};
  }
+ if(it.kind==='direction'&&it.n>=0){
+  const [id,n,prompt,why]=reversalItem(it.id);
+  if(n!==it.n)throw Error('本题与保存的图像依据不一致');
+  return {prompt,skill:4,spots:[0,1,2,3],answers:pins(id).map((x,i)=>[x[2],i===n,x[4]+' '+why])};
+ }
  if(it.kind==='topic'||it.kind==='direction'){
-  const a=pins(it.id),n=it.kind==='topic'?1:3;
+  const a=pins(it.id),n=it.n>=0?it.n:it.kind==='topic'?1:3;
   return {prompt:it.kind==='topic'?'哪处画面最能支持「'+a[n][3]+'」？':'逆位时，要观察「'+a[n][3]+'」是否受阻，应先找哪处画面？',skill:it.kind==='topic'?2:4,spots:[0,1,2,3],answers:a.map((x,i)=>[x[2],i===n,x[4]])};
  }
 }

@@ -26,13 +26,17 @@ const shuffle=(a,rnd=()=>window.crypto.getRandomValues(new Uint32Array(1))[0]/42
  for(let n=arr.length-1;n>0;n--){const j=Math.floor(rnd()*(n+1));[arr[n],arr[j]]=[arr[j],arr[n]]}
  return arr;
 };
-const sum=txt=>{let h=2166136261;for(let i=0;i<txt.length;i++)h=Math.imul(h^txt.charCodeAt(i),16777619);return (h>>>0).toString(36)};
+const multiply=Math.imul;
+const sum=txt=>{let h=2166136261;for(let i=0;i<txt.length;i++)h=multiply(h^txt.charCodeAt(i),16777619);return (h>>>0).toString(36)};
+// Cache the last verified string only. Objects returned by decode are always
+// independent. A different byte in either the body or digest must be checked.
+let verified=null;
 const empty=()=>({v:2,plan:3,completed:{},last:0,touches:{},mistakes:{},history:[],spent:[],runs:[],book:null,activity:null,checks:{},lastSeen:{}});
-const encode=obj=>{const body=JSON.stringify(obj);return JSON.stringify([body,sum(body)])};
+const encode=obj=>{const body=JSON.stringify(obj);return verified=JSON.stringify([body,sum(body)])};
 function decode(raw){
  if(raw===null)return empty();
  const [body,digest]=JSON.parse(raw);
- if(sum(body)!==digest)throw Error('记录校验失败');
+ if(raw!==verified&&sum(body)!==digest)throw Error('记录校验失败');
  const x=JSON.parse(body);
  if(x.v!==2||!Array.isArray(x.history)||!Array.isArray(x.runs)||!Array.isArray(x.spent)||!x.completed||!x.touches||!x.mistakes||!x.lastSeen)throw Error('学习版本不同');
  const ids=/^(?:m(?:0[0-9]|1[0-9]|2[01])|[cwsp](?:0[1-9]|1[0-4]))$/;
@@ -41,6 +45,7 @@ function decode(raw){
    x.activity&&(!ids.test(x.activity.id)||!['lesson','quiz','flash','coach'].includes(x.activity.kind))||
    x.book&&(!Array.isArray(x.book.items)||!x.book.items.length||!Array.isArray(x.book.answers)||x.book.pos!==x.book.answers.length||x.book.pos>x.book.items.length))
   throw Error('学习记录不完整');
+ verified=raw;
  return x;
 }
 const clock=(state,wall,origin)=>{

@@ -23,6 +23,7 @@ async function check(engine){
   const ends=await p.evaluate(()=>CoursePractice.map(x=>Curriculum.chapters.slice(0,x.topic+1).flatMap(c=>c.ids).length));
   assert.equal(ends.length,5);
   const tap=name=>p.getByRole('button',{name}).first().tap();
+  let extra=0;
   for(const [index,id]of ids.entries()){
    assert.equal(await primary.count(),1);
    const opening=await p.locator('main').innerText();
@@ -59,6 +60,11 @@ async function check(engine){
      if(!t.order.length){primary();continue}
      const prompt=document.querySelector('main h2').textContent;
      ensure(t.mode!=='repair'||prompt!==last,'same stem after miss');
+     if(i===12){
+      ensure(t.step===4&&(t.mode==='course'||t.story),'missing scenario after structure recall');
+      ensure(document.querySelector('main h1').innerText.includes('把结构用到故事里'),'missing application');
+      ensure(prompt.includes('这一幕')||prompt.includes('这一步'),'lost situation');
+     }
      ensure(!stems.has(prompt),'prompt recycled '+prompt);
      stems.add(prompt);
      last=prompt;
@@ -116,12 +122,15 @@ async function check(engine){
     }
     const s=state(),h=s.history.filter(x=>x.id===id);
     ensure(s.completed[id]&&h.length===calls+1&&h.every(x=>!x.valid&&(x.family.startsWith('trail1/')||x.trace.retry&&x.family.startsWith('studio2/'))),'false mastery');
-    ensure(h.filter(x=>!x.trace.retry&&!x.trace.image).length===7&&h.filter(x=>x.trace.image).length===1,'missing main tasks');
+    const fill=h.find(e=>e.trace.i===4&&!e.trace.retry),derived=h.filter(e=>e.trace.i===12);
+    ensure(fill&&derived.length===1&&derived[0].trace.retry===!fill.ok,'missing structural inference');
+    ensure(h.filter(x=>!x.trace.retry&&!x.trace.image).length===7+Number(fill.ok)&&h.filter(x=>x.trace.image).length===1,'missing main tasks');
     ensure(s.touches[id+'u1']&&s.touches[id+'r1'],'recall schedule');
     ensure(document.querySelector('main h1').innerText.includes('本课结束'),'no end');
     if(index!==77)primary();
-    return {id,initial,repairs,calls};
+    return {id,initial,repairs,calls,extra:Number(fill.ok)};
    },{id,index});
+   extra+=out.extra;
    assert.match(out.initial.join('/'),/线索.*看图想词.*从词找图.*拆开牌名.*结构词.*正位.*找三处依据.*转过来.*找三处依据.*现场.*分清方向/);
    // Follow the visible recommendation at each milestone, including both
    // new cases, before continuing with the next card.
@@ -151,7 +160,7 @@ async function check(engine){
    console.log(engine,JSON.stringify(out));
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS main course',engine,78,546);
+  console.log('PASS main course',engine,78,546,'additional structural applications',extra);
  }finally{await b.close()}
 }
 (async()=>{for(const engine of ['chromium','webkit'])await check(engine)})().catch(e=>{console.error(e);process.exitCode=1});

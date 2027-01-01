@@ -142,6 +142,7 @@ async function journey(engine,w,h){
   await nav('home','.hero');await act('about','offline-sources','#cacheState');await tap('#layer [data-do=close]','close-sources');
   assert.equal(await learning(),course);assert.deepEqual((await state()).history,hist);
   await nav('study','.campus-entry');
+  await tap('details.study-tools > summary','open study tools','details.study-tools[open]');
   await tap('[data-structure] summary','quick reference','[data-structure][open]');
   assert.equal(await p.locator('[data-structure] p').count(),18);
   await tap('[data-study=campus][data-value=home]','progress','[data-ca=exams]');

@@ -177,7 +177,7 @@ function trailTask(id,t){
  }
  if(i===4){
   const q=task(id,d==='u'?12:14);
-  return row('root',3,q.prompt,q.answers,{keys:q.keys,tip:f.root});
+  return row('root',3,q.prompt,q.answers,{keys:q.keys,tip:lessonLens(id).root});
  }
  if(i===6||i===8){
   const options=f[d].slice(1);
@@ -195,6 +195,10 @@ function trailTask(id,t){
  }
  if(i===11||i===14){
   const p=pins(id),k=t.anchor;
+  if(i===11&&t.step===4&&t.mode==='repair'){
+   return row('spot',2,turningCases[id][0]+' 看圆环里的「'+p[k][2]+'」。它能给刚才的判断补上哪一层依据？',
+    p.map((x,j)=>[x[3],j===k,x[2]+' → '+x[3]+'。'+x[4]]),{focus:k,tip:p[k][4]});
+  }
   return row('spot',i===11?2:1,i===11?'看圆环所在的地方。哪句话说明了它在这张牌里的作用？':'从「'+p[k][3]+'」回到牌上，哪处能找到这个意思？',
    p.map((x,j)=>[x[i===11?3:2],j===k,x[2]+' → '+x[3]+'。'+x[4]]),{focus:i===11?k:-1,tip:p[k][4]});
  }
@@ -218,7 +222,23 @@ function trailTask(id,t){
  }
  if(i===12){
   const q=task(id,9);
-  return row('derive',3,q.prompt,q.answers,{tip:f.root});
+  // A saved repair without this marker retains its previous prompt and order.
+  if((t.mode==='course'||t.story)&&t.step===4){
+   const [scene]=turningCases[id], [look,reason]=closeReading[id];
+   const prompt=scene+' '+(id[0]==='m'?'对照牌图，这一幕让你想到哪个原型？':
+    +id.slice(1)>10?'看人物的动作，哪种回应方式最符合这一幕？':'把画面和数字合起来，哪句话最能说明这一步？');
+   const cue=pins(id)[+storyPins[id][0]];
+   const n=+id.slice(1),major=id[0]==='m',court=!major&&n>10;
+   const count=major?22:court?4:10,base=major?0:court?11:1;
+   const options=q.answers.map(([,yes,source],j)=>{
+    const k=base+(n-base+j-1+count)%count;
+    const other=id[0]+String(k).padStart(2,'0');
+    return [storyReadings[other],yes,yes?reason:
+     '你的读法更像「'+source+'」。这里，'+cue[2]+'让人想到「'+cue[3]+'」。'+reason];
+   });
+   return row('derive',3,prompt,options,{tip:look});
+  }
+  return row('derive',3,q.prompt,q.answers,{tip:lessonLens(id).root});
  }
  return null;
 }
@@ -234,6 +254,7 @@ function startTrail(id,i=0,mode='course',d='u',step=i,anchor,avoid,reviewSkill){
  else if([7,8].includes(i))d='r';
  else if([0,1,2,3,5,6].includes(i)&&mode==='course')d='u';
  const t={i,step,d,mode,anchor:anchor??E.shuffle([0,1,2])[0],picks:[],order:[],hint:false,choices:false};
+ if(i===12&&step===4&&mode==='repair'&&d==='u')t.story=true;
  if(reviewSkill!==undefined)t.reviewSkill=reviewSkill;
  const q=trailTask(id,t);
  if(q){
@@ -275,16 +296,22 @@ function readingSources(id,d){
 function drillIntro(id,i){
  const f=fieldnotes[id];
  if(i===0)return art(id)+note(f.hook)+'<h2>'+facts(id,'u')+'</h2><p>'+f.why+'</p>'+
+  list(lessonLens(id).question,'<p>'+lessonLens(id).bridge+'</p>')+
   '<div class="ca-links"><small>用画面帮助联想</small>'+f.links.map(([what,word])=>'<p>'+what+' → <b>'+word+'</b></p>').join('')+'</div>'+
   studyWords(id,'u')+
   list('词义与例句','<p>以下是帮助理解的联想，回想时从上面的词组中选词。</p><p>'+text(id,'u').teach[0]+'</p>'+window.WordBridge[id].map(([word,line])=>list(word,'<p>'+line+'</p>')).join(''))+
   readingSources(id,'u');
- if(i===3)return art(id)+note(f.root)+'<p>'+structure(id)+'</p>'+list('回到图上看四处细节',pinLegend(id));
+ if(i===3){
+  const {root,explain}=lessonLens(id);
+  return art(id)+note(root)+'<p>'+structure(id)+'</p>'+(explain?'<p>'+explain+'</p>':'')+
+   list('回到图上看四处细节',pinLegend(id));
+ }
  if(i===5)return art(id)+note(f.example)+
   list('再看一个例子','<p>'+text(id,'u').teach[1]+'</p><p>'+window.Transfer[id].scene+'</p>'+note(window.Transfer[id].reason))+
   list('换到不同位置',['现状','阻碍','建议'].map((x,i)=>'<p>'+x+' · '+roleNotes[id][['state','obstacle','advice'][i]]+'</p>').join(''))+
   '<small>这是现代情境示范。接下来换个故事，为三种读法各找一句依据。</small>';
- return art(id,'r')+note('逆位可以怎样变化 · '+facts(id,'r'))+'<p>'+f.turn+'</p><h2>换到生活里</h2><p>'+f.reverse+'</p><h2>容易误读的地方</h2>'+note(f.trap)+studyWords(id,'r')+
+ return art(id,'r')+note('逆位可以怎样变化 · '+facts(id,'r'))+'<p>'+f.turn+'</p>'+teachTurn(id)+
+  '<h2>换到生活里</h2><p>'+f.reverse+'</p><h2>容易误读的地方</h2>'+note(f.trap)+studyWords(id,'r')+
   list('还有哪些可能','<p>'+text(id,'r').teach.join('</p><p>')+'</p><small>情境是帮助理解变化的象征解释，不能预测实际结果。</small>')+readingSources(id,'r');
 }
 function revisitCue(id,t,q){
@@ -300,6 +327,10 @@ function revisitCue(id,t,q){
    court?'从动作回到身份。「'+rankScenes[id[0]][+id.slice(1)-1]+'」对应哪一阶？':
    '先不看数字。用「'+deck[id].suit+'」表达这段经历，四元素里选哪一个？';
   return [stem,q.options];
+ }
+ if(i===12&&(t.mode==='course'||t.story)){
+  const inverse=fieldTask(id,'word',anchor);
+  return [inverse.prompt,inverse.rows];
  }
  if(targets){
   const k=targets.findIndex((key,n)=>picks[n]!==key);
@@ -365,7 +396,8 @@ function trailPage(a,keep=false,lecture=false){
  if(stale&&!save())return;
  const main=t.mode==='course'||t.mode==='repair';
  const hidden=i===4&&!t.done||i===1&&!t.done&&!t.choices;
- let html=lessonHead(id,t.step,i===18&&t.d==='r'?'换一幕 · 辨认方向':trailSteps[i]||drillTitle[i],hidden,t.mode,i===10||i===18&&t.d==='r'&&t.anchor===2?'正逆对照':q?sideName(d):'');
+ const derived=i===12&&(t.mode==='course'||t.story);
+ let html=lessonHead(id,t.step,derived?'把结构用到故事里':i===18&&t.d==='r'?'换一幕 · 辨认方向':trailSteps[i]||drillTitle[i],hidden,t.mode,i===10||i===18&&t.d==='r'&&t.anchor===2?'正逆对照':q?sideName(d):'');
  const leave=saveLink();
  if(!q)return draw(html+drillIntro(id,i)+go(lecture?'forward':'trailNext',({0:'合上讲解，试着回想',3:'试着补出结构词',5:'我来读正位',7:'我来读逆位'})[i])+leave);
  const cue=transferCases[id].cue;
@@ -413,13 +445,14 @@ function trailPage(a,keep=false,lecture=false){
     note(pic[k][2]+' · '+cue[2])+'<h3>第二步 · '+(answered?'故事判断吻合':'对照两种做法')+'</h3>'+report;
   }
   const correct=t.ok,change=!correct&&(t.mode==='course'||t.mode==='review');
+  if(t.mode==='review'&&(q.skill===4||q.skill===3))report+=list('换个条件再读一次',teachTurn(id));
   if(change&&(i===1||i===2)){
    report+=list('换题前，先认清四处图像',pinLegend(id));
   }
   draw(html+'<section class="ca-tint" role="status" data-result="'+(correct?'match':'review')+'"><small>'+label(id)+' · '+(main?'第 '+(t.step+2)+' 步':'复习')+'</small><h2>'+(correct?'依据吻合':'把两处区别分开看')+'</h2>'+report+
    '<small>'+(correct?'本次只记练习。':'已记下这处错因。')+' 到期再独立回想。</small></section>'+
    (change?'<section class="ca-recap"></section>':'')+
-   go('trailNext',change?'换一道题，试着用在别处':main?t.step===10?'完成本课':'继续 · '+trailSteps[t.step+1]:'继续今天课程')+
+   go('trailNext',change?'换一道题，试着用在别处':i===4&&t.mode==='course'?'对照牌图，读一个故事':main?t.step===10?'完成本课':'继续 · '+trailSteps[t.step+1]:'继续今天课程')+
    (change?link('trailPass','这次先不重试'):'')+leave,{focus:'[role=status]'});
   const recap=root.querySelector('.ca-recap');
   if(recap)repairFeedback(recap,id,t,q);
@@ -454,7 +487,10 @@ function trailReview(id,d,skill){
  if(skill<2||(!trailIs(previous)&&!s.mistakes[key]&&!previous?.trace))return false;
  const last=previous?.family;
  const index=pool.filter(i=>trailTask(id,{i,d,anchor:0}).family!==last);
- const i=index.find(i=>!s.history.some(e=>e.family===trailTask(id,{i,d,anchor:0}).family))??index[0];
+ // Give the unpractised direction of an existing scene a turn. Its family
+ // remains shared, so this is still guided practice even on a new day.
+ const unseenDirection=skill>=4&&index.includes(9)&&!s.history.some(e=>e.family===sourceKey(id,'transfer')&&e.side===d);
+ const i=unseenDirection?9:index.find(i=>!s.history.some(e=>e.family===trailTask(id,{i,d,anchor:0}).family))??index[0];
  startTrail(id,i,'review',d,i,undefined,undefined,skill);return true;
 }
 function trailRecord(a,q){
@@ -495,10 +531,14 @@ function trailAdvance(a,pass=false){
  }
  if(q&&!pass){
   if(!t.done)return;
+  // The old correct-fill path skipped the inference entirely. When the
+  // fill was missed, its original repair already covers the same family.
+  if(mode==='course'&&i===4&&t.ok)return startTrail(id,12,'course','u',4,anchor);
   if(!t.ok&&['course','review'].includes(mode)){
-   const other=({1:14,2:11,4:12,6:15,8:16,9:17,10:18,11:2,12:4,13:9,14:1,15:9})[i];
+   const other=i===12&&mode==='course'?11:({1:14,2:11,4:12,6:15,8:16,9:17,10:18,11:2,12:4,13:9,14:1,15:9})[i];
    const at=q.multi||q.targets?null:t.order.indexOf(q.options.findIndex(r=>r[1]));
-   const nextAnchor=i===10?(!t.picks.includes(1)?1:!t.picks.includes(0)?0:2):
+   const nextAnchor=i===12&&mode==='course'?Number([...storyPins[id]].find(k=>+k!==anchor)):
+    i===10?(!t.picks.includes(1)?1:!t.picks.includes(0)?0:2):
     i===1||i===2?Number(revisitPins[id][anchor]):(anchor+1)%3;
    return startTrail(id,other,main?'repair':'again',d,step,nextAnchor,at);
   }

@@ -75,11 +75,16 @@ async function installEdition(cache,retry,owner){
  // foreground visit can use the link. Never pace upgrades, retries or repairs.
  const art=files.filter(image);
  let allowance=retry||self.registration.active?0:18000;
+ let gaps=0;
  for(const file of art){
   const elapsed=await install(file);
   if(allowance>0&&elapsed>=700&&file!==art[art.length-1]){
    const now=performance.now();
-   const pause=Math.min(elapsed,2000,allowance,started+90000-now);
+   // Give the first foreground visit a longer turn on a congested link.
+   // Spread the remaining budget over the next transfers without adding time.
+   const cap=gaps<2?3400:gaps<9?Math.min(2000,allowance/(9-gaps)):2000;
+   const pause=Math.min(elapsed,cap,allowance,started+90000-now);
+   gaps++;
    if(pause>0){
     await new Promise(resolve=>setTimeout(resolve,pause));
     allowance-=Math.max(pause,performance.now()-now);

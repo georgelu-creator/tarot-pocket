@@ -75,9 +75,11 @@ function nameShown(id){
 }
 function alternative(id,d,skill){
  const family=kind=>kind==='picture'?'portrait/'+id+'/'+d:'flash2/'+id+'/'+d+'/'+kind;
- const pool=skill===0?['picture','detail']:['picture','detail','name'];
+ // Keep the entire portrait for the first closed paper. Old exposed
+ // portraits retain their original family and never regain eligibility.
+ const pool=skill===0?['detail']:['detail','name'];
  const old=s.history.filter(e=>e.id===id&&e.side===d&&e.skill===skill);
- const kind=pool.find(x=>!old.some(e=>e.family===family(x)))||pool.find(x=>family(x)!==old.at(-1)?.family);
+ const kind=pool.find(x=>!old.some(e=>e.family===family(x)))||pool.find(x=>family(x)!==old.at(-1)?.family)||pool[0];
  return {family:family(kind),kind};
 }
 function structureTry(a){
