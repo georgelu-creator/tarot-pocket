@@ -814,7 +814,7 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
     const edit=i=>button('advance',i===1?'回看配对':'再想一次','study-link',i);
 
     const checks=['哪句有画面依据','前后接得上吗','真的回答问题了吗','有没有猜过头'];
-    const prompts=['先看现状位的动作和物件，再选与画面呼应的细节。','把阻碍和建议放在一起看，选出两者之间的联系。','回到原问题，选一个今天就能做的具体动作。','先分清哪些是猜测。可以问当事人，也可以做一次小验证。'];
+    const prompts=['先看现状位的动作和物件，再选与画面呼应的细节。','把阻碍和建议放在一起看，选出两者之间的联系。','回到原问题，选一个符合当时情境、能落实的具体动作。','先分清哪些是猜测。可以问当事人，也可以做一次小验证。'];
     function randomLab(){
       const pool=cards.filter(learned),ids=[];
       while(ids.length<3&&pool.length)ids.push(...pool.splice(Math.floor(Math.random()*pool.length),1));
