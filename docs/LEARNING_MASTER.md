@@ -1,5 +1,27 @@
 # Tarot Pocket 教学主文档与完整脚本
 
+## 2027-01-01 · [单牌与解阵课程](https://github.com/georgelu-creator/tarot-pocket/commit/7ab00cf9f5e5845a3ce503005c4e82f4d85b7cf9) · `c374ea609875bd`
+
+按大纲顺学 78 张牌。先在图里找细节，再合上提示回想关键词。拆开牌名后，把数字、花色、宫廷角色或大牌原型用在一个故事里。答错会解释遗漏的线索，再换个例子。正位和逆位放在同一课里，换一个条件看解释为什么会变。
+
+例如圣杯侍从看着杯口探出的小鱼。朋友随口说起想办读书会，你也感到好奇。分清刚出现的念头和已经做出的约定，再考虑下一句该问什么。这里练的是从画面推理，现实中的意愿要向对方核实。
+
+前五张学完就能合读双牌。随后依次在第 18、32、49、73 张后遇到三张无牌阵、固定三张、五牌比较和凯尔特十字。跳选时会先检查示范和补练用到的牌。每个主题有小考，四次阶段考分别累计到第 13、41、57、78 张。先暂缓的实战会再出现。一次合读答错，只安排相应的合读练习。
+
+已在某张牌上作答时，跳到后面的牌学完，可以接回原题。两张牌的进度都保留。以前的专项练习可以继续，新作答跟课程一起保存。换设备请保留常规备份和新课程备份两份文件。
+
+Follow a 78-card sequence. Find a detail, recall a keyword, then use the suit and rank, court role or major archetype in a story. Change one condition to see why an upright reading might shift. A missed distinction leads to feedback and a different exercise.
+
+For the Page of Cups, notice the fish peering out of the cup. Someone mentions starting a reading group. What distinguishes a first spark of curiosity from an agreement to take part? Check the other person's intentions before drawing a conclusion.
+
+Read a pair after the first five cards. At cards 18, 32, 49 and 73 the course introduces an open trio, a fixed three-card layout, a five-card comparison and the Celtic Cross. Automatic recommendations check the cards needed for examples and corrections. Cumulative assessments cover 13, 41, 57 and 78 cards. A missed spread schedules a group exercise without marking every card wrong.
+
+Finish a detour and return to your interrupted question. Earlier exercises remain available. New practice and review records travel with the course backup. Keep both backup files when moving to another browser.
+
+首页「学牌课程」与底栏「学牌」进入同一页。主操作接回上次学习、复习或答卷。默认按主题顺学，按牌找可以点花色或搜索，继续、待补、回看状态共用同一份记录。专项练习和资料在地图旁。慢网首次安装离线资源时，前几张后台图片之间会多留时间给正在打开的课程，总等待预算不变。牌图载入后才显示局部选项。在「找细节」里连续点不同的局部图，已载入的牌图会留在原位，选中标记和解释随点按更新。暂停答卷后，回首页、切换索引都保留独立作答资格。两种索引都在确认「查看牌图，后续只计练习」后显示牌图。确认前已答的内容保留。恢复后若查阅再导出，即使没有续答，导出的副本也保留这份答卷的查阅状态。导出不改写本机原档。术语、署名、正逆位教材和题库沿用前一版。需要核对手机独立窗口、已安装版本升级和实际记忆效果时，分别留证。
+
+Choosing a theme or an individual card opens the same lesson. Slow first-time offline installs yield more bandwidth to the opening lesson without increasing the total pause budget. Detail choices appear once the card has loaded. In **找细节**, tap different details in quick succession. The loaded card stays in place while the highlight and explanation update. During a paused paper, going home and switching indexes preserve independent credit. Both indexes withhold pictures until you confirm 查看牌图，后续只计练习. Confirmation makes subsequent answers on this paper practice only. Earlier answers are preserved. A new course export includes reference use on a restored paper even before you resume it. The update does not migrate or clear records.
+
 ## 2027-01-01 · [课程界面](https://github.com/georgelu-creator/tarot-pocket/commit/3795b78d407ad5f91186e0f9987776fc5c682b20) · `d0f98ce91d2022`
 
 主课、进度与复习、独立考试采用与全站一致的主操作、选中标志和牌面边界。复习面板并列展示四类数量。入学诊断的编号应在小屏上完整显示。保留连续课程的进度和判分。第一课直接进入图像观察，正逆位讲解各有可核对的词组，画面联想和自检不用于独立计分。
