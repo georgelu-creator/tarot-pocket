@@ -20,7 +20,12 @@ async function run(engine,url){
  try{
   const p=await b.newPage({viewport:{width:390,height:844},serviceWorkers:'block',hasTouch:true,isMobile:true,locale:'zh-CN',reducedMotion:'reduce'});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(20000);
-  await p.goto(url);await p.locator('.portal.sand').tap();await p.locator('[data-study=campus][data-value=today]').tap();await p.locator('[data-ca=learn]').first().tap();
+  await p.goto(url);await p.locator('.portal.sand').tap();await p.locator('[data-study=campus][data-value=today]').tap();
+  await p.getByRole('button',{name:'细节 3',exact:true}).waitFor();
+  assert.equal(await p.locator('main [data-ca=pin]:visible').count(),4);
+  assert.equal(await p.locator('main [data-ca=learn]:visible').count(),0);
+  assert.match(await p.locator('main h1').innerText(),/圣杯五.*找细节/);
+  assert(await p.locator('.ca-art img[src="assets/cards/c05.webp"]').evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
   const ids=await p.evaluate(()=>Curriculum.chapters.flatMap(t=>t.ids));
   assert.deepEqual([...ids].sort(),Object.keys(notes).sort());
   for(const [ix,id]of ids.entries()){
@@ -88,7 +93,16 @@ async function run(engine,url){
        if(heading().includes('从词找图'))seen.push('reverse link');
       }
      }
-     const event=ledger().history.at(-1);ok(event.assisted&&!event.valid,'false mastery');
+     const event=ledger().history.at(-1);
+     if(!ledger().activity.drill.ok){
+      const before=JSON.stringify(ledger());
+      const choices=all('.ca-recap button');
+      ok(choices.length>=3,'missing targeted correction');
+      choices[2].click();
+      ok(choices[2].getAttribute('aria-pressed')==='true'&&/^(对。|再看区别。)/.test(get('.ca-recap [aria-live]').textContent),'correction not registered');
+      ok(JSON.stringify(ledger())===before,'checking the answer changed the ledger');
+     }
+    ok(event.assisted&&!event.valid,'false mastery');
      primary();
     }
     for(const goal of ['root','example','turn','trap','reverse','u','r','blank','both','evidence','reverse link'])ok(seen.includes(goal),goal);
@@ -115,7 +129,11 @@ async function run(engine,url){
   await race.goto(url);
   await race.locator('.portal.sand').click();
   await race.locator('[data-study=campus][data-value=today]').click();
-  await race.locator('[data-ca=learn]').first().click();
+  await race.getByRole('button',{name:'细节 3',exact:true}).waitFor();
+  assert.equal(await race.locator('main [data-ca=pin]:visible').count(),4);
+  assert.equal(await race.locator('main [data-ca=learn]:visible').count(),0);
+  assert.match(await race.locator('main h1').innerText(),/圣杯五.*找细节/);
+  assert(await race.locator('.ca-art img[src="assets/cards/c05.webp"]').evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
   await race.locator('[data-ca=forward]').click();
   const other=await race.context().newPage();
   await other.goto(url);

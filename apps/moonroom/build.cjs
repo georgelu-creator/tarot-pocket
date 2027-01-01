@@ -23,9 +23,9 @@ const layouts=JSON.parse(campus('layouts.json'));
 require('./prose/campus/check-layouts.cjs')(layouts,reserve);
 const pack=require('./pack.cjs');
 const academy=["'use strict';",campus('engine.js'),"window.CampusMount=function({root,where,esc,label,deck,roleNotes,suits,numbers,refs,learned,legacyDue,leave,studio,lab}){",
- 'const tableCases='+JSON.stringify(layouts)+';',
- pack('const bank='+JSON.stringify(reserve)+';','const transferCases='+JSON.stringify(require('./prose/campus/check-transfer.cjs')(JSON.parse(campus('transfer.json')),reserve,JSON.parse(campus('fieldnotes.json'))))+';'),
+ pack('const bank='+JSON.stringify(reserve)+';','const transferCases='+JSON.stringify(require('./prose/campus/check-transfer.cjs')(JSON.parse(campus('transfer.json')),reserve,JSON.parse(campus('fieldnotes.json'))))+';',
  'const fieldnotes='+JSON.stringify(require('./prose/campus/validate.cjs')(JSON.parse(campus('fieldnotes.json')),reserve))+';',
+ 'const tableCases='+JSON.stringify(layouts)+';'),
  ...['common','layouts','details','remedy','fieldnotes','retrieval','lessons','papers','route'].map(f=>campus(f+'.js')),'};'];
 fs.writeFileSync(path.join(dist,'academy.js'),academy.join('\n'));
 allowed.add('academy.js');

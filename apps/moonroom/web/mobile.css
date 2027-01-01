@@ -6,19 +6,20 @@
 .lex-head .kicker{letter-spacing:.07em;margin:0;font-weight:500}
 .lex-name{display:flex;align-items:center;justify-content:space-between;gap:3px}
 .lex-name h1{letter-spacing:.045em}
-.lex-name button{min-width:46px;flex:none;color:var(--purple);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#cfc0d3}
+.lex-name button{min-width:46px;flex:none;color:var(--purple);border:1px solid var(--line);background:var(--panel);min-height:44px;border-radius:var(--control)}
+.lex-name button[aria-pressed=true]{background:var(--active);border-color:var(--accent)}
 .lex-head p{font:italic 1.12rem/1.4 Georgia,serif;color:var(--muted)}
 .lex-meta{margin-top:12px;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:.93rem;line-height:1.5}
 .lex-meta b{color:var(--gold);font-weight:600}
 .folio .prose{grid-area:text;min-width:0}
 .folio .lex-intro{font-family:var(--font);font-weight:500;color:#493c57;font-size:1.12rem;line-height:1.81;margin:6px 0 19px}
 .lex-toc,.lex-side{display:flex;align-items:center;margin-bottom:16px}
-.lex-toc{position:sticky;top:0;z-index:3;background:#f8f6f1;border-block:1px solid var(--line)}
-.lex-option{color:#675970;min-height:48px;font-weight:550;flex:1;font-size:1rem}
-.lex-toc [aria-pressed=true]{color:#523768;box-shadow:inset 0 -2px #684a82;background:#e9e0ee70}
+.lex-toc{position:sticky;top:0;z-index:3;background:var(--paper);border-block:1px solid var(--line)}
+.lex-option{color:var(--muted);min-height:48px;font-weight:550;flex:1;font-size:1rem}
+.lex-toc [aria-pressed=true]{color:var(--accent);box-shadow:inset 0 -3px var(--accent);background:var(--active)}
 .lex-side{width:100%;gap:8px}
-.lex-side button{border-radius:12px;color:var(--purple);min-height:44px;background:#ebe6ef}
-.lex-side [aria-pressed=true]{color:#fff;background:#56416f}
+.lex-side button{border-radius:var(--control);color:var(--purple);min-height:44px;background:var(--panel);border:1px solid var(--line)}
+.lex-side [aria-pressed=true]{color:#fff;background:var(--accent)}
 .folio .lex-keywords{color:#825b29;font-size:1rem;font-family:inherit;letter-spacing:.035em}
 #lex-section{outline:none;scroll-margin-top:66px}
 .lex-topic{border-bottom:1px solid var(--line)}
@@ -32,7 +33,8 @@
  .folio .portrait{position:static;align-self:center}
  .lex-head{align-self:center}
  .lex-head .kicker{font-size:.8rem;letter-spacing:.03em}
- .lex-head p{font-size:1rem}
+ .lex-name button[aria-pressed=true]{background:var(--active);border-color:var(--accent)}
+.lex-head p{font-size:1rem}
  .lex-name h1{font-size:clamp(1.24rem,5.7vw,1.76rem);letter-spacing:.015em}
  .lex-name .quiet{font-size:.89rem;padding-inline:0}
  .lex-meta{margin-top:7px;gap:2px 9px;font-size:.885rem}
@@ -52,7 +54,8 @@
  .lex-name h1{font-size:1.14rem}
  .lex-head .kicker{font-size:.77rem}
  .lex-meta{font-size:.84rem}
- .lex-head p{font-size:.94rem}
+ .lex-name button[aria-pressed=true]{background:var(--active);border-color:var(--accent)}
+.lex-head p{font-size:.94rem}
  .lex-name .quiet{font-size:.83rem}
  .lex-name .quiet[aria-pressed=true]{font-size:.81rem}
 }
@@ -235,9 +238,11 @@
  .course-page:has(.lens-point)>.lens-board{width:100%;margin:8px auto}
 }
 .spread-actions,.spread-links{display:flex;gap:8px;margin:12px 0}
-.spread-actions button,.spread-links button{flex:1;padding-inline:6px;min-height:46px}
+.spread-actions button,.spread-links button{flex:1;padding-inline:6px;min-height:var(--touch)}
+@media(max-width:369px){.spread-actions button{flex-direction:column;gap:4px;padding:8px 2px;font-size:.875rem}}
 .spread-index{max-width:680px;margin:auto}
-.spread-index details{background:#fffcf8;border:1px solid #e6ddd3;border-radius:18px;margin:10px 0}
+.spread-index details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin:10px 0}
+.spread-index details[open] summary{background:var(--active);border-radius:var(--radius) var(--radius) 0 0}
 .spread-index summary{display:flex;cursor:pointer;align-items:center;gap:14px;padding:14px;min-height:68px}
 .spread-index summary::after{content:'＋';color:var(--purple)}
 .spread-index details[open] summary::after{content:'－'}

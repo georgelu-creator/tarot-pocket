@@ -45,6 +45,9 @@ function fixture() {
       CardAnchors:{m00:Array(4).fill([0,0,'线索','词','提示'])},
       crypto:crypto.webcrypto
     };
+    // Load the same reference deck that the application loads before the course.
+    vm.runInNewContext(fs.readFileSync(path.join(dist, 'reading-deck.js'), 'utf8'), {window});
+    assert.equal(window.TAROT_READING_DECK.cards.length, 78);
     vm.runInNewContext(code, {
       window, location:{pathname:'/'}, localStorage, Date:clock,
       performance:{timeOrigin:0,now:()=>time}

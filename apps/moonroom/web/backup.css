@@ -1,5 +1,5 @@
-.backup-panel{margin:24px 0 12px;padding:0 16px;border:1px solid var(--line);border-radius:18px;background:#ffffff80}
-.backup-panel summary{cursor:pointer;min-height:48px;padding:12px 0;color:var(--purple);font-weight:600}
+.backup-panel{margin:24px 0 12px;padding:0 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.backup-panel summary{cursor:pointer;min-height:var(--touch);padding:12px 0;color:var(--purple);font-weight:600}
 .backup-panel .hint{margin:4px 0 14px}
 .backup-panel [role=status]:not(:empty){color:var(--gold);font-size:.93rem;margin:0 0 12px}
 .backup-panel [data-backup=reset]{margin:6px 0;padding-inline:0}

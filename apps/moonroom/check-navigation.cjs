@@ -58,7 +58,12 @@ async function journey(engine,w,h){
   const r=await p.goto(base);assert.equal(r.status(),200);assert.equal(new URL(p.url()).hash,'');
   await wait('.hero');tabs(await snap('root'));
   tabs(await tap('.portal.sand','journey','[data-study=campus]'));
-  const intro=await tap('[data-study=campus][data-value=today]','campus','[data-ca=learn]');
+  const intro=await tap('[data-study=campus][data-value=today]','campus','[data-ca=pin]');
+  await p.getByRole('button',{name:'细节 3',exact:true}).waitFor();
+  assert.equal(await p.locator('main [data-ca=pin]:visible').count(),4);
+  assert.equal(await p.locator('main [data-ca=learn]:visible').count(),0);
+  assert.match(await p.locator('main h1').innerText(),/圣杯五.*找细节/);
+  assert(await p.locator('.ca-art img[src="assets/cards/c05.webp"]').evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
   tabs(intro);
   if(touch){
    // The former rule hid both controls at every learning depth.
@@ -68,7 +73,9 @@ async function journey(engine,w,h){
    await bad.evaluate(node=>node.remove());
    tabs(await snap('restored'));
   }
-  tabs(await tap('[data-ca=learn]','learn','[data-ca=pin]'));
+  const second='[data-ca=pin][data-value="1"]';
+  tabs(await tap(second,'learn',second+'[aria-pressed=true]'));
+  assert.equal(await one(second).getAttribute('aria-pressed'),'true');
   await tap('[data-ca=pin][data-value="2"]','third');
   await p.reload();await wait('[data-ca=pin]');tabs(await snap('reopen'));
   assert.equal(await one('[data-ca=pin][data-value="2"]').getAttribute('aria-pressed'),'true');

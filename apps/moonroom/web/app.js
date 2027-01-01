@@ -9,7 +9,7 @@ const face=({id,reversed},cls='',loading='eager')=>`<img loading="${loading}" de
 const back='<img class="face backface" alt="" src="assets/design/card-back.svg">';
 const front=c=>`${C[c.id].name} · ${c.reversed?'逆位':'正位'}`, orientation=c=>c.reversed?'逆位':'正位';
 const nav=[['home','首页','home'],['draw','抽牌','practice'],['study','学牌','leaf'],['lib','牌库','cards']];
-const tabs={spreads:'draw',hands:'draw',guide:'draw',table:'draw',result:'draw',manual:'draw',card:'lib',daily:'home',records:'draw'};
+const tabs={spreads:'draw',hands:'draw',guide:'draw',table:'draw',result:'draw',manual:'draw',card:'lib',daily:'home'};
 const act=(title,cmd,cls='ghost',extra='')=>`<button type="button" class="${cls}" data-do="${cmd}" ${extra}>${title}</button>`;
 const open=(t,r,cls)=>act(t,'go:'+r,cls);
 const paper=window.createReadingPaper({cards:C,esc,icon:I});
@@ -69,15 +69,19 @@ function startPreviews(container){
  if(!images.length)return;
  const ctrl=new AbortController(),queue=[];
  const {signal}=ctrl;
- let active=0,watch;
+ // The paired pictures on the home portal are decorations. On a
+ // constrained link let the front one complete before requesting the
+ // second, leaving capacity for a visitor opening a lesson or reading.
+ const pair=images.length===2&&images.every(img=>img.closest('.portal .pair'));
+ let active=0,watch,rest;
  stopPreviews=()=>{
-  ctrl.abort();watch?.disconnect();queue.length=0;
+  ctrl.abort();watch?.disconnect();queue.length=0;clearTimeout(rest);
   for(const timer of pending.values())clearTimeout(timer);
   pending.clear();
   stopPreviews=()=>{};
  };
  async function pump(){
-  if(signal.aborted||active>=2||!queue.length)return;
+  if(signal.aborted||rest||active>=(pair?1:2)||!queue.length)return;
   const img=queue.shift(),src=img.dataset.preview;
   if(!img.isConnected)return pump();
   active++;
@@ -94,7 +98,12 @@ function startPreviews(container){
    reader.readAsDataURL(blob);
   }catch{
    if(!signal.aborted&&img.isConnected)img.src=src;
-  }finally{active--;pump()}
+  }finally{
+   active--;
+   if(pair&&!signal.aborted){
+    rest=setTimeout(()=>{rest=undefined;pump()},500);
+   }else pump();
+  }
  }
  // Do not start large, decorative downloads while a menu is sliding
  // past or the visitor is already moving to the next screen.
@@ -119,8 +128,30 @@ function startPreviews(container){
  }else images.forEach(add);
 }
 const legacyLesson=()=>load('learning-depth');
-const lesson=async target=>{await Promise.all([target==='campus'?null:legacyLesson(),load('walkthrough'),load('transfer'),load('bridges'),load('practice-prompts'),load('curriculum'),load('spread-lessons'),load('chapter-cases'),load('chapter-matrix'),load('chapter-path'),load('course'),load('fresh-cases'),load('studio-play')]);await load('study')};
-const toast=msg=>{const box=$('#toast');box.textContent=msg;box.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('on'),2350)};
+const lesson=async target=>{await Promise.all([target==='campus'?null:legacyLesson(),load('walkthrough'),load('transfer'),load('bridges'),load('practice-prompts'),load('curriculum'),load('spread-lessons'),load('chapter-cases'),load('chapter-matrix'),load('chapter-path'),load('course'),load('fresh-cases'),load('studio-play')]);
+ await load('study');
+ // Prime the main course when its menu opens. CampusMount runs only
+ // after a real choice. A failed preload is evicted by load(), so the
+ // action still requests a fresh copy and reports any failure normally.
+ if(target==='campus'&&part==='study'&&!stash.has('academy')){
+  void load('academy').catch(()=>{ /* optional preload, retried on demand */ });
+ }
+};
+// A transient action belongs to its screen. Do not dismiss a later warning.
+let pageNotice;
+function toast(msg,local=false){
+ const box=$('#toast');
+ clearTimeout(toastTimer);
+ const dismiss=()=>{
+   if(toastTimer!==timer)return;
+   clearTimeout(timer);box.classList.remove('on');pageNotice=null;
+   if(local)box.textContent='';
+ };
+ const timer=toastTimer=setTimeout(dismiss,2350);
+ pageNotice=local?dismiss:null;
+ box.textContent=msg;box.classList.add('on');
+ return dismiss;
+}
 window.TP={toast,legacyLesson,menuArt,startPreviews,stopMenuArt:()=>stopPreviews(),academy:()=>load('academy'),lessonRoute:cid=>{
  if(part!=='study')return;
  const next='study'+(cid?'/'+cid:'');
@@ -182,10 +213,11 @@ function stars(n=32){return `<span class="constellation" aria-hidden="true">${Ar
 function stack(n=5){return `<span class="palm" aria-hidden="true">${Array.from({length:n},(_,i)=>`<span style="--i:${i-(n-1)/2}">${back}</span>`).join('')}</span>`}
 function title(eyebrow,heading,desc=''){return `<div class="tit"><div class="kicker">${eyebrow}</div><h1>${heading}</h1>${desc?`<p>${esc(desc)}</p>`:''}</div>`}
 function renderShell(){
+ pageNotice?.();
  const root=nav.some(([key])=>key===path),dark=part==='table',cur=tabs[part]||part;
  document.body.classList.toggle('night',dark);
  $('meta[name=theme-color]').content='#f8f6f1';
- $('#mast').innerHTML=`<div class="headin">${!root?act(I('back')+'返回','back','quiet backlink','aria-label="返回"'):''}${open('<span class="moonsign">☾<i>✦</i></span><span>秘境梦屿<small>TAROT POCKET</small></span>','home','brand')}${dark?open('暂存离开','draw','quiet'):open(I('save')+'记录','records','quiet recordbutton')}</div>`;
+ $('#mast').innerHTML=`<div class="headin">${!root?act(I('back')+'返回','back','quiet backlink','aria-label="返回"'):''}${open('<span class="moonsign">☾<i>✦</i></span><span>秘境梦屿<small>TAROT POCKET</small></span>','home','brand')}${dark?open('暂存离开','draw','quiet'):act(I('save')+'记录','go:records','quiet recordbutton',cur==='records'?'aria-current="page"':'')}</div>`;
  $('#tabs').hidden=dark;
  // A global destination is never replaced with a placeholder or an inline lesson.
  $('#tabs').innerHTML=dark?'':nav.map(([key,t,icon])=>
@@ -305,7 +337,7 @@ function startDay(){
 function dailyTile(){
  const c=session.data.daily?.cards[0];
  const message=c?window.TAROT_CARD_REFERENCE.byId[c.id][c.reversed?'reversed':'upright'].message:session.data.drafts.day?'继续今天的日签':'抽今天的牌';
- return act(`<span>${c?face(c):'☾'}</span><span><small>${D.day()} · 塔罗日运</small><strong>${c?front(c):'塔罗日运'}</strong><span>${esc(message)}</span></span>${I('arrow')}`,'day','daily-tile');
+ return act(`<span>${c?face(c):'☾'}</span><span><small>${D.day()}${c?' · 塔罗日运':''}</small><strong>${c?front(c):'塔罗日运'}</strong><span>${esc(message)}</span></span>${I('arrow')}`,'day','daily-tile');
 }
 function home(){
  const today=session.data.daily?.cards[0],a=new Date(),r=session.data.history[0],recent=Object.values(session.data.drafts).filter(x=>x.id!=='day').sort((a,b)=>b.at-a.at)[0];
@@ -322,7 +354,7 @@ function home(){
  <footer class="foot">${act('离线与来源','about','quiet')}</footer>`;
  startPreviews(main);
 }
-function historyRow(r){return open(`<span class="mini-pair">${r.cards.slice(0,2).map(c=>face(c,'','lazy')).join('')}</span><strong>${displayName(r.id)}${r.lens!=='general'&&lenses[r.lens]?' · '+lenses[r.lens]:''}${PocketLabels.caption(r.id,r.labels)?'<small class="choice-names">'+esc(PocketLabels.caption(r.id,r.labels))+'</small>':''}<small class="record-faces">${r.cards.slice(0,3).map(front).join('　')}${r.cards.length>3?' 等 '+r.cards.length+' 张':''}</small><small>${esc(r.reading.headline)}</small><small class="open-reading">查看完整解读 ${I('arrow')}</small></strong>`,'result/'+r.uid,'historyrow')}
+function historyRow(r){return open(`<span class="mini-pair">${r.cards.slice(0,2).map(c=>face(c,'','lazy')).join('')}</span><strong>${displayName(r.id)}${r.lens!=='general'&&lenses[r.lens]?' · '+lenses[r.lens]:''}${PocketLabels.caption(r.id,r.labels)?'<small class="choice-names">'+esc(PocketLabels.caption(r.id,r.labels))+'</small>':''}<small class="record-faces">${r.cards.slice(0,3).map(c=>'<span>'+front(c)+'</span>').join('　')}${r.cards.length>3?' 等 '+r.cards.length+' 张':''}</small><small>${esc(r.reading.headline)}</small><small class="open-reading">查看完整解读 ${I('arrow')}</small></strong>`,'result/'+r.uid,'historyrow')}
 let recordLimit=15;
 function records(){
  const {history:rows,drafts}=session.data;
@@ -337,7 +369,7 @@ const filters=(obj,active,cmd)=>`<div class="pills">${Object.entries(obj).map(([
 function gallery(){
  const last=Object.values(session.data.drafts).filter(d=>d.id!=='day').sort((a,b)=>b.at-a.at)[0];
  main.innerHTML=title('THE READING ROOM','选择牌阵')+dailyTile()+
- '<div class="spread-actions">'+open('基本牌阵 · 27 种','spreads','ghost')+open('用手中的牌解读','hands','ghost')+'</div>'+(last?open(`继续上次 · ${S[last.id].name}　 ${last.picked.length} / ${D.size(last.id)}`,'table/'+last.id,'continuation'):'')+filters(groups,filter,'group')+'<div id="grid" class="scene-groups"></div>';
+ '<div class="spread-actions">'+open(I('atlas')+'基本牌阵 · 27 种','spreads','ghost')+open(I('cards')+'用手中的牌解读','hands','ghost')+'</div>'+(last?open(`继续上次 · ${S[last.id].name}　 ${last.picked.length} / ${D.size(last.id)}`,'table/'+last.id,'continuation'):'')+filters(groups,filter,'group')+'<div id="grid" class="scene-groups"></div>';
  // Keep all six sections mounted. Category chips locate, never filter.
  const sceneButton=s=>open(`${diagram(spread(s.id),'tiny')}<div><strong>${displayName(s.id)}</strong><p>${s.id==='sc18'?'心里有了一个选择，看看牌面更支持哪一边。':s.id==='sc13'?'投入了时间却总卡在同一处，看看复习时哪些方法值得调整。':esc(s.description)}</p><small>${D.size(s.id)} 张 ${session.data.drafts[s.id]?' · 已暂存':''}</small></div>`,'guide/'+s.id,'scene');
  $('#grid').innerHTML=Object.entries(groups).map(([key,label])=>{
@@ -546,7 +578,7 @@ function manual(changed=false){
    countEdit();
  }
  main.innerHTML=title('手动选牌',displayName(id),ReadingContext.focus(id,mode))+
- (D.isFree(id)?'<label>手上的问题（选填）<input class="search" id="hand-note" autocomplete="off" maxlength="100" placeholder="想用这组牌理清什么？" value="'+esc(query)+'"></label><p class="hint">按关键词对照情境，仅在当前页面使用。问题不会写入记录或分享，刷新后消失。</p>':'')+PocketLabels.editor(id,null,esc)+`<div class="hand" style="--n:${Math.min(n,5)}">${pos.map((p,i)=>`<div>${act((hand[i]?face(hand[i]):'<i>＋</i>')+PocketLabels.slot(id,PocketLabels.sessionNames(id),i,p.label,'small',esc),'choose:'+i,'slot')}${hand[i]?act(orientation(hand[i])+' ↻','flip:'+i,'quiet'):''}</div>`).join('')}</div>${act('解读这组牌','readhand','solid',pos.every((_,i)=>hand[i])?'':'disabled')}<p class="hint">点牌面可以换牌，点正逆位可以翻转。解读成功后会替换未完成的普通牌局，已保存的解读和日运不变。</p>`;
+ (D.isFree(id)?'<label>手上的问题（选填）<input class="search" id="hand-note" autocomplete="off" maxlength="100" placeholder="想用这组牌理清什么？" value="'+esc(query)+'"></label><p class="hint">按关键词对照情境，仅在当前页面使用。问题不会写入记录或分享，刷新后消失。</p>':'')+PocketLabels.editor(id,null,esc)+`<div class="hand" style="--n:${Math.min(n,5)}">${pos.map((p,i)=>`<div>${act((hand[i]?face(hand[i]):'<i>＋</i>')+PocketLabels.slot(id,PocketLabels.sessionNames(id),i,p.label,'small',esc),'choose:'+i,'slot')}${hand[i]?act(orientation(hand[i])+' ↻','flip:'+i,'quiet',hand[i].reversed?'data-side="reverse"':'data-side="upright"'):''}</div>`).join('')}</div>${act('解读这组牌','readhand','solid',pos.every((_,i)=>hand[i])?'':'disabled')}<p class="hint">点牌面可以换牌，点正逆位可以翻转。解读成功后会替换未完成的普通牌局，已保存的解读和日运不变。</p>`;
  PocketLabels.bind(id);
  coolDown('.hand button');
 }
@@ -917,7 +949,7 @@ document.addEventListener('click',e=>{
  case 'star':{
    const on=session.toggleSaved(id);
    if(on===undefined){toast('收藏未保存，请检查本机存储或刷新后再试。');break}
-   btn.textContent=on?'已收藏':'收藏';btn.setAttribute('aria-pressed',on);toast(on?'已收藏到牌库':'已取消收藏');break}
+   btn.textContent=on?'已收藏':'收藏';btn.setAttribute('aria-pressed',on);toast(on?'已收藏到牌库':'已取消收藏',true);break}
  case 'meaning':paperLayer('meaning',Number(v));break;
  case 'detailZoom':{
    const big=btn.closest('.reading-detail-portrait').classList.toggle('zoomed');

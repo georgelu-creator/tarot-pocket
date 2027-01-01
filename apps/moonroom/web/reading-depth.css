@@ -32,8 +32,8 @@
 .reading .prose{margin-top:10px}
 .reading .reading-jumps{display:flex;justify-content:space-around;align-items:center;gap:2px;min-height:48px;border-bottom:1px solid var(--line);margin-bottom:24px}
 .reading-jumps button{font-size:1rem;letter-spacing:.02em;padding:4px 7px;color:var(--purple)}
-.reading-jumps button:hover,.reading-index button:hover{background:#efe8f1}
-.reading-jumps button{font-weight:550}
+.reading-jumps button:hover,.reading-index button:hover{background:var(--active)}
+.reading-jumps button{font-weight:600;flex:1;min-height:var(--touch);border-radius:var(--control)}
 .reading .prose .links h3{font-size:1.09rem;color:var(--purple)}
 .reading .prose .prompt{font-size:clamp(1.32rem,3.5vw,1.6rem);line-height:1.55;font-weight:600;color:var(--ink);margin:22px 0}
 .reading-index{display:flex;flex-wrap:wrap;gap:8px 10px;margin:16px auto 20px}
@@ -54,8 +54,8 @@
 .position-tools,.end-reading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
 .historyrow .open-reading{display:inline-flex;align-items:center;color:var(--purple);gap:4px;min-height:24px}
 .historyrow .open-reading .icon{width:16px}
-.setting .roles.triplet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;columns:auto}
-.setting .roles.triplet li{padding-left:0}
+.setting .roles.triplet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;columns:auto;padding:0;list-style-position:inside}
+.setting .roles.triplet li{padding:0;text-wrap:balance;overflow-wrap:anywhere}.roles li::marker{color:var(--gold);font-weight:600}
 @media(max-width:480px){
  .reading .answer{padding:22px 20px 24px}
  .reading-story{font-size:1rem}

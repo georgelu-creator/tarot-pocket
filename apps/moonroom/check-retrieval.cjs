@@ -12,7 +12,11 @@ async function check(engine){
   await p.goto(url);
   await p.locator('.portal.sand').tap();
   await p.locator('[data-study=campus][data-value=today]').tap();
-  await p.locator('[data-ca=learn]').tap();
+  await p.getByRole('button',{name:'细节 3',exact:true}).waitFor();
+  assert.equal(await p.locator('main [data-ca=pin]:visible').count(),4);
+  assert.equal(await p.locator('main [data-ca=learn]:visible').count(),0);
+  assert.match(await p.locator('main h1').innerText(),/圣杯五.*找细节/);
+  assert(await p.locator('.ca-art img[src="assets/cards/c05.webp"]').evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
   const ids=await p.evaluate(()=>Curriculum.chapters.flatMap(t=>t.ids));
   assert.equal(new Set(ids).size,78);
   const primary=p.locator('main button.campus-go:visible');
@@ -58,7 +62,10 @@ async function check(engine){
      ensure(!stems.has(prompt),'prompt recycled '+prompt);
      stems.add(prompt);
      last=prompt;
-     if(get('trailChoices'))go('trailChoices');
+     if(get('trailChoices')){
+      go('trailChoices');
+      if(i===1||i===2)ensure(document.querySelector('main h2').textContent===prompt,'recall prompt changed at reveal');
+     }
      if(i===9){
       ensure(!get('trailPick')&&get('trailLock').disabled,'answer disclosed');
       go('trailPoint',2);go('trailLock');
@@ -81,14 +88,29 @@ async function check(engine){
       ensure(explanations.length===2&&explanations.every(x=>x.length>3)&&new Set(explanations).size===2,'missing contrast');
      }
      if(!row.ok&&(i===1||i===2)){
+      const detail=document.querySelector('main [role=status] details');
+      ensure(detail&&detail.querySelector('summary').innerText.includes('换题前'),'no guide before remediation');
+      if(!detail.open)detail.querySelector('summary').click();
       const text=document.querySelector('main [role=status]').innerText;
       ensure(text.includes('换题前')&&window.CardAnchors[id].every((x,n)=>
        text.includes(id==='p01'&&n===0?'刻着五角星的圆币':x[2])&&text.includes(x[3])),'remedial detail tested before teaching');
+     }
+     if(i===1&&!row.ok){
+      const prompt=document.querySelector('.ca-recap p')?.textContent;
+      ensure(prompt,'missing reciprocal lookup');stems.add(prompt);
+      const button=document.querySelectorAll('.ca-recap button')[2];
+      button.click();
+      ensure(button.getAttribute('aria-pressed')==='true'&&/^(再看区别。|对。)/.test(document.querySelector('.ca-recap [aria-live]').textContent),'reciprocal answer unavailable');
+     }
+     if(i===18){
+      ensure(row.side===(t.anchor===0?'u':'r')&&row.skill===4,'missed orientation not practiced');
+      ensure(row.ok===(a.picks[0]===t.anchor),'wrong continuation');
      }
      const step=t.step;calls++;
      primary();
      if(!row.ok&&t.mode==='course'){
       const x=state().activity.drill;
+      if(i===10)ensure(x.d==='r'&&x.anchor===(!a.picks.includes(1)?1:0),'unrelated picture after contrast');
       ensure(x.mode==='repair'&&i!==x.i&&step===x.step,'missing retry');
      }
     }

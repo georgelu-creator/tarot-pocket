@@ -1,22 +1,18 @@
 /* A paper surface shared by the journey, the table and its reading.
    The almanac and its detail dialog retain their own typesetting and inks. */
 :root {
-  --moon-ink:#302441;
-  --moon-brass:#785124;
+  --moon-ink:var(--ink);
+  --moon-brass:var(--gold);
   --moon-fine:#916a413c;
   --moon-surface:
-    radial-gradient(ellipse at 85% 12%,#dfd3ecad,transparent 62%),
+    radial-gradient(ellipse at 85% 12%,#e7d8eaad,transparent 62%),
     radial-gradient(ellipse at 8% 99%,#f2dfc5ad,transparent 58%),
     linear-gradient(126deg,#fffcf6,#f6f1f7);
-}
-/* Small labels can meet the mauve at the top of narrow screens. */
-.page:is(.study,.guide,.table,.result,.lib,.card,.manual,.records),.draw :is(.tit,.scene,.chip) {
-  --muted:#655a70;--gold:var(--moon-brass);
 }
 .guide .onvelvet,.result .answer,.study-shell .study-hero,.table .ritual-space {
   background:var(--moon-surface);
   color:var(--moon-ink);
-  box-shadow:inset 0 0 0 1px #63466f17,0 9px 24px -16px #4f385c4a;
+  box-shadow:inset 0 0 0 1px var(--line),0 9px 24px -16px #4f385c4a;
 }
 .guide .onvelvet::after,.result .answer::after {box-shadow:inset 0 0 0 1px var(--moon-fine)}
 .guide .outline>span {
@@ -31,21 +27,7 @@
 .study-shell {--s-ink:var(--ink);--s-muted:var(--muted);--s-accent:var(--purple)}
 .study-shell .study-hero h2 {color:var(--moon-ink)}
 .study-shell .study-hero .study-primary {background:var(--purple);color:white}
-.study-shell :is(.route-block,.route-list)[open]>summary {
-  background:radial-gradient(circle at 88% 105%,transparent 46px,var(--moon-fine) 47px,transparent 48px,transparent 59px,var(--moon-fine) 60px,transparent 61px),linear-gradient(117deg,#fffaf3,var(--wash));
-  color:var(--moon-ink);
-  box-shadow:inset 0 -1px 0 var(--moon-fine);
-}
-.study-shell :is(.route-block,.route-list)[open]>summary :is(small,.icon) {color:var(--trail)}
-/* The night class still controls immersive navigation and touch geometry. */
-body.night {
-  --line:inherit;--muted:inherit;--purple:inherit;--gold:var(--moon-brass);--ink:inherit;
-  color:var(--ink);
-  background:radial-gradient(ellipse at 92% 0%,#efe9f5,transparent 48vh),var(--paper);
-}
-.night .solid {background:var(--purple);color:white;box-shadow:0 3px 13px #4d31551a}
-.night .ghost {background:#fff9}
-.table .ritual-progress,.table .traybar,.table .fliprow figcaption,.table .ritual p {color:#5e5269}
+.table .ritual-progress,.table .traybar,.table .fliprow figcaption,.table .ritual p {color:var(--muted)}
 .ritual-progress li:not(:last-child)::after {background:var(--moon-fine)}
 .ritual-progress li>span {border-color:#998ba6}
 .ritual-progress .current,.table .pickstage>.kicker {color:var(--moon-brass)}
@@ -54,10 +36,10 @@ body.night {
 .ritual-space::after {background:#966c35}
 .ritual-space .kicker,.ritual-space .shuffle-stage-label,.ritual-space .ritual-controls button:last-child {color:var(--moon-brass)}
 .ritual-space .ritual-controls button:last-child::before {border-color:#a27b4c80}
-.ritual-space .ritual-guidance p,.ritual-space .cut-pile small,.ritual-space .ritual-controls button {color:#493858}
+.ritual-space .ritual-guidance p,.ritual-space .cut-pile small,.ritual-space .ritual-controls button {color:var(--ink)}
 .ritual-space button:focus-visible,.ritual-space .cut-pile:focus-visible .reading-back:last-of-type,
 .fan-widget button:focus-visible,.fan-widget input:focus-visible {outline-color:var(--purple)}
-.table .places i {border-color:#ac9fb8;color:#5e5269}
+.table .places i {border-color:#ac9fb8;color:var(--muted)}
 .table .places .target {border-color:#a07742;color:#62401d;background:#f7e6c8}
 .fan-widget {--fan-ink:var(--ink);--fan-gold:var(--moon-brass);--fan-hair:#63466f3d}
 .fan-choices,.fan-zoom {background:#fffaf8bd}
@@ -80,3 +62,16 @@ body.night {
 .page:not(.daily)~dialog::backdrop {background:#31233f61}
 .page:not(.daily)~dialog.zoom {background:var(--moon-surface);color:var(--moon-ink)}
 .page:not(.daily)~dialog.zoom .dismiss {background:#fffcf7f5;color:var(--purple);box-shadow:0 2px 8px #28153920}
+
+/* Reserve the printed plate even before the browser knows its dimensions.
+   Once decoded, each original keeps its own aspect ratio. */
+.daily .daily-cover img,.daily-detail .reading-detail-portrait img{aspect-ratio:auto 9 / 15.5}
+.daily-tile{border-color:var(--line);border-radius:var(--radius);background:var(--moon-surface)}
+.daily-tile>span:first-child,.daily-tile small{color:var(--gold)}
+.draw .spread-actions .ghost{background:var(--panel);border-color:var(--line)}
+.historyrow>strong{min-width:0;font:600 1.1rem/1.5 var(--font)}
+.historyrow small{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.stamp{font-variant-numeric:tabular-nums}
+.records :is([data-do^="remove:"],[data-do=forgetAll]){color:#8b4342}
+.records .historyrow{box-shadow:var(--shadow)}
+@media(hover:hover){:is(.scene,.historyrow,.daily-tile,.ghost,.chip:not([aria-pressed=true])):hover{border-color:#ac909c}}

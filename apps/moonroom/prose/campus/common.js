@@ -44,7 +44,27 @@ function tableLink(k,primary=false){
 }
 const sideName=d=>d==='r'?'逆位':'正位';
 const orientation=d=>d==='r'?'<small>按逆位解读。上下左右以把牌转正后看到的位置为准。</small>':'';
-const facts=(id,d)=>bank[id][d].map(g=>g[0]).join(' · ');
+// Retain the original bank for historic reports. Map reviewed index terms
+// to existing concepts only. Two synonyms still earn one concept.
+const wordAliases={
+ m00:{起点:1},m04:{责任:1},m07:{统合:1},m08:{温和坚定:2},m09:{探寻:2},
+ m12:{换视角:1,松手:2},m13:{转化:1},m14:{整合:0},m15:{受限:2},
+ m16:{冲击:0,结构失效:1,显露:2},m17:{修复:1},m20:{觉察:0,回应:2},
+ w03:{回响:1},w11:{新意:2},w12:{热烈:0,冒险:2},w13:{自在:2},s04:{整理:2},p13:{滋养基础:2}
+};
+function concepts(id,d){
+ const groups=bank[id][d];
+ if(id==='s06'&&d==='r')return [groups[0],groups[1],['难以告别','还没准备告别','尚未准备告别','不舍旧处','留恋过去','难舍旧事']];
+ if(d==='r'||!wordAliases[id])return groups;
+ const result=groups.map(row=>row.slice());
+ for(const [word,i] of Object.entries(wordAliases[id]))result[i].push(word);
+ return result;
+}
+function pendingTerm(id,d,value){
+ if(d==='u')return approvedCards[id].keywords.some(x=>E.form(x)===value);
+ return id==='s06'&&bank[id].r[2].some(x=>E.form(x)===value);
+}
+const facts=(id,d)=>concepts(id,d).map(g=>g[0]).join(' · ');
 const pins=id=>{
  const points=window.CardAnchors[id];
  if(id!=='p01')return points;
@@ -53,9 +73,9 @@ const pins=id=>{
 // Unfilled fields and unrecognised wording leave the recall unresolved.
 // A complete answer using other taught concepts remains evidence of a miss.
 const vocabulary=new Set(Object.values(bank).flatMap(b=>[...b.u,...b.r].flat().map(E.form)));
-function unresolved(g,values){
+function unresolved(g,values,id,d){
  return ![0,1,2].every(i=>E.form(values[i]))||
-  g.hit.some((j,i)=>j<0&&!vocabulary.has(E.form(values[i+1])));
+  g.hit.some((j,i)=>j<0&&(pendingTerm(id,d,E.form(values[i+1]))||!vocabulary.has(E.form(values[i+1]))));
 }
 const text=(id,d)=>window.practiceUnit(id,d==='r');
 const btn=(action,copy,value='',style='',attrs='')=>`<button type="button" data-ca="${action}" data-value="${esc(value)}" class="${style}" ${attrs}>${copy}</button>`;
@@ -66,12 +86,21 @@ const head=(note,title)=>`<small>${note}</small><h1>${title}</h1>`;
 const note=txt=>`<p class="ca-tint">${txt}</p>`;
 const grid=html=>`<div class="ca-row">${html}</div>`;
 const progress=(n,total)=>`<progress max="${total}" value="${n}" aria-label="进度"></progress>`;
-const art=(id,d='u',mask=false,focus=-1)=>`<div class="ca-art ${mask?'ca-mask':''} ${d==='r'?'ca-rev':''}">
+// Only cover printed rank and title. Keep the actual image clues in view.
+function printedBands(id){
+ if(id[0]==='m')return '';
+ if(id==='p01')return 'ca-no-number ca-path';
+ const n=Number(id.slice(1));
+ return n>=2&&n<=10?'ca-no-title':'ca-no-number';
+}
+const art=(id,d='u',mask=false,focus=-1)=>`<div class="ca-art ${mask?'ca-mask ca-recall '+printedBands(id):''} ${d==='r'?'ca-rev':''}">
  <img src="assets/cards/${id}.webp" alt="${mask?'待辨认牌面':label(id)} · ${sideName(d)}" width="210" height="350">
  ${focus<0?'':`<i aria-hidden="true" style="left:${pins(id)[focus][0]}%;top:${pins(id)[focus][1]}%"></i>`}</div>`;
-function draw(html,{keep=false,focus='',menu=true}={}){
+function draw(html,{keep=false,focus='',menu=true,current=''}={}){
  if(blocked)return;
- root.innerHTML=`<section class="study-shell study-focus campus">${menu?grid(link('leave','学牌首页')+link('home','进度与复习')+link('exams','独立考试')):''}
+ const tab=(key,title)=>btn(key,title,'','campus-link',key===current?'aria-current="page"':'');
+ const nav=menu?`<nav class="ca-row ca-menu" aria-label="学牌栏目">${tab('leave','学牌首页')+tab('home','进度与复习')+tab('exams','独立考试')}</nav>`:'';
+ root.innerHTML=`<section class="study-shell study-focus campus">${nav}
  ${reliable()?'':note('设备时间有变化。请核对后刷新，本次不增加独立证据。')}${html}</section>`;
  const box=root.firstElementChild;
  box.onclick=e=>{
@@ -148,8 +177,8 @@ function dashboard(){
   return [list(window.CoursePractice[k].title+' · '+(i===1?'试读':i===2?'独立判断':'换例补练'),'<p>'+q.question+'</p>'+layout+'<p>'+q.ask+'</p>'+note('当时选择 · '+q.answers[answer.pick].join('<br>'))+'<p>对照 · '+q.answers[q.answer].join('<br>')+'</p>'+btn('table','打开当前进度 · '+['完整示范','一起试读','独立解读','换例补练'][t.step],k))];
  }));
  draw(head('17 个主题 · 从单牌到解阵','进度与复习')+
-   `<div class="ca-panel"><small>新牌 ${today} / ${s.plan}　·　到期 ${queue.length} 项　·　单牌待补 ${misses.length} 项　解阵错因 ${wrong.length} 项</small>
-    ${progress(all.filter(p=>p.met).length,78)}<h2>${desk>=0?labelTable(desk):s.activity?'接着上次的进度':queueFirst?'先回想，再学新牌':nx&&today<s.plan?label(nx):nx?'回想一张学过的牌':'回顾与独立考试'}</h2>
+   `<div class="ca-panel"><small class="ca-counts"><span>新牌 ${today} / ${s.plan}</span> <span>到期 ${queue.length} 项</span> <span>单牌待补 ${misses.length} 项</span> <span>解阵错因 ${wrong.length} 项</span></small>
+    ${progress(all.filter(p=>p.met).length,78)}<h2>${desk>=0?labelTable(desk):s.activity?'已初识 '+all.filter(p=>p.met).length+' / 78 张':queueFirst?'先回想，再学新牌':nx&&today<s.plan?label(nx):nx?'回想一张学过的牌':'回顾与独立考试'}</h2>
     ${go('today',s.activity?'接着上次的进度':'继续今天课程')}</div>`+
    (drafts.length?list('未完成的解阵练习',drafts.map(k=>btn('table','继续 · '+labelTable(k),k)).join(''),true):'')+
    (wrong.length?list('解阵错因与补练　'+wrong.length,wrong.join('')):'')+
@@ -163,7 +192,7 @@ function dashboard(){
    list('每日新牌与导学',grid([2,3,4].map(n=>btn('plan',n+' 张'+(n===s.plan?' ✓':''),n)).join(''))+btn('guide','导学与诊断'))+
    '<h2>78 张进度</h2>'+chapters.map((t,i)=>list(`${i+1}　${t.title} · ${t.ids.filter(met).length}/${t.ids.length}`,
     `<p>${t.aim}</p>`+t.ids.map(id=>btn('detail',`<b>${label(id)}</b><small>${badges(all[ids.indexOf(id)])}</small>`,id)).join('')+
-     (t.ids.every(met)?btn('begin','主题小考','T'+i):'')+practiceLinks(i),nx&&!queue.length&&chapter(nx)===i)).join(''));
+     (t.ids.every(met)?btn('begin','主题小考','T'+i):'')+practiceLinks(i),nx&&!queue.length&&chapter(nx)===i)).join(''),{current:'home'});
 }
 function detail(id){
  nameShown(id);save();

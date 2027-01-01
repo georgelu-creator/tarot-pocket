@@ -1,4 +1,13 @@
 const unitInput=(v)=>v.split('-');
+// A longer, reversed prompt can put the enabled action underneath the tabs.
+// Only reveal it when the learner can keep the chosen answer in view too.
+function revealConfirmation(choice,action){
+ const tabs=document.getElementById('tabs');
+ if(!tabs||tabs.hidden||getComputedStyle(tabs).position!=='fixed')return;
+ const edge=tabs.getBoundingClientRect().top;
+ const shift=Math.ceil(action.getBoundingClientRect().bottom-edge+12);
+ if(shift>0&&shift<=choice.getBoundingClientRect().top-12)window.scrollBy({top:shift,behavior:'instant'});
+}
 function act(c,v,button){
  const a=s.activity, b=s.book, it=b?.items[b.pos], [id,d,skill]=unitInput(v);
  if(button&&a?.kind==='lesson'&&a.page&&!a.drill&&c!=='resume')save();
@@ -45,7 +54,12 @@ function act(c,v,button){
  case 'guide':return intro();
  case 'plan':s.plan=+v;save();return dashboard();
  case 'learn':return learn(v);
- case 'pin':a.pin=+v;save();const y=window.scrollY;activity();window.scrollTo(0,y);return;
+ case 'pin':{
+  const y=window.scrollY,refocus=button?.matches(':focus-visible');
+  inspectDetail(a,+v);a.pin=+v;if(!save())return;rememberHunt(a);activity();window.scrollTo(0,y);
+  if(refocus)root.querySelector('[data-ca="pin"][aria-pressed=true]')?.focus({preventScroll:true});
+  return;
+ }
  case 'skip':s.bypass=a.id;s.bypassAt=now();return startTrail(a.id,1);
  case 'forward':return startTrail(a.id,[0,1,4,8][a.page]);
  case 'train':return quiz(id,+d);
@@ -108,14 +122,14 @@ function act(c,v,button){
   if(a.reveal)return;
   const input=values();
   if(!input.some(Boolean)){root.querySelector('[role=alert]').hidden=false;return}
-  const g=E.grade(label(a.id),bank[a.id][a.d],a.terms=a.cue.kind==='name'?[label(a.id),...input]:input);
+  const g=E.grade(label(a.id),concepts(a.id,a.d),a.terms=a.cue.kind==='name'?[label(a.id),...input]:input);
   a.grade=g;a.reveal=true;
   const family=a.cue.family;
   const repeat=s.history.some(e=>e.family===family);
   for(const i of [0,1]){
    if(i===0&&(a.cue.kind==='name'||!a.terms[0])||i===1&&!a.terms.slice(1).some(Boolean))continue;
    const assisted=!eligible(a.id,a.d,i,now())||i===1&&(a.cue.kind==='name'||!eligible(a.id,a.d,0,now()));
-   const deferred=i===1&&unresolved(g,a.terms);
+   const deferred=i===1&&unresolved(g,a.terms,a.id,a.d);
    log(a.id,a.d,i,family,'recall',i?g.points===3:g.named,{certified:!deferred,assisted,repeat,terms:a.terms,...(deferred?{deferred:true}:{})});
   }
   nameShown(a.id);expose(a.id,a.d,[1,2,4],'回想核对');
@@ -132,11 +146,14 @@ function act(c,v,button){
   if(!it||!it.help||!(it.kind==='reserved'&&b.first&&b.cue===undefined||extraQuestion(it)?.spots))return;
   it.help[2]='文字辅助';if(!b.outside)it.help[5]='文字辅助';
   if(it.kind==='direction')it.help[4]='文字辅助';delete b.pick;save();return paper();
- case 'paperPick':
+ case 'paperPick':{
   b.pick=+v;save();
   for(const node of root.querySelectorAll('[data-ca=paperPick]'))node.setAttribute('aria-pressed',String(node===button));
   for(const node of root.querySelectorAll('[data-marker]'))node.classList.toggle('chosen',Number(node.dataset.marker)===b.pick);
-  root.querySelector('[data-ca=paperConfirm]').disabled=false;return;
+  const confirm=root.querySelector('[data-ca=paperConfirm]');
+  confirm.disabled=false;
+  revealConfirmation(button,confirm);return;
+ }
  case 'paperSkip':return paperStep(b.first?{terms:b.first,recalledAt:b.recalledAt,choice:b.cue}:{skipped:true});
  case 'paperOpen':return paperStep(values()[0]?{answer:values()[0]}:{skipped:true});
  case 'paperName':case 'paperBlank':{

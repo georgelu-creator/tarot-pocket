@@ -1142,13 +1142,23 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       pending().filter(id=>!touches.some(t=>t.id===id)).length;
     const dueFirst=due&&(snapshot.queueDay!==day||snapshot.queueCount<3);
     const hasRecall=desk!==undefined||offer>=0||current||snapshot.book||dueFirst||!next||count>=(snapshot.plan||3);
-    const caption=snapshot.book?'接着完成答卷':desk!==undefined?'继续 · '+window.CoursePractice[desk].title:current?'接着上一次的进度':dueFirst?'先回想到期的牌':offer>=0?'合起来读 · '+window.CoursePractice[offer].title:!next?'回想与独立考试':count>=(snapshot.plan||3)?'完成今日新牌，回想一张':!completed&&!snapshot.intro?'先看见，再解释':'下一张 · '+label(next);
-    return `<header class="study-heading"><h1>学牌之旅</h1><small>初识 ${completed} / 78</small></header>
-      <div class="campus-entry"><div><small>17 个主题 · 从单牌到解阵</small><h2>${caption}</h2>
-      <small>今日新牌 ${count} / ${snapshot.plan||3}　到期 ${due}　单牌待补 ${Object.keys(snapshot.mistakes||{}).length}</small></div>
-      ${button('campus','继续今天课程','campus-go','today')}
+    const fresh=!hasRecall&&!completed&&!snapshot.intro;
+    const step=current?.drill;
+    const lesson=current?.kind==='lesson';
+    const test=snapshot.book;
+    // Avoid revealing a name or a picture while a recall or a paper is open.
+    const hidden=test||desk!==undefined||current&&(!lesson||step&&!step.done&&(step.i===4||step.i===1&&!step.choices||step.mode==='review'||step.mode==='again'));
+    const preview=hidden?null:current?.id||(!hasRecall&&next);
+    const stage=step?['核心词','看图想词','从词找图','拆开牌名','结构词','正位示范','正位练习','逆位示范','逆位练习','换个现场','正逆对照'][step.step]:null;
+    const cursor=step&&stage?(step.done?step.ok?'查看反馈':'回看错因':step.mode==='repair'?'换题再练':step.picks.length?'接着作答':'继续')+' · '+stage:lesson?['看图找细节','读核心词','结构与示范','读逆位'][current.page]:'继续上次的练习';
+    const caption=test?'接着完成答卷':desk!==undefined?'继续 · '+window.CoursePractice[desk].title:current?cursor:dueFirst?'先回想到期的牌':offer>=0?'合起来读 · '+window.CoursePractice[offer].title:!next?'回想与独立考试':count>=(snapshot.plan||3)?'回想一张学过的牌':fresh?'第一课 · 圣杯五':'下一张 · '+label(next);
+    const meta=test?'已答 '+test.pos+' / '+test.items.length:preview&&current?label(preview)+(stage?' · '+(step.step+2)+' / 12':''):fresh?'17 个主题 · 从单牌到解阵':'今日新牌 '+count+' / '+(snapshot.plan||3)+(due?'　到期 '+due:'');
+    return `<header class="study-heading"><div><div class="kicker" aria-hidden="true">Journey</div><h1>学牌之旅</h1></div><small>初识 ${completed} / 78</small></header>
+      <div class="campus-entry"><div class="today-lesson">${preview?face(preview):''}<small>${meta}</small><h2>${caption}</h2>
+      ${fresh?'<p>数一数，几只倒下，几只还立着？</p>':current&&preview&&step?.done?'<p>'+(!step.ok?'从上次的解释接着练。':'看完解释，继续下一步。')+'</p>':''}</div>
+      ${button('campus',fresh?'开始今天课程':'继续今天课程','campus-go','today')}
       <div class="study-endlinks">${button('campus','进度与复习','campus-link','home')}${button('campus','独立考试','campus-link','exams')}</div></div>
-      ${course.expansion(!hasRecall)}
+      ${course.expansion(false)}
       <h2 class="campus-sub">查漏补缺</h2>
       ${button('campus',snapshot.runs?.some(r=>r.k==='I')?'查看入学诊断报告':'入学诊断 · 帮我找起点','campus-link','diagnose')}
       ${memory.menu()}
@@ -1510,14 +1520,14 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     const outside=show=>async value=>{
       const ticket=++pendingExit, page=root.firstElementChild;
       if(!window.TAROT_LEARNING_DEPTH){
-        window.TP.toast('正在打开练习…');
+        const ready=window.TP.toast('正在打开练习…',true);
         try{await window.TP.legacyLesson()}catch{
           if(ticket===pendingExit&&page===root.firstElementChild){
             window.TP.toast('练习未载入，请检查离线资源后再点一次。');
             if(!current&&!route)window.TP.startPreviews?.(page);
           }
           return;
-        }
+        }finally{ready?.()}
       }
       if(ticket===pendingExit&&page===root.firstElementChild)show(value);
     };

@@ -10,12 +10,13 @@ function decode(dictionary,payload){
  return JSON.parse(output.join(''));
 }
 
-// Only the two generated data declarations in each bundle are eligible.
+// Only the generated data declarations in each bundle are eligible.
 // Source comments, notices, license files and application logic stay intact.
-module.exports=function pack(first,second){
+module.exports=function pack(first,...more){
  const campus=first.startsWith('const bank=');
- const names=campus?['const bank','const transferCases']:['window.StudyIndex','window.PracticeRevisions'];
- const rows=[first,second].map((line,i)=>{
+ const names=campus?['const bank','const transferCases','const fieldnotes','const tableCases']:['window.StudyIndex','window.PracticeRevisions'];
+ assert.equal(1+more.length,names.length);
+ const rows=[first,...more].map((line,i)=>{
   const prefix=names[i]+'=';
   assert(line.startsWith(prefix)&&line.trimEnd().endsWith(';'),names[i]);
   const original=line.trimEnd().slice(prefix.length,-1),obj=JSON.parse(original);
@@ -45,6 +46,6 @@ module.exports=function pack(first,second){
  const expression='('+decode.toString()+')('+JSON.stringify(dictionary)+','+JSON.stringify(payload.join(''))+')';
  // Round-trip the exact code as emitted, including escaping of literal data.
  assert.equal(vm.runInNewContext('JSON.stringify('+expression+')'),json,'Learning data changed');
- const left=campus?'const [bank,transferCases]':';[window.StudyIndex,window.PracticeRevisions]';
- return '// Character dictionary for two JSON tables. See pack.cjs.\n'+left+'='+expression+';\n';
+ const left=campus?'const [bank,transferCases,fieldnotes,tableCases]':';[window.StudyIndex,window.PracticeRevisions]';
+ return '// Character dictionary for '+(campus?'four':'two')+' JSON tables. See pack.cjs.\n'+left+'='+expression+';\n';
 };

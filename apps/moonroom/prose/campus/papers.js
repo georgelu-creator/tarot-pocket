@@ -91,12 +91,14 @@ function exams(){
    (showWait?note('刚看过相关内容。最早 '+new Date(until).toLocaleString('zh-CN')+' 可以独立作答。保留题还未使用。'):'');
  };
  draw(head('独立考试','从诊断到闭卷')+
- note('可分次作答，交整卷前不揭答案。暂停后可退出考试页，保留题一经展示就不再用于新卷。查阅牌库、牌阵说明、速查表或解读后，本卷后续作答只计练习。打字只用于客观回忆和开放作答，跳过保留未测。')+
- exam('I')+list('主题小考 · 完成本主题后开放',chapters.map((_,i)=>exam('T'+i)).join(''))+
+ '<p>不确定从哪学？先用 6 张牌找起点。已经学过的内容可以直接测。</p>'+
+ exam('I')+note('可暂停。查阅牌库、牌阵说明、速查表或解读后，本卷后续作答只计练习。')+
+ list('答题和计分说明','<p>可分次作答，交整卷前不揭答案。暂停后可退出考试页，保留题一经展示就不再用于新卷。打字只用于客观回忆和开放作答，跳过保留未测。</p>')+
+ list('主题小考 · 完成本主题后开放',chapters.map((_,i)=>exam('T'+i)).join(''))+
  '<h2>阶段考</h2><p>累计 13、41、57、78 张。逐张回忆，另有结构与情境练习。</p>'+grid(stageEnds.map((_,i)=>exam('S'+(i+1))).join(''))+
- '<h2>期末</h2><p>完成 78 张初识后开放。A、B 各三场，每场 26 张。首考、补考与延迟卷分开记录。看过答案或提示后，相关保留卷会等满 24 小时再开放。看过报告也会重新计时。只做辨认仍会使用这份试卷，回忆单列为未测。</p>'+link('home','回课程练习')+link('exams','刷新开放时间')+
+ '<h2>期末</h2><p>完成 78 张初识后开放。A、B 各三场，每场 26 张。</p>'+list('补考与延迟卷怎么算','<p>首考、补考与延迟卷分开记录。看过答案或提示后，相关保留卷会等满 24 小时再开放。看过报告也会重新计时。只做辨认仍会使用这份试卷，回忆单列为未测。</p>')+link('home','回课程练习')+link('exams','刷新开放时间')+
  ['A','B','C','D'].map(exam).join('')+
- ['A','B'].map(k=>`<h2>${k} 卷后续</h2><p>${startDate(k)?(baseline(k)?'':'前两次时间异常，从恢复时重新等待。')+'7 日 '+stamp(startDate(k)+7*E.day)+' · 30 日 '+stamp(startDate(k)+30*E.day):'交卷后按真实时间开放。'}</p>`+['M','W','L'].map(n=>exam(n+k)).join('')).join(''));
+ ['A','B'].map(k=>`<h2>${k} 卷后续</h2><p>${startDate(k)?(baseline(k)?'':'前两次时间异常，从恢复时重新等待。')+'7 日 '+stamp(startDate(k)+7*E.day)+' · 30 日 '+stamp(startDate(k)+30*E.day):'交卷后按真实时间开放。'}</p>`+['M','W','L'].map(n=>exam(n+k)).join('')).join(''),{current:'exams'});
 }
 // New, stage-specific situations. A choice checks application with support,
 // never independent recall. The story is not used in teaching or final papers.
@@ -199,7 +201,7 @@ const observed={
 function recallView(id,d,n){
  const pair=Array.isArray(n)?n:[null,[0,3],[1,2],[1,3]][n%4];
  const clues=pair.map(i=>(observed[id]?.[i]||pins(id)[i][2]).replace('太阳正面朝外','圆形人脸向外').replace('施予者','站立者'));
- return note('根据两处画面描述回想牌名和两个词。锁定后再看原图与情境。')+
+ return note(d==='r'?'看两条线索，写牌名和两处逆位变化。锁定后看原图与情境。':'看两条线索，写牌名和两个核心词。锁定后看原图与情境。')+
   '<ol>'+clues.map(t=>'<li>'+t+'</li>').join('')+'</ol>';
 }
 // The order in the saved exam controls both the ring and the corresponding
@@ -222,16 +224,14 @@ function markerOffsets(id){
  });
 }
 function markedArt(it,spots){
- const {id,d,order}=it,rank=Number(id.slice(1));
- const count=id[0]!=='m'&&rank>=2&&rank<=10;
- const hideTop=id[0]==='m'||count;
+ const {id,d,order}=it;
  const offsets=markerOffsets(id);
  const rings=order.map((j,i)=>{
   const [x,y]=pins(id)[spots[j]];
   const [dx,dy]=offsets[spots[j]];
   return `<i data-marker="${i}" aria-hidden="true" class="${s.book.pick===i?'chosen':''}" style="left:${x}%;top:${y}%"><b style="left:${dx}px;top:${dy}px">${i+1}</b></i>`;
  }).join('');
- return `<div class="ca-art ca-mask ca-marked ${count?'ca-no-title':''} ${hideTop?'':'ca-no-number'} ${d==='r'?'ca-rev':''}">
+ return `<div class="ca-art ca-mask ca-marked ${printedBands(id)} ${d==='r'?'ca-rev':''}">
  <img src="assets/cards/${id}.webp" alt="待辨认牌面 · ${sideName(d)}，可切换文字辅助" width="210" height="350">${rings}</div>`;
 }
 let checkReference;
@@ -292,7 +292,9 @@ function paper(){
   if(!spots)html+=delayed?recallView(id,d,practice?(b.k[0]==='S'?[2,3]:[0,1]):n):art(id,d,true)+orientation(d);
   if(q||b.first||b.identify){
    const story=b.identify?'这幅图是哪张牌？':b.cue!==undefined?'刚选的细节是「'+pins(id)[b.cue][2]+'」。它与本课哪条象征解释相连？':q?q.prompt:bank[id].cases[n][1]+(bank[id].cases[n][1].endsWith('？')?'':' 哪处画面细节最能呼应这段经历？');
-   html+=`<h2>${story}</h2>`;
+   const aim=!q&&!b.identify&&b.cue===undefined&&id==='m01'&&n===3?' 这里看创意怎样回到原处。':'';
+   if(b.cue!==undefined)html+='<small>这一步回到原牌，按课内图像联想作答。故事里可以有不同的比喻。</small>';
+   html+=`<h2>${story}${aim}</h2>`;
    if(spots)html+=orientation(d)+(visual?markedArt(it,spots)+'<small>看圆圈所指的位置，点下方对应的编号。</small>':art(id,d,true)+note('已使用文字辅助。本题只记录辨认，已锁定的回想分保留。'));
    const choices=it.order.map((j,index)=>btn('paperPick',visual?String(index+1):b.identify?label(it.names[j]):b.cue!==undefined?pins(id)[it.meanings[j]][3]:q?q.answers[j][0]:pins(id)[j][2],index,'ca-choice',`aria-pressed="${b.pick===index}"`)).join('');
    html+=(visual?'<div class="ca-mark-keys">'+choices+'</div>':choices)+
@@ -343,13 +345,13 @@ function submit(){
    return {...base,correct};
   }
   if(kind==='open')return {...base,marks:[]};
-  const g=E.grade(label(id),bank[id][d],v.terms||[]);
+  const g=E.grade(label(id),concepts(id,d),v.terms||[]);
   if(!v.skipped&&v.terms?.some(Boolean)){
    if(v.terms[0])log(id,d,0,recallFamily,'test',g.named,{...attempt,assisted:aided(0),certified:independent});
    if(v.terms.slice(1).some(Boolean)){
-    const deferred=unresolved(g,v.terms);
+    const deferred=unresolved(g,v.terms,id,d);
     log(id,d,1,recallFamily,'test',g.points===3,{...attempt,assisted:!credit,repeat:reused,certified:credit&&!deferred,...(deferred?{deferred:true}:{})});
-    const contrast=E.grade(label(id),bank[id][d==='u'?'r':'u'],v.terms);
+    const contrast=E.grade(label(id),concepts(id,d==='u'?'r':'u'),v.terms);
     if(!deferred)log(id,d,4,recallFamily,'test',g.count===2&&contrast.count<2,{...attempt,assisted:aided(4)||!credit,certified:credit});
    }
   }
@@ -415,7 +417,7 @@ function report(k){
  }
  if(detailed&&independent.length)html+=note('独立回忆作答 '+independent.length+' / '+rows.length+' 张 · 缺项 '+incomplete+' 张 · 满分 '+result.full+' 张 · '+result.points+' / '+independent.length*3+(independent.length===78&&!incomplete&&r.valid?' · '+result.level:''));
  if(!detailed&&recall.length)html+=note('回忆待测 '+(recall.length-answered.length)+' 张'+(answered.length?' · 本轮实答 '+answered.length+' 张 · 答全 '+result.full+' 张 · 合计 '+attempted+' / '+answered.length*3:'')+'。只作练习记录。');
- if(detailed&&independent.length)html+=`<p>依据与回忆均通过 ${rows.filter(x=>x.proof).length} / ${rows.length}。待复核 ${rows.filter(x=>x.disputed||x.g.pending&&x.terms.slice(1).some(t=>E.form(t)&&!vocabulary.has(E.form(t)))).length}。依据有分歧时仅给参考，不记独立应用。</p>`;
+ if(detailed&&independent.length)html+=`<p>依据与回忆均通过 ${rows.filter(x=>x.proof).length} / ${rows.length}。待复核 ${rows.filter(x=>x.disputed||x.g?.pending&&x.g.hit.some((n,i)=>{const t=E.form(x.terms[i+1]);return n<0&&t&&(pendingTerm(x.id,x.d,t)||!vocabulary.has(t))})).length}。依据有分歧时仅给参考，不记独立应用。</p>`;
  if(compared&&compared.results.some(x=>x.points===3)&&independent.length){
    const old=compared.results.filter(x=>x.points===3);
    html+=note((compared.k[0]==='M'?'补考答全的 ':'首考答全的 ')+old.length+' 张中，本次仍答全 '+old.filter(x=>rows.some(y=>y.id===x.id&&y.points===3)).length+' 张。期间允许复习。');
