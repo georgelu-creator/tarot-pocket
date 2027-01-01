@@ -36,7 +36,7 @@ function tableLesson(k){
   if(!t.step)html+=note(lesson.fit)+'<p>'+lesson.limit+'</p>'+
    (missing.length?list('先补一张牌，或直接看示范',missing.map(id=>link('learn',label(id),id)).join('')):'');
   html+='<h2>'+q.question+'</h2><small>点牌看大图和方向</small>'+
-   '<div style="display:grid;grid-template-columns:repeat('+cols+',minmax(0,1fr));gap:4px;max-width:470px;margin:12px auto">'+q.cards.map(picture).join('')+'</div>'+
+   '<div style="display:grid;width:100%;grid-template-columns:repeat('+cols+',minmax(0,1fr));gap:4px;max-width:470px;margin:12px auto">'+q.cards.map(picture).join('')+'</div>'+
    '<div aria-live="polite"><b>'+selected+'</b>'+((seen&&q.reasons)?'<p>'+q.reasons[t.focus]+'</p>':'')+'</div>'+
    list('放大这张牌',art(id,r?'r':'u'));
   const why=()=>q.reasons.map((line,j)=>'<p><b>'+positions[j]+' · '+label(q.cards[j].slice(0,3))+(q.cards[j].endsWith('r')?'逆位':'正位')+'</b><br>'+line+'</p>').join('');
