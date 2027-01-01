@@ -13,9 +13,13 @@ Look for the plum highlight on the current page or selected option. On a phone, 
 - **Study (学牌)** uses one map for cards and spreads. Under **练习与资料** you’ll find placement, extra practice and the quick reference. Pausing a paper or going home preserves independent credit. Switching between **按主题** and **按牌找** keeps that credit. During a paused paper, either view requires confirmation before showing card images. Confirming **查看牌图，后续只计练习** or viewing a topic explanation, the deck, spread notes, a reference or a reading makes subsequent answers on that paper practice only.
 - **Deck (牌库)** lets you search and bookmark cards, change orientation, and explore imagery, meanings, topics, correspondences and sources. The grid loads artwork in small batches. Open a card without waiting for the rest of the deck.
 
-All four destinations stay available during lessons on mobile. If an older installation still hides the tabs, save the paper and open the [updated home page](https://tarot.georgelu.cn/?edition=c374ea609875bd) online. If the page and offline versions differ, close all tabs and windows for this site while online, then reopen it in the same browser. Check **离线与来源** on Home before going offline. Keep your site data.
+All four destinations stay available during lessons on mobile. If an older installation still hides the tabs, save the paper and open the [updated home page](https://tarot.georgelu.cn/?edition=dfd1e9cebbf39f) online. If the page and offline versions differ, close all tabs and windows for this site while online, then reopen it in the same browser. Check **离线与来源** on Home before going offline. Keep your site data.
 
 ## Continue where you left off
+
+**Try a round.** In the Six of Swords lesson, look at what the passengers are taking with them. Turn over the crop of the six swords and consider why the past might travel with them. Close the explanation, recall the idea and pick the detail that supports it. A ring shows your choice on the card.
+
+Now someone switches to a budgeting app but keeps an old ledger page tucked behind the phone. Which part of the picture fits that detail? Tap a sentence to place it in the highlighted slot. Tap a filled slot to change your answer. Check the reasoning for each match, then continue. A first pass counts as an introduction. You'll revisit the card later for recall.
 
 Choose **学牌 → 开始今天课程** on your first visit, then **继续今天课程** to resume. New learners start by looking closely at the Five of Cups. Return to a paused paper, an unfinished exercise or a due review. If you already know some cards, pick any lesson in the 17 themes or try the placement check (入学诊断). Both routes use the same progress.
 
@@ -57,11 +61,11 @@ A missed answer gets specific feedback and a different case to try. Use **保存
 
 “Older course” refers to earlier lessons within this website. Records from version 2.5.0 and the GitHub Pages site are stored separately and do not migrate automatically.
 
-## Source and builds · 2027-01-01 (UTC+8)
+## Source and builds · 2027-01-02 (UTC+8)
 
 | Target | Source | What it builds |
 | --- | --- | --- |
-| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-c374ea609875bd`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-c374ea609875bd) · [`7ab00cf`](https://github.com/georgelu-creator/tarot-pocket/commit/7ab00cf9f5e5845a3ce503005c4e82f4d85b7cf9) | Web build `c374ea609875bd` |
+| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-dfd1e9cebbf39f`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-dfd1e9cebbf39f) · [`3518a36`](https://github.com/georgelu-creator/tarot-pocket/commit/3518a3691b6e2fa44cb981650c0656dbc68edb0e) | Web build `dfd1e9cebbf39f` |
 | Standalone H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | Touch card fan and spread navigation for the mobile web client. Source only. |
 | `main` | [Development guide](docs/DEVELOPMENT.md) | Earlier 2.3.5 code and the GitHub Pages compatibility entry, which forwards to the live website. |
 
@@ -72,13 +76,13 @@ The release branches preserve separate snapshots. Earlier snapshots include the 
 Use Node.js 24 to build and Python 3 to preview. The web build uses Node's built-in modules.
 
 ```sh
-git clone --single-branch --branch release/moonroom-c374ea609875bd https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+git clone --single-branch --branch release/moonroom-dfd1e9cebbf39f https://github.com/georgelu-creator/tarot-pocket.git tarot-web
 cd tarot-web
 node apps/moonroom/build.cjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-Open [localhost](http://127.0.0.1:8080/) and look for `c374ea609875bd` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
+Open [localhost](http://127.0.0.1:8080/) and look for `dfd1e9cebbf39f` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
 
 ### Build the standalone H5 client
 
