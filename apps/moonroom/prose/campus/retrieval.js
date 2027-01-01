@@ -293,25 +293,67 @@ function readingSources(id,d){
   '<p>Joan Bunning 的课程提供花色和逆位的教学参照。具体中文用词、案例和练习由本课编写。</p>'+
   cite('https://www.learntarot.org/less3.htm','第 3 课 · 花色与元素')+cite('https://www.learntarot.org/less17.htm','第 17 课 · 逆位'));
 }
-function drillIntro(id,i){
+// A lesson phrase and an observation pin describe the same picture in
+// different words and orders. Indices refer to the four observation pins.
+// Zero marks a separate point on the original illustration.
+const linkPositions={
+ m:'124 143 132 342 324 134 124 342 231 421 123 213 234 231 123 310 123 134 124 132 132 143',
+ c:'312 302 124 423 342 142 214 420 132 134 124 124 124 312',
+ w:'124 314 423 413 123 123 321 134 103 024 213 124 134 134',
+ s:'324 123 213 234 124 134 432 213 021 123 314 120 214 314',
+ p:'134 234 231 123 143 124 214 124 214 124 123 124 134 124'
+};
+const extraDetails={m15:[45,65],c02:[52,42],c08:[36,55],s09:[48,60],s12:[85,28],w09:[63,34],w10:[60,58]};
+function linkPoint(id,j){
+ const pos=Number(id.slice(1))-(id[0]==='m'?0:1);
+ const n=Number(linkPositions[id[0]].split(' ')[pos][j]);
+ return n?pins(id)[n-1]:extraDetails[id];
+}
+function detailTile(id,[x,y],side){
+ // Centre the fragment, keeping a complete tile at the edge of the card.
+ const left=Math.min(100,Math.max(0,(x*3-50)/2));
+ const top=Math.min(100,Math.max(0,(y*6-50)/5));
+ return '<span class="ca-piece'+(side==='r'?' ca-rev':'')+'" aria-hidden="true" style="background-image:url(assets/cards/'+id+'.webp);background-position:'+left+'% '+top+'%"></span>';
+}
+function clueDeck(id,f){
+ return '<div class="ca-memory">'+art(id)+'<div><b>'+f.hook+'</b><h2>'+facts(id,'u')+'</h2><p>'+f.why+'</p></div></div>'+
+  '<small>点图翻开，看看画面和词怎么连起来</small><div class="ca-cards">'+
+  f.links.map(([what,word,why],k)=>'<details class="ca-turn"><summary>'+detailTile(id,linkPoint(id,k))+'<span>'+esc(what)+'</span><b>'+esc(word)+'</b></summary><p>'+esc(why)+'</p></details>').join('')+'</div>';
+}
+// Only the focus of an edit is temporary. Every filled socket is an
+// ordinary answer in this exact lesson and survives pause, export and reload.
+const edits=new WeakMap();
+function evidenceRack(t,q){
+ const slots=t.targets.map((k,n)=>{
+  const placed=n<t.picks.length,active=(edits.get(t)??t.picks.length)===n;
+  const sig=placed?'ABC'[t.order.indexOf(t.picks[n])]:'·';
+  return btn('trailSlot','<b>'+sig+'</b>'+esc(q.targets[k]),n,'ca-socket',
+    'aria-pressed="'+active+'" '+(placed?'':'disabled')+' aria-label="'+esc(q.targets[k])+'，'+(placed?'已放 '+sig+'，点按换一句':'待放入')+'"');
+ }).join('');
+ const n=edits.get(t)??t.picks.length;
+ return '<div class="ca-cards ca-rack">'+slots+'</div>'+
+  '<h3>'+(n<3?(edits.has(t)?'换一句 · ':'第 '+(n+1)+' 处 · ')+q.targets[t.targets[n]]:'三处都选好了')+'</h3>'+
+  '<small>'+(t.picks.length===3?'点上方任一格可以改配。':'点一句放进亮格。同一句可多次使用。')+'</small>';
+}
+
+function drillIntro(id,i,next){
  const f=fieldnotes[id];
- if(i===0)return art(id)+note(f.hook)+'<h2>'+facts(id,'u')+'</h2><p>'+f.why+'</p>'+
+ if(i===0)return clueDeck(id,f)+next+
   list(lessonLens(id).question,'<p>'+lessonLens(id).bridge+'</p>')+
-  '<div class="ca-links"><small>用画面帮助联想</small>'+f.links.map(([what,word])=>'<p>'+what+' → <b>'+word+'</b></p>').join('')+'</div>'+
   studyWords(id,'u')+
   list('词义与例句','<p>以下是帮助理解的联想，回想时从上面的词组中选词。</p><p>'+text(id,'u').teach[0]+'</p>'+window.WordBridge[id].map(([word,line])=>list(word,'<p>'+line+'</p>')).join(''))+
   readingSources(id,'u');
  if(i===3){
   const {root,explain}=lessonLens(id);
   return art(id)+note(root)+'<p>'+structure(id)+'</p>'+(explain?'<p>'+explain+'</p>':'')+
-   list('回到图上看四处细节',pinLegend(id));
+   next+list('回到图上看四处细节',pinLegend(id));
  }
- if(i===5)return art(id)+note(f.example)+
+ if(i===5)return art(id)+note(f.example)+next+
   list('再看一个例子','<p>'+text(id,'u').teach[1]+'</p><p>'+window.Transfer[id].scene+'</p>'+note(window.Transfer[id].reason))+
   list('换到不同位置',['现状','阻碍','建议'].map((x,i)=>'<p>'+x+' · '+roleNotes[id][['state','obstacle','advice'][i]]+'</p>').join(''))+
   '<small>这是现代情境示范。接下来换个故事，为三种读法各找一句依据。</small>';
- return art(id,'r')+note('逆位可以怎样变化 · '+facts(id,'r'))+'<p>'+f.turn+'</p>'+teachTurn(id)+
-  '<h2>换到生活里</h2><p>'+f.reverse+'</p><h2>容易误读的地方</h2>'+note(f.trap)+studyWords(id,'r')+
+ return '<div class="ca-memory">'+art(id,'r')+'<div><h2>'+facts(id,'r')+'</h2><p>'+f.turn+'</p></div></div>'+
+  note(f.reverse)+'<p><b>容易误读的地方</b> · '+f.trap+'</p>'+next+list('换个条件，再看变化',teachTurn(id))+studyWords(id,'r')+
   list('还有哪些可能','<p>'+text(id,'r').teach.join('</p><p>')+'</p><small>情境是帮助理解变化的象征解释，不能预测实际结果。</small>')+readingSources(id,'r');
 }
 function revisitCue(id,t,q){
@@ -399,13 +441,13 @@ function trailPage(a,keep=false,lecture=false){
  const derived=i===12&&(t.mode==='course'||t.story);
  let html=lessonHead(id,t.step,derived?'把结构用到故事里':i===18&&t.d==='r'?'换一幕 · 辨认方向':trailSteps[i]||drillTitle[i],hidden,t.mode,i===10||i===18&&t.d==='r'&&t.anchor===2?'正逆对照':q?sideName(d):'');
  const leave=saveLink();
- if(!q)return draw(html+drillIntro(id,i)+go(lecture?'forward':'trailNext',({0:'合上讲解，试着回想',3:'试着补出结构词',5:'我来读正位',7:'我来读逆位'})[i])+leave);
+ if(!q)return draw(html+drillIntro(id,i,go(lecture?'forward':'trailNext',({0:'合上讲解，试着回想',3:'试着补出结构词',5:'我来读正位',7:'我来读逆位'})[i]))+leave);
  const cue=transferCases[id].cue;
  if(i===9&&t.visual===undefined){
   const pic=pins(id);
-  html+=art(id,'u')+'<h2>先想画面，再读故事</h2><p>'+transferCases[id].scene+'</p>'+note(cue[0]);
+  html+=art(id,'u',false,t.point??-1)+'<h2>先想画面，再读故事</h2><p>'+transferCases[id].scene+'</p>'+note(cue[0]);
   const selected=t.point!==undefined;
-  html+=t.choices?t.visualOrder.map((k,j)=>btn('trailPoint',(t.point===k?'✓ ':'')+pic[k][2],j,'ca-choice','aria-pressed="'+(t.point===k)+'"')).join('')+
+  html+=t.choices?'<div class="ca-cards ca-four">'+t.visualOrder.map((k,j)=>btn('trailPoint',detailTile(id,pic[k])+(t.point===k?'✓ ':'')+pic[k][2],j,'ca-choice','aria-pressed="'+(t.point===k)+'"')).join('')+'</div>'+
    '<small role="status">'+(selected?'已选一处。下一步读完整故事，再一起核对。':'选择一处课中学过的图像细节。')+'</small>'+
    btn('trailLock','记下这处，读下半题','','campus-go',selected?'':'disabled'):go('trailChoices','想好了，找出那处细节');
   if(t.hint)html+=note(pic[cue[1]][3]);
@@ -414,20 +456,30 @@ function trailPage(a,keep=false,lecture=false){
  const reveal=t.done||t.choices||q.targets||q.multi||i===9||i===13;
  const rows=q.options;
  const paired=q.targets;
- const target=paired?t.targets[Math.min(picks.length,2)]:0;
- html+=art(id,d,hidden,q.focus??-1)+orientation(d);
+ const picture=i===2||i===14;
+ const tile=k=>i===2?linkPoint(id,k):pins(id)[k];
+ let face=art(id,d,hidden,q.focus??-1);
+ if(picture&&picks.length){
+  const [x,y]=tile(picks[0]);
+  face=face.replace('</div>','<i aria-hidden="true" style="left:'+x+'%;top:'+y+'%"></i></div>');
+ }
+ const rack=paired&&!t.done;
+ if(rack)html+='<div class="ca-scene">'+face+'<h2>'+q.prompt+'</h2></div>'+orientation(d);
+ else html+=face+orientation(d);
  if(i===9&&d==='r')html+='<small>故事里的动作变化是假设。逆位不改变原画。</small>';
  if(i===1&&!t.done)html+=reveal?'<small>先选图像对应的联想，提交后核对核心词。</small>':'<p class="ca-look">先想牌名和两个核心词，再用画面找依据。</p>';
- html+='<h2>'+q.prompt+'</h2>';
+ if(!rack)html+='<h2>'+q.prompt+'</h2>';
  if(i===4&&!t.done)html+='<small>先想牌名，再用课上学过的元素、宫廷称呼或大牌编号回答。</small>';
  if(t.hint)html+=note(q.tip);
  if(t.done){
   const why=k=>'<p><b>'+rows[k][0]+'</b><br>'+rows[k][2]+'</p>';
   let report=i===1?'<p>核对刚才想的词 · '+facts(id,'u')+'</p>':'';
   if(paired){
-   report=t.targets.map((k,j)=>{
+   report='<b>三处依据 · 对上 '+t.targets.filter((k,j)=>picks[j]===k).length+' 处</b>'+t.targets.map((k,j)=>{
     const v=picks[j];
-    return '<h3>'+paired[k]+'</h3><p>'+(v===k?'✓ 对上了':'你选的「'+rows[v][0]+'」更符合「'+paired[v]+'」。')+'</p>'+why(k);
+    return '<div class="ca-match"><b>'+(v===k?'✓ ':'↺ ')+paired[k]+'</b>'+
+     (v===k?'':'<p>你选的「'+rows[v][0]+'」更符合「'+paired[v]+'」。</p>')+
+     '<p>'+rows[k][0]+' · '+rows[k][2]+'</p></div>';
    }).join('');
    const drill=fieldnotes[id][d];
    report+=list('换个问法，抓住重点','<p>'+drill[0]+'</p><p>'+drill[1][0]+' · '+drill[1][1]+'</p>');
@@ -462,17 +514,17 @@ function trailPage(a,keep=false,lecture=false){
   html+=i===4?'<label>填一个结构词，也可以直接点选<input autocomplete="off" maxlength="20" value="'+esc(t.draft||'')+'"></label>'+go('trailCheck','核对填空')+btn('trailChoices','换成点选'):
    go('trailChoices','想好了，选出对应的'+(i===2||i===14?'画面':i===1?'意思':'依据'));
  }else{
-  if(paired){
-   html+='<p>给三种读法各找一句依据。每次都可以选任意一句。</p>'+
-    t.targets.slice(0,picks.length).map((k,n)=>'<p>'+paired[k]+' → '+rows[picks[n]][0]+'</p>').join('')+
-    '<h3>'+(picks.length<3?'第 '+(picks.length+1)+' 处 · '+paired[target]:'三处都选好了')+'</h3>';
-  }
+  if(paired)html+=evidenceRack(t,q);
   const ready=paired?picks.length===3:picks.length>0;
-  html+=order.map((k,j)=>{
+  const answers=order.map((k,j)=>{
    const mark=paired?false:picks.includes(k);
-   return btn('trailPick',(mark?'✓ ':'')+rows[k][0],j,'ca-choice','aria-pressed="'+mark+'" '+(paired&&ready?'disabled':''));
-  }).join('')+'<small role="status">已选 '+picks.length+(paired?' / 3':q.multi?' 项 · 可多选':' / 1')+'</small>'+
-   (paired&&picks.length?btn('trailUndo','撤回上一处'):'')+btn('trailCheck','核对答案','','campus-go',ready?'':'disabled');
+   const piece=picture?detailTile(id,tile(k),d):'';
+   const letter=paired?' data-piece="'+'ABC'[j]+'" aria-label="'+'ABC'[j]+' '+esc(rows[k][0])+'"':'';
+   return btn('trailPick',piece+(mark?'✓ ':'')+rows[k][0],j,'ca-choice','aria-pressed="'+mark+'"'+letter+(paired&&ready&&!edits.has(t)?' disabled':''));
+  }).join('');
+  html+=(picture||i===1?'<div class="ca-cards'+(i===14?' ca-four':'')+'">'+answers+'</div>':answers)+
+   '<small role="status">已选 '+picks.length+(paired?' / 3':q.multi?' 项 · 可多选':' / 1')+'</small>'+
+   (paired&&picks.length?btn('trailUndo','撤回上一处'):'')+btn('trailCheck','核对答案','','campus-go',ready&&!edits.has(t)?'':'disabled');
  }
  draw(html+(!t.hint?link('trailHint','看一条线索'):'')+link('trailPass','跳过此题，留到下次')+leave,{keep,focus:keep?'':paired&&picks.length?'h3':reveal&&t.choices?'h2':''});
  const input=root.querySelector('input');
@@ -560,15 +612,24 @@ function trailAction(a,action,v){
  case 'trailLock':if(t.point===undefined)return;t.visual=t.point;break;
  case 'trailChoices':t.choices=true;break;
  case 'trailHint':t.hint=true;expose(id,t.d,[1,2,4,5,q.skill],'随堂提示');break;
- case 'trailUndo':t.picks.pop();break;
+ case 'trailSlot':
+  if(!q.targets||!Number.isInteger(+v)||+v<0||+v>=t.picks.length)return;
+  if(edits.get(t)===+v)edits.delete(t);else edits.set(t,+v);
+  return trailPage(a,true);
+ case 'trailUndo':edits.delete(t);t.picks.pop();break;
  case 'trailPick':{
   const k=t.order[+v];
-  if(q.targets){if(t.picks.length<3)t.picks.push(k)}
+  if(q.targets){
+   if(edits.has(t)){t.picks[edits.get(t)]=k;edits.delete(t)}
+   else if(t.picks.length<3)t.picks.push(k);
+   else return;
+  }
   else if(q.multi){const j=t.picks.indexOf(k);if(j<0)t.picks.push(k);else t.picks.splice(j,1)}
   else t.picks=[k];
   break;
  }
  case 'trailCheck':
+  if(edits.has(t))return;
   if(q.keys&&!t.choices){
    const given=values()[0]?.trim();
    if(!given||/[<>]/.test(given))return window.TP.toast('可以写一个词，也可以换成点选');
@@ -578,9 +639,13 @@ function trailAction(a,action,v){
  default:return;
  }
  if(!save())return;
- const held=action==='trailPoint'||action==='trailPick'&&!q.targets;
+ const held=action==='trailPoint'||action==='trailPick'||action==='trailUndo';
  trailPage(a,held);
- if(held){
+ if(held&&q.targets){
+  const box=root.querySelector('.ca-rack'),submit=root.querySelector('button.campus-go:enabled');
+  if(submit)revealConfirmation(box,submit);
+  else if(box.getBoundingClientRect().top<0)box.scrollIntoView({block:'start'});
+ }else if(held){
   const picked=root.querySelector('.ca-choice[aria-pressed=true][data-value="'+v+'"]');
   const check=root.querySelector('button.campus-go:enabled');
   if(picked&&check)revealConfirmation(picked,check);

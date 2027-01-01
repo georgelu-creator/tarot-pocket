@@ -396,3 +396,55 @@ header.study-heading small {align-self:end;padding:5px 10px;border-radius:30px;b
 .campus .ca-hunt:not([data-picture=ready])::after{content:"正在加载牌图…";position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:10px;background:var(--soft);color:var(--muted);font-size:var(--label)}
 .campus .ca-hunt[data-picture=retry]::after{content:"牌图未载入，点此重试"}
 .campus .ca-hunt:not([data-picture=ready])+.ca-row .ca-tile{opacity:.65}
+
+/* One-card recall. The fragment grid and the evidence tray share the
+   original answer buttons; the same lesson remains usable without motion. */
+.campus .ca-memory{display:grid;grid-template-columns:min(30%,128px) minmax(0,1fr);gap:15px;align-items:center}
+.campus .ca-memory .ca-art{width:100%}
+.campus .ca-memory b,.campus .ca-win span{color:var(--gold);font-size:14px}
+.campus .ca-memory h2{margin:4px 0 6px;font-size:19px}
+.campus .ca-memory p,.campus .ca-turn p{font-size:15px;line-height:1.55}
+.campus .ca-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+.campus .ca-four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.campus .ca-piece{display:block;width:100%;aspect-ratio:6/5;background-repeat:no-repeat;background-size:300% 600%;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);margin-bottom:7px}
+.campus .ca-turn,.campus .ca-cards button{background:var(--panel);border:1px solid var(--line);border-radius:13px;min-width:0;box-shadow:0 3px 8px #42244709}
+.campus .ca-turn{overflow:hidden;padding:0}
+.campus .ca-turn summary,.campus .ca-cards button{display:block;list-style:none;position:relative;cursor:pointer;text-align:center;overflow-wrap:anywhere;padding:7px;font-size:15px;line-height:1.4}
+.campus .ca-turn summary:after,.campus .ca-turn summary::-webkit-details-marker{display:none}
+.campus .ca-turn b{display:block;border-top:1px solid var(--line);color:var(--accent);padding:6px 0 3px;margin-top:7px}
+.campus .ca-turn[open] .ca-piece{display:none}
+.campus .ca-turn[open]{background:var(--soft);border-color:var(--gold)}
+.campus .ca-turn[open] p{padding:0 8px 10px;font-size:14px}
+.campus .ca-cards button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--accent);background:var(--active);border-color:var(--accent);color:var(--accent)}
+.campus .ca-four .ca-choice{display:grid;grid-template-columns:42px minmax(0,1fr);gap:7px;align-items:center;text-align:left}
+.campus .ca-four .ca-piece{width:42px;margin:0}
+.campus .ca-socket b,.campus button[data-piece]:before{display:inline-grid;place-items:center;min-width:24px;height:24px;font:600 15px var(--serif);border-radius:7px;background:var(--soft);color:var(--accent);border:1px solid var(--line)}
+.campus button[data-piece]:before{content:attr(data-piece);margin-right:8px}
+.campus .ca-socket b{display:grid;width:26px;margin:0 auto 5px}
+.campus .ca-cards .ca-socket:disabled{border-style:dashed;color:var(--ink);cursor:default}
+.campus .ca-socket[aria-pressed=true] b{color:white;background:var(--accent)}
+.study-shell.campus:has(.ca-four)>.ca-art:not(.ca-marked){width:min(28%,106px)}
+.campus .ca-scene{display:grid;grid-template-columns:min(22%,82px) 1fr;align-items:center;gap:12px}
+.campus .ca-scene .ca-art{width:100%;margin:0}
+.campus .ca-scene h2{font-size:17px;line-height:1.52}
+.campus .ca-match{border-top:1px solid var(--line);padding-top:9px}
+.campus .ca-match p{font-size:15px;line-height:1.55;margin-top:3px}
+.campus .ca-cards .ca-choice{min-height:46px}
+.campus .ca-socket:enabled:not([aria-pressed=true]) b{background:var(--active)}
+.campus:has(.ca-rack)>.ca-choice{padding:9px 12px}
+.campus:has(.ca-rack)>.ca-choice:disabled{color:var(--ink)}
+.campus .ca-win{padding:16px;display:grid;gap:5px;text-align:center;border:1px solid var(--line);background:linear-gradient(130deg,var(--panel),var(--active));border-radius:var(--control)}
+.campus .ca-win b{font:600 20px var(--serif);color:var(--accent)}
+.campus .ca-win b:before,.campus .ca-win b:after{content:'✦';margin:0 9px;color:var(--gold);font-size:13px}
+@media (max-width:360px){
+ .campus .ca-cards{gap:5px}
+ .campus .ca-turn summary,.campus .ca-cards button{padding:5px;font-size:14px}
+ .campus .ca-four .ca-choice{grid-template-columns:34px minmax(0,1fr);gap:5px}
+ .campus .ca-four .ca-piece{width:34px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .campus .ca-turn[open],.campus .ca-socket[aria-pressed=true] b{animation:ca-flip .2s ease-out}
+ .campus .ca-cards .ca-choice[aria-pressed=true],.campus .ca-win{animation:ca-arrive .24s ease-out}
+ @keyframes ca-flip{from{transform:perspective(540px) rotateY(60deg)}}
+ @keyframes ca-arrive{from{transform:translateY(4px) scale(.97)}}
+}

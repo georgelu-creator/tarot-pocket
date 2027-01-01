@@ -404,11 +404,15 @@ function milestone(k,txt){
  return run(k)?btn('report',txt+' · 查看报告',k):allowed(k)?btn('begin',txt,k):link('exams',txt+' · 查看开放时间');
 }
 function finish(id){
+ const first=!met(id);
  const resume=settle(id);
  for(const d of ['u','r'])if(!s.touches[id+d+'1'])s.touches[id+d+'1']={id,side:d,skill:1,due:now()+E.day,step:0,misses:0};
  save();
  const nx=next(),t=chapter(id),desk=resume?-1:recommendedTable(),weak=Object.values(s.mistakes).filter(x=>x.id===id);
- draw(head((met(id)?'初识':'未完成')+' · '+ids.filter(met).length+' / 78',label(id)+' · 本课结束')+progress(ids.filter(met).length,78)+
+ const group=chapters[t].ids,done=group.filter(met).length;
+ const win=first&&met(id)?'<div class="ca-win"><b>'+(done===group.length?'这个主题的牌都见过了':label(id)+' · 初识完成')+'</b><span>'+esc(chapters[t].title)+' · '+done+' / '+group.length+'</span>'+
+  '<small>先记作初识。隔日回想再看记住了多少。</small></div>':'';
+ draw(win+head((met(id)?'初识':'未完成')+' · '+ids.filter(met).length+' / 78',label(id)+' · 本课结束')+progress(ids.filter(met).length,78)+
   note(!met(id)?'跳过了教学，练习已记录。可回看本课补完初识。':weak.length?'建议再练 '+[...new Set(weak.map(x=>sideName(x.side)+E.names[x.skill]))].join('、')+'。已经记下，可以先往前走。':'明天再独立回想一次。学完本课只记初识。')+
   (met(id)?'<div class="ca-summary"><b>'+fieldnotes[id].hook+'</b><p>'+closeReading[id][1]+'</p><p>转到逆位 · '+fieldnotes[id].turn+'</p></div>':'')+
   (resume?'':desk>=0?tableLink(desk,true):nx&&nx!==id?'<p class="ca-look">'+label(nx)+' · '+closeReading[nx][0]+'</p>':'')+

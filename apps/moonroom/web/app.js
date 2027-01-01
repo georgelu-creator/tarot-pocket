@@ -131,13 +131,14 @@ function startPreviews(container){
 }
 const legacyLesson=()=>load('learning-depth');
 const lesson=async target=>{await Promise.all([target==='campus'?null:legacyLesson(),load('walkthrough'),load('transfer'),load('bridges'),load('practice-prompts'),load('curriculum'),load('spread-lessons'),load('chapter-cases'),load('chapter-matrix'),load('chapter-path'),load('course'),load('fresh-cases'),load('studio-play')]);
- await load('study');
+ const menu=load('study');
  // Prime the main course when its menu opens. CampusMount runs only
  // after a real choice. A failed preload is evicted by load(), so the
  // action still requests a fresh copy and reports any failure normally.
  if(target==='campus'&&part==='study'&&!stash.has('academy')){
   void load('academy').catch(()=>{ /* optional preload, retried on demand */ });
  }
+ await menu;
 };
 // A transient action belongs to its screen. Do not dismiss a later warning.
 let pageNotice;

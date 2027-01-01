@@ -49,6 +49,20 @@ async function run(engine,url){
     primary();ok(txt().includes(info.hook)&&txt().includes(info.why),'word');
     const first=txt();ok(info.links.every(r=>first.includes(r[0])&&first.includes(r[1])),'image and meaning');
     ok(old===ledger().history.length,'reading gave a score');
+    // The facts are visible; each explanation belongs to that specific picture.
+    const turns=all('main details.ca-turn');
+    ok(turns.length===3,'three picture links');
+    const source=el=>el.querySelector('.ca-piece')?.style;
+    const regions=turns.map((el,n)=>{
+     const summary=el.querySelector('summary'),area=source(summary);
+     const [fact,word,why]=info.links[n];
+     ok(area.backgroundImage.includes('/'+id+'.webp')&&area.backgroundPosition,'missing art');
+     ok(!el.open&&summary.innerText.includes(fact)&&summary.innerText.includes(word),'wrong link');
+     summary.click();ok(el.open&&el.innerText.includes(why),'wrong explanation');
+     summary.click();return area.backgroundPosition;
+    });
+    ok(new Set(regions).size===3,'repeated fragment');
+    ok(old===ledger().history.length,'turning a detail gave a score');
     const seen=[];
     for(let step=0;step<36&&!/本课结束/.test(heading());step++){
      const page=txt(),drill=ledger().activity.drill;
@@ -70,7 +84,18 @@ async function run(engine,url){
        ok(!txt().includes(q[1][1]),'early explanation');
        select(visible().findIndex(el=>el.innerText===q[1+(k+(j===0?1:0))%3][0]));
       }
+      const stored=ledger().activity.drill.picks;
+      ok(stored.length===3,'three placements');
+      const idx=drill.order.indexOf(stored[1]),alt=(idx+1)%3;
+      act('trailSlot',1);
+      ok(get('main button.campus-go').disabled,'submit during edit');
+      select(alt);
+      const picks=ledger().activity.drill.picks;
+      ok(picks[1]===drill.order[alt]&&picks[0]===stored[0]&&picks[2]===stored[2],'lost a placement');
+      act('trailSlot',1);select(idx);
+      ok(ledger().activity.drill.picks.join()===stored.join(),'restore placement');
       primary();const feedback=status();
+      ok(feedback.includes('对上 2 处'),'match count');
       ok(feedback.includes('你选的')&&targets.every((t,j)=>feedback.includes(t)&&feedback.includes(q[j+1][1])),'matching feedback');
       ok(get('main [role=status]').textContent.includes(q[0]),'post-task analysis');
      }else if(get('main input')){
@@ -89,6 +114,11 @@ async function run(engine,url){
        seen.push('both');
       }else{
        select(2);ok(visible()[2].getAttribute('aria-pressed')==='true','third selected');
+       if(drill.i===2){
+        ok(visible().every((el,j)=>source(el)?.backgroundPosition===regions[drill.order[j]]),'wrong region');
+        const mark=get('.ca-art i');
+        ok(mark?.style.left&&mark.style.top,'no location feedback');
+       }
        primary();ok(status().length>16,'explanation');
        if(heading().includes('从词找图'))seen.push('reverse link');
       }
@@ -107,6 +137,7 @@ async function run(engine,url){
     }
     for(const goal of ['root','example','turn','trap','reverse','u','r','blank','both','evidence','reverse link'])ok(seen.includes(goal),goal);
     ok(txt().includes('本课结束')&&all('#tabs button').length===4,'finish');
+    ok(get('main .ca-win')?.innerText.includes('初识'),'missing lesson feedback');
     const state=ledger();ok(!state.history.some(h=>h.valid),'false credit');
     ok(state.history.slice(old).filter(e=>e.trace&&!e.trace.retry).length===8,'source evidence count');
     if(ix<77){
