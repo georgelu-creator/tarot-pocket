@@ -1,5 +1,9 @@
 # Tarot Pocket 教学主文档与完整脚本
 
+## 2027-01-01 · [课程界面](https://github.com/georgelu-creator/tarot-pocket/commit/3795b78d407ad5f91186e0f9987776fc5c682b20) · `d0f98ce91d2022`
+
+主课、进度与复习、独立考试采用与全站一致的主操作、选中标志和牌面边界。复习面板并列展示四类数量。入学诊断的编号应在小屏上完整显示。保留连续课程的进度和判分。第一课直接进入图像观察，正逆位讲解各有可核对的词组，画面联想和自检不用于独立计分。
+
 ## 2027-01-01 · [正式网页课程](https://github.com/georgelu-creator/tarot-pocket/commit/311c9eef8acc28b13c5cbb65a5dd65119089420b) · `0a55242a07e24a`
 
 本节适用于当前网页。下方较早版本中的入口、页数和按钮仅供查阅。
