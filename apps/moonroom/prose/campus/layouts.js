@@ -32,7 +32,7 @@ function tableLesson(k){
   const key=q.cards[t.focus],id=key.slice(0,3),r=key.endsWith('r');
   const selected=positions[t.focus]+' · '+label(id)+' · '+sideName(r?'r':'u');
   const missing=[...new Set(rows.flatMap(x=>x.cards).map(id=>id.slice(0,3)))].filter(id=>!met(id));
-  const nextCard=window.courseNext(ids,{...s,pathAfter:chapters[unit.topic].ids.at(-1)},met);
+  const nextCard=next();
   let html=head('主题 '+(unit.topic+1)+' · '+['完整示范','一起试读','独立解读','换例补练'][t.step]+'　'+Math.min(t.step+1,3)+' / 3',title)+progress(Math.min(t.step+1,3),3);
   if(!t.step)html+=note(lesson.fit)+'<p>'+lesson.limit+'</p>'+
    (missing.length?list('先补一张牌，或直接看示范',missing.map(id=>link('learn',label(id),id)).join('')):'');
@@ -92,7 +92,7 @@ function tableLesson(k){
    return tableLesson(k);
   }else if(c==='deskEnd'||c==='deskLater'){
    if(c==='deskLater')t.later=true;
-   s.pathAfter=chapters[unit.topic].ids.at(-1);
+   // A detour into a spread never advances the single-card cursor.
    delete s.activeTable;
    if(save())return next()?learn(next()):dashboard();
    return;

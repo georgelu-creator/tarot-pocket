@@ -96,13 +96,17 @@ function trailPage(a,keep=false,lecture=false){
  const {id,drill:t}=a,{i,d,picks,order}=t,q=trailTask(id,t);
  const skills=lecture?(i===0?[1,2]:i===3?[3,5]:[1,4,5]):!q||t.hint||t.done?[1,2,3,4,5]:[q.skill];
  const nameDue=!reliable()||eligible(id,d,0,now())||!lecture&&eligible(id,d==='u'?'r':'u',0,now());
- const stale=nameDue||skills.some(k=>eligible(id,d,k,now()));
+ const other=d==='u'?'r':'u';
+ const stale=nameDue||skills.some(k=>eligible(id,d,k,now()))||i===10&&[4,5].some(k=>eligible(id,other,k,now()));
+ // The final contrast exposes examples of both orientations. Neither
+ // should be mistaken for unaided transfer later in the same session.
+ if(i===10)expose(id,other,[4,5],'随堂对照');
  if(!lecture||nameDue)nameShown(id);
  expose(id,d,skills,lecture?({0:'正位教学',3:'示范',7:'逆位教学'})[i]:t.done?'随堂核对':t.hint?'随堂提示':'单牌课');
  if(stale&&!save())return;
  const main=t.mode==='course'||t.mode==='repair';
  const hidden=(i===4&&!t.done||i===1&&!t.choices&&!t.done);
- let html=lessonHead(id,t.step,trailSteps[i]||drillTitle[i],hidden,t.mode,q?sideName(d):'');
+ let html=lessonHead(id,t.step,trailSteps[i]||drillTitle[i],hidden,t.mode,i===10?'正逆对照':q?sideName(d):'');
  const leave=saveLink();
  if(!q)return draw(html+drillIntro(id,i)+go(lecture?'forward':'trailNext',({0:'合上讲解，试着回想',3:'试着补出结构词',5:'我来读正位',7:'我来读逆位'})[i])+leave);
  const cue=transferCases[id].cue;
