@@ -1,5 +1,13 @@
 # Changelog · 版本记录
 
+## 2027-01-01 (UTC+8) · [一条课程，从认牌到解阵](https://github.com/georgelu-creator/tarot-pocket/commit/311c9eef8acc28b13c5cbb65a5dd65119089420b) · `0a55242a07e24a`
+
+- 把图像观察、双向回想、结构、正逆案例、纠错与迁移放进同一课序。主题地图和继续课程接回同一进度。主题加练保留三项解释与换例纠错。
+- 五次解阵实践穿插在 17 个主题中。回看错因时展示当时的牌图和所选读法。延迟加载牌图时给按钮和选项保留位置。
+- 保留旧进度、暂存答卷、错题和到期记录。区分中途回首页与查阅参考内容。无牌阵手动解读可在当前页面附加问题，不写入历史。
+- 旧标签页还开着时，新课程可复用已安装的八份学习资源。浏览器在执行前按当前版本核对内容，校验失败时改取当前版本。
+- One course now connects card lessons, guided readings, five spread applications and review. Saved work resumes in place. Practice stays separate from independent exams. The standalone H5 and Mini Program are unchanged.
+
 ## 2026-12-31 (UTC+8) · [单牌主课与错后换题](https://github.com/georgelu-creator/tarot-pocket/commit/293f0c37ef7a7984d3a08e19c7436ead40f157f4) · `4143ea950b92a1`
 
 保留自由练习的到期复习首位。升级时校验并复用未变的样式、图标与牌图清单，减少恢复课程时的重复下载。
