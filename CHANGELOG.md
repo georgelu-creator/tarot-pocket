@@ -1,5 +1,14 @@
 # Changelog · 版本记录
 
+## 2027-01-01 (UTC+8) · [统一导航、牌面和学习反馈](https://github.com/georgelu-creator/tarot-pocket/commit/3795b78d407ad5f91186e0f9987776fc5c682b20) · `d0f98ce91d2022`
+
+- 新用户从学牌直接看牌。可以点牌面或局部图，先按物件找线索，再从意思反找图像。两轮随堂游戏均可略过，不计入掌握。78 张各有观察问题，先回想牌名和核心词，再在同一问题上核对。每课列出正逆位回想用词、牌库参照和出处，错因旁可当场反向核对。自检不记成绩。
+- 首页、抽牌、牌库、记录和课程沿用日签的暖白纸色与梅紫主色。当前入口有底色，记录页不再误亮抽牌。选牌和揭牌保留专注操作，日签保留原有印刷版式。
+- 为日运的牌图预留空间。调整窄屏选牌入口、牌位编号、手牌方向切换和诊断题序号。窄屏下，线索默写页把标签放到答案左侧，正位提示填核心词，逆位提示填两处变化。收藏成功提示在离开当前画面后收起，打开练习的提示随加载结束。
+- 课程地图、练习、复习和考试使用相同的操作样式。复习页分列显示每日新牌、到期项目和需要补练的内容。计分规则、抽牌和已有记录保持原样。
+
+Tap the card or a close-up to hunt for a detail. Then use its meaning to find it again. Neither round counts toward mastery. Each card has its own observation question and worked interpretation. The prompt stays the same at recall and reveal. A quick check after a miss carries no credit. Shared controls and current-page indicators now follow the daily card’s palette. The daily picture reserves space while loading. Study, review and exam navigation share one visual hierarchy.
+
 ## 2027-01-01 (UTC+8) · [一条课程，从认牌到解阵](https://github.com/georgelu-creator/tarot-pocket/commit/311c9eef8acc28b13c5cbb65a5dd65119089420b) · `0a55242a07e24a`
 
 - 把图像观察、双向回想、结构、正逆案例、纠错与迁移放进同一课序。主题地图和继续课程接回同一进度。主题加练保留三项解释与换例纠错。
