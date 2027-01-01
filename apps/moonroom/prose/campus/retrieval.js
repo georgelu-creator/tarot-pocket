@@ -75,12 +75,6 @@ function startTrail(id,i=0,mode='course',d='u',step=i,anchor,avoid,reviewSkill){
  if(!q||t.hint)expose(id,d,i===0?[1,2]:i===3?[3]:[1,4,5],'单牌讲解');
  s.lastSeen[id]=now();save();activity();
 }
-function pendingLesson(id){
- if(s.activity.id===id)return activity();
- return draw(head('已保存进度','先完成手上的练习')+
-  note('还有一道题或一节课没有结束。继续后可以接着选牌。')+
-  go('resume','接着上次的进度')+link('home','查看课程进度'));
-}
 function drillFrom(id){return learn(id)}
 const pinLegend=id=>pins(id).map(x=>'<p><b>'+x[2]+'</b> · '+x[3]+'</p>').join('');
 function drillIntro(id,i){

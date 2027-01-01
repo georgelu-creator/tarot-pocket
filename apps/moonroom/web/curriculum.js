@@ -183,3 +183,21 @@ window.Curriculum = {
     m21: '舞者被完整的花环围住，一段经历也有了收尾。回看太阳、审判和世界，试着用自己的话讲清看懂了什么、怎样回应、完成了什么。'
   }
 };
+
+// Topic indices are zero-based. Legacy exercises keep their original keys.
+window.CoursePractice=[
+ {topic:0,title:'双牌合读',units:['begin','duo','eights','turn'],tests:[0,1,2]},
+ {topic:3,title:'三张无牌阵',units:['ask'],tests:[]},
+ {topic:6,title:'现状、阻碍与建议',units:['roles','lead','together','solo'],tests:[3,4]},
+ {topic:10,title:'五牌比较两种方案',units:[],tests:[]},
+ {topic:15,title:'凯尔特十字',units:[],tests:[]}
+];
+window.nextApplication=(s,met)=>window.CoursePractice.findIndex(({topic},i)=>{
+ const a=s.tables?.[i];
+ return !a?.done&&!a?.later&&window.Curriculum.chapters[topic].ids.every(met);
+});
+
+window.courseNext=(ids,s,met)=>{
+ const pos=ids.indexOf(s.pathAfter)+1;
+ return [...ids.slice(pos),...ids.slice(0,pos)].find(id=>!met(id)&&!s.skipped?.includes(id));
+};

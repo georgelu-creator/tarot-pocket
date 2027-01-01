@@ -238,6 +238,7 @@ async function render(next,y=0,inApp=false){
     }
   }
   path=next;[part,id,arg]=path.split('/');
+  if(handNote&&(part!=='result'||handNote.uid!==id))handNote=null;
   renderShell();main.className='page '+part.replace(/[^a-z]/g,'');
   main.innerHTML='<div class="waiting" role="status">✦</div>';window.scrollTo(0,0);
   try{
@@ -518,13 +519,17 @@ function interpretSafe(s,cs,lens){
  if(!r?.headline||!r.story||!r.action||r.positions?.length!==cs.length)throw Error('解读不完整');
  return r;
 }
+// A question belongs to the current view, never the saved draw, URL or share.
+let handNote=null;
 function manual(changed=false){
+ const query=changed?$('#hand-note')?.value||'':'';
  const n=D.size(id),pos=spread(id).positions;
  if(changed){
    history.replaceState({...history.state,hand:hand.map(x=>x?{...x}:null)},'');
    countEdit();
  }
- main.innerHTML=title('手动选牌',displayName(id),ReadingContext.focus(id,mode))+PocketLabels.editor(id,null,esc)+`<div class="hand" style="--n:${Math.min(n,5)}">${pos.map((p,i)=>`<div>${act((hand[i]?face(hand[i]):'<i>＋</i>')+PocketLabels.slot(id,PocketLabels.sessionNames(id),i,p.label,'small',esc),'choose:'+i,'slot')}${hand[i]?act(orientation(hand[i])+' ↻','flip:'+i,'quiet'):''}</div>`).join('')}</div>${act('解读这组牌','readhand','solid',pos.every((_,i)=>hand[i])?'':'disabled')}<p class="hint">点牌面可以换牌，点正逆位可以翻转。解读成功后会替换未完成的普通牌局，已保存的解读和日运不变。</p>`;
+ main.innerHTML=title('手动选牌',displayName(id),ReadingContext.focus(id,mode))+
+ (D.isFree(id)?'<label>手上的问题（选填）<input class="search" id="hand-note" autocomplete="off" maxlength="100" placeholder="想用这组牌理清什么？" value="'+esc(query)+'"></label><p class="hint">按关键词对照情境，仅在当前页面使用。问题不会写入记录或分享，刷新后消失。</p>':'')+PocketLabels.editor(id,null,esc)+`<div class="hand" style="--n:${Math.min(n,5)}">${pos.map((p,i)=>`<div>${act((hand[i]?face(hand[i]):'<i>＋</i>')+PocketLabels.slot(id,PocketLabels.sessionNames(id),i,p.label,'small',esc),'choose:'+i,'slot')}${hand[i]?act(orientation(hand[i])+' ↻','flip:'+i,'quiet'):''}</div>`).join('')}</div>${act('解读这组牌','readhand','solid',pos.every((_,i)=>hand[i])?'':'disabled')}<p class="hint">点牌面可以换牌，点正逆位可以翻转。解读成功后会替换未完成的普通牌局，已保存的解读和日运不变。</p>`;
  PocketLabels.bind(id);
  coolDown('.hand button');
 }
@@ -606,6 +611,34 @@ function choose(i){
  };
  field.oninput=populate;populate();
 }
+// Map a visible motif and its direction to a testable collaboration prompt.
+function handContext(r){
+ if(!r.manual||handNote?.uid!==r.uid||!D.isFree(r.id))return;
+ const {query}=handNote, team=/团队|协[作同]|配合|分工|小组|搭档|合作|组员|同事/.test(query);
+ const field=team?'work':/工作|求职|面试|项目|任务|职业/.test(query)?'career':
+  /复习|课业|学习|考试/.test(query)?'study':/约会|相处|恋爱|感情|伴侣/.test(query)?'love':'state';
+ const when=query.match(/这周|本周|下周|今天|明天|本月|这次/)?.[0]||'这次';
+ const moves={试:'先试做一小段',散:'把分散的版本放到一起',行:'约定谁接下一步',雾:'标出还没核实的条件',
+  等:'给未决事项定一个答复时间',养:'问清谁需要支援',累:'找出哪一步负担过重',界:'说明谁能拍板',
+  压:'让执行的人说出限制',约:'对齐完成标准',变:'约定何时调整做法',合:'用同一份样稿试交接',
+  岔:'把意见不同的地方圈出来',退:'先停掉一件低优先级的事',明:'写出一条能核对的事实',热:'轮流说清各自的主张'};
+ const rows=new Map([window.ReadingMajor,window.ReadingFirewater,window.ReadingAirearth].flatMap(t=>
+  t.trim().split('\n').map(line=>{
+   const [code,,love,,career,,study,,state,test,,work]=line.trim().split('|');
+   return [code,{love,career,study,state,test,work}];
+  })));
+ const list=r.cards.map(c=>{
+  const item=rows.get(c.id+(c.reversed?'r':''));
+  return {example:item[field],test:item.test};
+ });
+ const actions=[...new Set(r.cards.map(x=>moves[window.PocketMotifs[x.id][x.reversed?2:1]]))];
+ const focus=team?when+'的协作，可以先'+actions[0]+(actions[1]?'，再'+actions[1]:'')+'。':when+'可以对照的线索';
+ const links=list.map((v,i)=>front(r.cards[i])+'　'+window.PocketMotifs[r.cards[i].id][0]+'放到问题里，可以核对「'+v.example+'」是否符合实际。');
+ const story=list.map((v,i)=>front(r.cards[i])+'提示「'+v.example+'」').join('；')+'。';
+ const action=team?when+'先约一次短交接。'+actions.join('，')+'。请接手的人复述下一步和交付时间，听听两边的说法是否一致。':
+  '从「'+list[0].test+'」开始核对。若与实际不符，就放下这条解释。';
+ return {query,focus,links,story,action};
+}
 function result(saved){
  // A result always reads the hand as saved. Previous tabs may carry
  // history.state.angle, including across a restored detail dialog.
@@ -652,6 +685,23 @@ function result(saved){
  <div class="actions">${open('再看这个牌阵','guide/'+r.id+'/'+D.newLens(r.id,r.lens),'ghost')}${open('选择其他牌阵','draw','solid')}</div>
  </div></article>`;
  window.PocketShare.mount($('#share-reading'),{cards:cs.map(({id,reversed})=>({id,reversed:!!reversed})),layout:layout(spread(r.id)),prompt:ReadingContext.focus(r.id,r.lens)});
+ // PocketShare snapshots the original blocks synchronously. Only afterwards
+ // add the private question and local examples to this live reading.
+ const view=handContext(r);
+ if(view){
+  const h=$('.answertxt h1'),whole=$('#whole');
+  h.insertAdjacentHTML('beforebegin','<p>'+esc(view.query)+'</p>');
+  h.textContent=view.focus;
+  $('.reading-story').textContent=view.story;
+  const original=document.createElement('details');
+  original.innerHTML='<summary>查看原有整组释义与行动建议</summary>';
+  original.append(...whole.childNodes,$('#action p').cloneNode(true));
+  if($('.rd-close'))original.append($('.rd-close'));
+  whole.innerHTML='<h2 class="prompt">'+esc(view.query)+'</h2><section class="links"><h3>从牌图回到问题</h3><small>这些是象征性的情境举例，请按实际情况取舍。无牌阵不预设位置。</small>'+view.links.map(x=>'<p>'+esc(x)+'</p>').join('')+'</section>';
+  whole.append(original);
+  $('#action p').textContent=view.action;
+  $('#share-reading').insertAdjacentHTML('beforebegin','<p class="hint">记录与分享只含原牌组内容，不含本页的问题和情境对照。</p>');
+ }
 }
 function daily(r){
  $('#mast').replaceChildren();
@@ -843,6 +893,8 @@ document.addEventListener('click',e=>{
    const r=D.create(id,mode),names=PocketLabels.sessionNames(id);if(names)r.labels=names;r.pool=hand;r.manual=true;r.picked=hand.map((_,i)=>i);r.phase='reveal';
    const snapshot=session.finish(r,interpretSafe);
    if(!snapshot){toast('还没保存成功，录入的牌仍在。请留在这里再试一次。');break}
+   const query=$('#hand-note')?.value.trim();
+   handNote=query?{uid:snapshot.uid,query}:null;
    go('result/'+snapshot.uid);break}
  case 'suit':suit=v;library();break;
  case 'star':{

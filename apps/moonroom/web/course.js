@@ -1,6 +1,6 @@
 'use strict';
 /* The path records visits and practice conditions. Unfinished choices stay inside the mounted lesson. */
-window.CreateCourse=({label,face,button,primary,icon,esc,learned,dueNow,progress,save,bridge,roleNotes})=>{
+window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,progress,save,bridge,roleNotes})=>{
 
   const {chapters,why}=window.Curriculum, labs=window.SpreadLessons;
   const cards=chapters.flatMap(c=>c.ids);
@@ -12,7 +12,7 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,dueNow,progress
     ['从跟读到独立解阵','看一遍，合读一次，再自己回应新问题。',['lead','together','solo']]
   ];
   const stages=blocks.flatMap(b=>b[2]);
-  const names={begin:'第一次读塔罗',duo:'两张牌，一句话',eights:'同样是八，节奏不同',turn:'把牌倒过来看',ask:'把困惑问清楚',roles:'一张牌，三个位置',lead:'跟着读三张牌',together:'我们各读一部分',solo:'独立解一个新牌阵',finish:'把读法带到生活里',practice:'用读过的牌再练'};
+  const names={begin:'第一次读塔罗',duo:'两张牌，一句话',eights:'同样是八，节奏不同',turn:'把牌倒过来看',ask:'把困惑问清楚',roles:'一张牌，三个位置',lead:'跟着读三张牌',together:'我们各读一部分',solo:'三张牌 · 试着自己连读',finish:'把读法带到生活里',practice:'用读过的牌再练'};
   const aims={
     begin:'先看圣杯五。只要能数出倒下和立着的杯子，你就能开始读这张牌。',
     duo:'已经看过失落和练习，试试从一个人的处境里找出下一步。',
@@ -28,7 +28,7 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,dueNow,progress
   const title=k=>names[k]||label(k), goal=k=>aims[k]||why[k];
   const done=k=>cards.includes(k)?learned(k):progress.units.includes(k);
   const next=()=>stages.find(k=>!done(k));
-  const more=()=>cards.find(k=>!learned(k));
+  const more=()=>window.courseNext(cards,record(),learned);
   const chapter=k=>chapters.find(c=>c.ids.includes(k));
   const ready=k=>k==='finish'&&next()==='solo'||(stages.includes(k)?stages.indexOf(k)<=stages.indexOf(next())||!next():!next());
   const link=(k,txt)=>primary('route',txt||title(k),k);
@@ -42,7 +42,7 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,dueNow,progress
       <p>${esc(goal(k))}</p>${link(k,k==='begin'?'从零开始':cards.includes(k)?'开始观察':'继续学习')}</div>
       <div class="route-deck" aria-hidden="true">${face(side[0])}${face(side[1])}${face(art)}</div></article>`;
   }
-  const path=window.ChapterPath({blocks,stages,done,next,title,button,icon,face,esc,progress,dueNow,primary,more});
+  const path=window.ChapterPath({blocks,stages,done,next,record,title,button,icon,face,esc,progress,dueNow,primary,more});
   const map=()=>path.map()+(!next()?after():'');
   function onward(){
     const k=next()||more();
@@ -597,9 +597,10 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,dueNow,progress
     ]
   };
   const page=(k,html)=>{
-    const n=stages.indexOf(k);
-    return `<div class="study-head">${button('journey',icon('back')+'旅程','study-link')}<h1>${title(k)}</h1><small>${n<0?'自由练习':(n+1)+' / '+stages.length}</small></div>
-       <div class="course-page">${html}</div>`;
+    const group=window.CoursePractice.find(x=>x.units.includes(k));
+    return `<div class="campus"><div class="ca-row">${button('journey','学牌首页','campus-link')}${button('campus','进度与复习','campus-link','home')}${button('campus','独立考试','campus-link','exams')}</div>
+     <small>${group?'主题 '+(group.topic+1)+' · 基础加练':'解读练习'}</small><h1>${title(k)}</h1></div>
+     <div class="course-page">${html}</div>`;
   };
   const panel=(head,text,cls='')=>`<div class="course-note ${cls}"><b>${head}</b><p>${esc(text)}</p></div>`;
   const strip=(ids,roles=[],active=-1)=>`<div class="course-cards" style="--count:${ids.length}">${ids.map((id,i)=>button('inspect',`<span>${roles[i]||''}</span>${face(id)}<b>${label(id)}</b>`,'course-card'+(active===i?' current':''),id,`aria-label="放大${label(id)}"`)).join('')}</div>`;
@@ -617,7 +618,7 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,dueNow,progress
       ['过度打磨','改细线耽误交稿','反复改一条线挤掉了查错的时间，打磨开始妨碍交稿。']
     ]
   };
-  function mount({show,open,root}){
+  function mount({show,open,root,onward}){
     let key='',step=0,selection=-1,choices=[],aided=false,lab,caseNo=-1,flipped=false,revision=-1,mark='',repeat=false;
     let revealed=new Set(),paused=false,decision=-1,swap=0,rethink='';
     const act=(text,to=step+1)=>primary('advance',text,to);
@@ -627,10 +628,9 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,dueNow,progress
         duo:'换个故事，自己试一次',turn:'换个情境，看动作哪里变了',ask:'试试看，问题变了会怎样？',
         roles:'试着用权杖八解释一件事',lead:'按牌位，自己把三句话连起来'
       })[key]);
-      const n=stages.find(k=>k!==key&&!done(k));
       const end=blocks[part(key)][2].at(-1)===key;
       return (end?button('finishTrial',icon('practice')+'章末测试 · 换个故事试一试'+icon('arrow'),'chapter-invite'):'')+
-        finish(n?'接下来 · '+title(n):'回顾整次解读');
+        finish('完成练习，继续今天课程');
     };
     let hand='',matched=new Set(),reply='',order=[];
     function match(){
@@ -919,12 +919,11 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,dueNow,progress
       if(stages.includes(key)&&!done(key))progress.units.push(key);
       save();
       if(['solo','practice'].includes(key)){
-        mark=key==='practice'?'自由练习':aided?'辅助练习':rethink?'纠错练习':'独立练习';
+        mark=key==='practice'?'自由练习':aided?'辅助练习':rethink?'纠错练习':'试读完成 · 只记练习';
         return begin('finish');
       }
       if(startTrial&&quiz.start(part(key))){key='';return}
-      const dest=next()||'finish';
-      begin(dest);
+      onward();
     }
     const active=()=>['lead','together','solo','practice'].includes(key);
     function render(keep=false){
@@ -935,9 +934,9 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,dueNow,progress
         ${panel('读牌前','先问一件自己能行动的事。给每个位置分好问题，想清楚这一次要不要读逆位。')}
         ${panel('看画面','每张指出一处画面，放进它负责的问题里。说清处境为什么会卡住，再说这条建议怎样回应困难。')}
         ${panel('给出回应','回到原来的问题。说一件能做的事和一件还需核实的事。隔天换个故事，再看看能不能自己讲出来。')}
-        ${next()==='solo'?'<p>'+(mark==='辅助练习'?'这次用过提示。':'这次根据反馈改过判断。')+'下一组先自己读完，再对照依据。</p>'+link('solo',newCase()?'换个故事再试':'再练一个故事'):after()+(more()?onward():'')}`:active()?spread():concepts();
+        ${next()==='solo'?'<p>'+(mark==='辅助练习'?'这次用过提示。':'这次根据反馈改过判断。')+'下一组先自己读完，再对照依据。</p>'+link('solo',newCase()?'换个故事再试':'再练一个故事'):primary('campus','继续今天课程','today')+after()}`:active()?spread():concepts();
       const back=check?button('leaveCase',icon('back')+'回看示范','study-link'):step&&step!==7?button('advance',icon('back')+'上一步','study-link',step-1):'';
-      const foot=`<div class="study-foot">${back}${button('journey',completed?'回到学习旅程':'回到旅程','study-link')}</div>`;
+      const foot=`<div class="study-foot">${back}${button('journey','学牌首页','study-link')}</div>`;
       const extra=!check&&step===0&&key!=='solo'&&!completed?guide.opener(key):'';
       const recap=key==='solo'&&step===7?guide.opener(key):'';
       show(page(key,extra+body+recap+foot)+`<dialog class="study-zoom" aria-label="查看原牌"><div></div>${button('close',icon('close')+'回到原处','study-link')}</dialog>`,'trail-'+key,keep);
@@ -945,7 +944,12 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,dueNow,progress
     function begin(k){
       quiz.leave();
       if(cards.includes(k))return open(k);
-      if(!Object.hasOwn(names,k)||!ready(k))k=next()||'finish';
+      if(!Object.hasOwn(names,k))return onward();
+      if(k==='practice'&&cards.filter(learned).length<3){
+        const missing=3-cards.filter(learned).length;
+        return show(page(k,panel('还差 '+missing+' 张','本项随机组合已经初识的三张牌。可以先看固定示范，或再学一张。')+
+         primary('campus','看三张牌示范','table-2')+primary('campus','继续今天课程','today')),'trail-practice',false);
+      }
       if(cards.includes(k))return open(k);
       if(paused&&k===key){paused=false;render();return}
       paused=false;revealed.clear();if(k!=='finish')rethink='';

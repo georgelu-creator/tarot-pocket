@@ -16,6 +16,9 @@ async function check(engine){
   const ids=await p.evaluate(()=>Curriculum.chapters.flatMap(t=>t.ids));
   assert.equal(new Set(ids).size,78);
   const primary=p.locator('main button.campus-go:visible');
+  const ends=await p.evaluate(()=>CoursePractice.map(x=>Curriculum.chapters.slice(0,x.topic+1).flatMap(c=>c.ids).length));
+  assert.equal(ends.length,5);
+  const tap=name=>p.getByRole('button',{name}).first().tap();
   for(const [index,id]of ids.entries()){
    assert.equal(await primary.count(),1);
    const opening=await p.locator('main').innerText();
@@ -98,6 +101,29 @@ async function check(engine){
     return {id,initial,repairs,calls};
    },{id,index});
    assert.match(out.initial.join('/'),/线索.*看图想词.*从词找图.*拆开牌名.*结构词.*正位.*找三处依据.*转过来.*找三处依据.*现场.*分清方向/);
+   // Follow the visible recommendation at each milestone, including both
+   // new cases, before continuing with the next card.
+   if(ends.includes(index+1)){
+    const k=ends.indexOf(index+1);
+    const data=require('./prose/campus/layouts.json')[k];
+    assert((await p.locator('main').innerText()).includes(data.demo.question));
+    await tap(/换个情境，一起试读/);
+    const cases=[data.guide,data.solo];
+    if(data.solo.answer!==2)cases.push(data.repair);
+    for(const item of cases){
+     const body=await p.locator('main').innerText();
+     assert(body.includes(item.question)&&!body.includes(item.summary));
+     if(item===data.solo)await p.getByText('想好了，对照四种读法').tap();
+     await p.getByRole('button',{name:item.answers[2][0],exact:true}).tap();
+     assert.equal(await p.getByRole('button',{name:/^已选 · /,pressed:true}).count(),1);
+     await tap('核对答案');
+     assert((await p.locator('main').getByRole('status').innerText()).includes(item.answers[2][1]));
+     await primary.tap();
+    }
+    const state=await p.evaluate(()=>CampusEngine.decode(localStorage.getItem('tp-web-study-v2')));
+    assert(state.tables[k].done&&state.tables[k].tries.length===cases.length&&!state.history.some(e=>e.valid));
+    assert.equal(state.activity.id,ids[index+1]);
+   }
    assert.deepEqual(errors,[]);
    if(index%13===0){await p.reload();await p.getByRole('heading',{name:/找细节/}).waitFor()}
    console.log(engine,JSON.stringify(out));

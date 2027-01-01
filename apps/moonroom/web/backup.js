@@ -307,7 +307,7 @@
   // Round-trip also rejects trailing payloads, ambiguous keys and noncanonical snapshots.
   check(E.encode(s)===file.snapshot);
   safeTree(s);
-  fields(s,'v plan completed last touches mistakes history spent runs book activity checks lastSeen','intro help bypass bypassAt queueDay queueCount');
+  fields(s,'v plan completed last touches mistakes history spent runs book activity checks lastSeen','intro help bypass bypassAt queueDay queueCount parked skipped activeTable tables recovered pathAfter');
   fields(s.checks,'');check(time(s.last));
   if('intro' in s)check(bool(s.intro));
   if('bypass' in s||'bypassAt' in s)check(cardIds.has(s.bypass)&&time(s.bypassAt));
@@ -336,6 +336,33 @@
    }
   }
   if(s.activity!==null)activity(s.activity);
+  if('skipped' in s)check(list(s.skipped,id=>cardIds.has(id))&&unique(s.skipped));
+  if('parked' in s){
+   check(object(s.parked));
+   for(const [id,p] of Object.entries(s.parked)){
+    fields(p,'a','at');activity(p.a);check(id===p.a.id&&cardIds.has(id));
+    if('at' in p)check(time(p.at));
+   }
+  }
+  if('pathAfter' in s)check(cardIds.has(s.pathAfter));
+  if('recovered' in s)check(list(s.recovered,p=>{
+   fields(p,'a','at');activity(p.a);
+   return !('at' in p)||time(p.at);
+  }));
+  if('activeTable' in s)check(index(s.activeTable,5)&&s.tables?.[s.activeTable]);
+  if('tables' in s){
+   check(object(s.tables));
+   for(const [id,t] of Object.entries(s.tables)){
+    fields(t,'step focus order tries','pick checked done later need');
+    check(/^[0-4]$/.test(id)&&index(t.step,4)&&index(t.focus,[2,3,3,5,10][id])&&permutation(t.order,4));
+    check(list(t.tries,row=>{fields(row,'step pick at');return [1,2,3].includes(row.step)&&index(row.pick,4)&&time(row.at)}));
+    if('pick' in t)check(t.step>0&&index(t.pick,4));
+    if('checked' in t)check(t.checked===true&&t.pick!==undefined&&t.tries.at(-1)?.pick===t.pick&&t.tries.at(-1).step===t.step);
+    if('done' in t)check(time(t.done)&&[1,2].every(i=>t.tries.some(x=>x.step===i)));
+    if('need' in t)check(t.need===true&&t.tries.length>0);
+    if('later' in t)check(t.later===true);
+   }
+  }
   const spent=[],attempts=new Set();
   for(const r of s.runs){
    fields(r,'k at started valid results','recoveredAt');

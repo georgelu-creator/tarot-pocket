@@ -1,6 +1,6 @@
 'use strict';
 // Only the existing lesson state decides access. A quiz is a rehearsal, never a progress write.
-window.ChapterPath=({blocks,stages,done,next,title,button,icon,face,esc,progress,dueNow,primary,more})=>{
+window.ChapterPath=({blocks,stages,done,next,record,title,button,icon,face,esc,progress,dueNow,primary,more})=>{
   const main=blocks.length;
   const topics=window.Curriculum.chapters.map(c=>[c.title,c.aim,c.ids]);
   const groups=blocks.concat(topics);
@@ -33,7 +33,18 @@ window.ChapterPath=({blocks,stages,done,next,title,button,icon,face,esc,progress
   function head([name,aim,keys],i){
     const count=keys.filter(done).length, n=i<main?i:i-main;
     return `<summary><span><small>${i<main?'第 '+num(n)+' 章':'主题 '+num(n)}　·　${count} / ${keys.length}${i<main?' 节':' 张'}</small>
-      <b>${esc(name)}</b></span>${icon('arrow')}</summary>`;
+      <b>${esc(name)}</b>${i>=main?'<small>'+((n<3?'入门':n<10?'进阶':'综合')+(window.CoursePractice.some(x=>x.topic===n)?' · 含'+window.CoursePractice.find(x=>x.topic===n).title:''))+'</small>':''}</span>${icon('arrow')}</summary>`;
+  }
+  function applications(j){
+    const k=window.CoursePractice.findIndex(x=>x.topic===j);
+    if(k<0)return '';
+    const {units,tests,title:name}=window.CoursePractice[k],a=record().tables?.[k];
+    const extra=units.map(u=>button('route',esc(title(u))+(done(u)?' · 回看':''),'campus-link',u)).join('')+
+     tests.map(n=>button('chapterTest','练习 · '+quizGoals[n],'campus-link',n)).join('');
+    return '<section class="path-study"><small>合起来读 · 示范、试读、独立判断</small>'+
+     button('campus',(a?.need?'补练':a?.done?'回看':a?'继续':'实战')+' · '+name,'campus-go','table-'+k)+
+     (extra?'<details><summary>基础加练 · '+(units.length+tests.length+(k===2?1:0))+' 项</summary><p>跟着提示拆解，只作练习。</p>'+extra+
+      (k===2?button('route','用初识过的三张牌自由练习','campus-link','practice'):'')+'</details>':'')+'</section>';
   }
   function path(i){
     const [,aim,keys]=groups[i], now=i<main?next():keys.find(k=>!done(k));
@@ -41,19 +52,19 @@ window.ChapterPath=({blocks,stages,done,next,title,button,icon,face,esc,progress
       `<span class="path-medal" aria-hidden="true">${art}</span><span class="path-text"><b>${name}</b><small>${detail}</small></span>${status?`<span class="path-tag">${status}</span>`:''}`,
       'path-node '+style,k);
     return `<p class="path-aim">${esc(aim)}</p><div class="path-walk">`+keys.map(k=>{
-      const active=k===now, visited=done(k), card=isCard(k);
+      const active=k===(i<main?now:more()), visited=done(k), card=isCard(k);
       // The five shared cards already have a lesson in the topic map.
       if(i<main&&card)return '<p class="path-aim">'+esc(title(k))+(visited?' · 已初识':' · 在主题一学习')+'</p>';
       const available=i>=main||ready(k);
       const caption=i<main?subtitling[k]:window.Curriculum.why[k];
-      const status=active?'开始':!available?'稍后':visited?'回看':'';
+      const status=record().parked?.[k]||record().activity?.id===k?'继续':record().skipped?.includes(k)?'待补':active?'开始':!available?'稍后':visited?'回看':'';
       const lesson=cell(available?'route':'pathLater',k,k==='begin'?icon('leaf'):face(getArt(k)),esc(title(k)),esc(caption),
         (active?'path-active ':'')+(available?'':'path-dim ')+(visited?'path-done':''),status);
       if(!card||!visited)return lesson;
       const hint='先想牌名和两个词';
       return lesson+cell('memory',k,icon('repeat'),'记牌',hint,'path-memory');
     }).join('')+cell('chapterTest',i,icon('practice'),i<main?'章末测试':'主题加练',quizGoals[i]||'换个故事，找出每张牌的依据',
-      'path-end'+(missing(i)?' path-dim':''),missing(i)?'稍后':'试一试')+'</div>';
+      'path-end'+(missing(i)?' path-dim':''),missing(i)?'稍后':'试一试')+(i>=main?applications(i-main):'')+'</div>';
   }
   function map(){
     const target=next();
@@ -64,7 +75,7 @@ window.ChapterPath=({blocks,stages,done,next,title,button,icon,face,esc,progress
       }).join('')}</div>`;
   }
   function expansion(show=true){
-    return `<details class="route-all" open><summary><span><b>循序认识全部 78 张牌</b><small>17 个主题 · 选牌或接着上次学习</small></span>${icon('arrow')}</summary>
+    return `<details class="route-all" open><summary><span><b>循序认识全部 78 张牌</b><small>从单牌到解阵 · 可任选起点</small></span>${icon('arrow')}</summary>
       ${topics.map((b,j)=>{
         const open=show&&b[2].includes(more()),i=main+j;
         return `<details class="route-list tone-${j%main}" data-path-topic="${i}" ${open?'open':''}>${head(b,i)}

@@ -95,7 +95,14 @@ async function run(engine,url){
     ok(txt().includes('本课结束')&&all('#tabs button').length===4,'finish');
     const state=ledger();ok(!state.history.some(h=>h.valid),'false credit');
     ok(state.history.slice(old).filter(e=>e.trace&&!e.trace.retry).length===8,'source evidence count');
-    if(ix<77)primary();
+    if(ix<77){
+     primary();
+     if(CoursePractice.some(u=>Curriculum.chapters[u.topic].ids.at(-1)===id)){
+      ok(txt().includes('完整示范'),'integrated practice');
+      act('deskLater');
+      ok(!ledger().tables[CoursePractice.findIndex(u=>Curriculum.chapters[u.topic].ids.at(-1)===id)].done,'defer cannot complete a case');
+     }
+    }
     return [id,Object.keys(state.completed).length];
    },{id,ix,info:notes[id]});
    assert.deepEqual(report,[id,ix+1]);

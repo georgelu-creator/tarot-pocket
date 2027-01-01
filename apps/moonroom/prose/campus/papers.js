@@ -148,6 +148,7 @@ function extraQuestion(it){
  }
 }
 function begin(k){
+ if(!s.book&&run(k))return report(k);
  if(!allowed(k))return exams();
  const items=makeItems(k);
  for(const it of items){
@@ -165,7 +166,9 @@ function begin(k){
 }
 function paused(){
  const b=s.book;
- draw(head('已保存 · '+title(b.k),'暂停答卷')+note('已完成 '+b.pos+' / '+b.items.length+'。交整卷后才能对照原课。')+go('resume','继续答卷')+link('leave','退出学牌'),{menu:false});
+ draw(head('已保存 · '+title(b.k),'暂停答卷')+note('已完成 '+b.pos+' / '+b.items.length+'。交整卷后才能对照原课。')+
+  (b.pos<b.items.length?note(b.outside?'已查阅参考内容。后续作答只计练习。':'回首页不会影响成绩。查阅牌库、速查表或解读后，后续作答只计练习。'):'')+
+  go('resume','继续答卷')+link('leave','退出学牌'),{menu:false});
 }
 // Provide visible facts only. Never preview a life event or an interpretation
 // before recall. Paired details are disjoint from the regular flash prompt 0/2.
@@ -232,12 +235,31 @@ function markedArt(it,spots){
  <img src="assets/cards/${id}.webp" alt="待辨认牌面 · ${sideName(d)}，可切换文字辅助" width="210" height="350">${rings}</div>`;
 }
 let checkReference;
+// The V2 help vector records what affected each skill. On a multi-part
+// item the first lookup can arrive between two irrevocable answers. Keep
+// its position with the affected skill, including across pause and export.
+// Older outside answers with no boundary remain practice.
+const afterRecall='锁定回忆后查阅',afterImage='锁定图像后查阅';
+const referenceNotice='已查阅参考内容。本卷后续作答只计练习，已锁定的答案保留。';
+function recordReference(b){
+ if(b.outside||b.pos>=b.items.length)return;
+ const it=b.items[b.pos];
+ if(it.kind==='reserved'&&b.first&&it.help){
+  it.help[5]=b.cue===undefined?afterRecall:afterImage;
+ }
+ b.outside=true;
+}
+function referenceNow(b){
+ if(checkReference?.()||b.legacy!==legacyMark())recordReference(b);
+}
 function watchReference(b){
  if(!window.TP?.watchPaper||checkReference||b.outside||b.pos>=b.items.length)return;
  const sync=()=>{
   if(s.book!==b||b.outside||b.pos>=b.items.length)return;
-  b.outside=true;
+  recordReference(b);
   save();
+  const warning=root.querySelector('[data-paper-outside]');
+  if(warning){warning.textContent=referenceNotice;warning.hidden=false}
  };
  checkReference=window.TP.watchPaper(b.started,sync);
  if(checkReference())sync();
@@ -245,7 +267,7 @@ function watchReference(b){
 function paper(){
  const b=s.book,it=b.items[b.pos],len=b.items.length;
  watchReference(b);
- if(b.legacy!==legacyMark())b.outside=true;
+ referenceNow(b);
  if(!it)return draw(head(title(b.k),'已完成 '+len+' 项')+go('paperSubmit','交整卷并查看报告')+link('pause','暂存'),{menu:false});
  if(b.rest)return draw(head(title(b.k),'完成第 '+b.pos/26+' 场')+go('paperContinue','进入下一场')+btn('pause','保存，稍后继续'),{menu:false});
  if(!it.seen){
@@ -254,6 +276,7 @@ function paper(){
  }
  const q=extraQuestion(it),{id,d,kind,n}=it;
  let html=head(title(b.k)+' · '+(b.pos+1)+' / '+len,kind==='open'?'独立解读':sideName(d)+' · '+(q?'选择依据':b.first?'新情境':'看图作答'))+progress(b.pos,len);
+ html+='<p data-paper-outside role="status" class="ca-tint"'+(b.outside?'':' hidden')+'>'+(b.outside?referenceNotice:'')+'</p>';
  if(kind==='open'){
   const [story,...cards]=casesD[n];
   html+=note(story)+`<div class="ca-trio">${cards.map((c,j)=>`<div>${art(c)}${['现状','阻碍','建议'][j]}</div>`).join('')}</div>
@@ -277,14 +300,13 @@ function paper(){
     (visual?link('paperDescribe','看文字辅助 · 只计辨认'):'');
   }else html+=fields(d)+go('paperName','锁定答案')+link('paperBlank','只做识别，留待下次默写');
  }
- if(b.outside)html+=note('已查阅参考内容。本卷后续作答只计练习，已锁定的答案保留。');
  draw(html+grid(link('paperSkip','跳过本项')+link('pause','暂存答卷')),{menu:false});
  root.querySelectorAll('input,textarea').forEach((x,i)=>{x.value=b.draft?.[i]||'';x.oninput=()=>{if(s.book===b&&root.contains(x)){b.draft=values();save()}}});
 }
 function paperStep(input){
  const b=s.book,it=b.items[b.pos];
  // Check before recording an answer even if its last action needs no draft write.
- if(checkReference?.())b.outside=true;
+ referenceNow(b);
  if(raw!==localStorage.getItem(storeKey)&&!save())return;
  delete b.draft;
  const at=now();
@@ -301,8 +323,10 @@ function submit(){
   const v=b.answers[i],{id,d,family,kind,n}=it,q=extraQuestion(it);
   const base={id,d,family,kind,n,...v,previous:it.previous};
   const at=v.recalledAt||v.at,help=v.help||aids(id,d,at);
-  const independent=valid&&!v.outside&&kind==='reserved'&&!v.skipped;
-  const aided=i=>!!(help[i]||v.outside||!valid);
+  const priorRecall=kind==='reserved'&&v.outside&&[afterRecall,afterImage].includes(help[5]);
+  const priorImage=priorRecall&&help[5]===afterImage;
+  const independent=valid&&(!v.outside||priorRecall)&&kind==='reserved'&&!v.skipped;
+  const aided=i=>!!(help[i]||!valid||v.outside&&!(i===2?priorImage:[0,1,4].includes(i)&&priorRecall));
   const recallFamily=kind==='recall'?family:kind==='reserved'&&n%4?'case-recall/'+id+'/'+n:'portrait/'+id+'/'+d;
   const reused=kind==='reserved'&&n%4===0&&reusedPortrait(id,d);
   const credit=independent&&!aided(1)&&!aided(0)&&!reused;
@@ -349,6 +373,17 @@ function submit(){
  s.runs.push({k,at,started:b.started,valid,results});s.book=null;checkReference=null;save();report(k);
  if(!blocked)window.TP?.closePaper?.(b.started);
 }
+function startingPoint(rows){
+ // A single recognition or a missing response cannot establish a level.
+ const candidates=rows.slice().sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
+ const miss=candidates.find(x=>!x.outside&&((x.identified&&!x.correct)||(x.terms?.some(Boolean)&&x.g.points<3)));
+ const focus=miss||candidates.find(x=>x.outside||!x.terms?.some(Boolean));
+ if(!focus)return note('六张牌都答全了。建议从课程地图挑一个还没学过的主题，试试把图像用到新问题里。')+btn('home','挑选主题');
+ const {id,d}=focus;
+ const target=!miss?'从图像回想牌名和两个词':focus.identified||!focus.g.named?'把两处图像与牌名连起来':d==='r'?'解释逆位时哪一步受阻或松动':'给两个不同的核心词各找一处依据';
+ return note((miss?'建议先补':'还有没独立答过的牌。建议先练')+label(id)+' · '+sideName(d)+'。'+target+'。')+
+  go('learn','从'+label(id)+'开始',id);
+}
 function report(k){
  const r=run(k),rows=r.results,recall=rows.filter(x=>x.g||x.identified),closed=rows.filter(x=>extraQuestion(x)||x.identified);
  // Reports expose the roster and the answer key again, even when opened days later.
@@ -385,14 +420,26 @@ function report(k){
    const old=compared.results.filter(x=>x.points===3);
    html+=note((compared.k[0]==='M'?'补考答全的 ':'首考答全的 ')+old.length+' 张中，本次仍答全 '+old.filter(x=>rows.some(y=>y.id===x.id&&y.points===3)).length+' 张。期间允许复习。');
  }
- if(closed.length)html+=note('选择与辨认 '+closed.filter(x=>x.correct).length+' / '+closed.length+'，不折算成独立回忆。');
+ const picked=closed.filter(x=>!x.skipped);
+ if(closed.length)html+=note('选择与辨认 '+(picked.length?picked.filter(x=>x.correct).length+' / '+picked.length:'尚未作答')+'，未答 '+(closed.length-picked.length)+' 项。不折算成独立回忆。');
+ const consulted=rows.filter(x=>x.outside&&!x.skipped);
+ if(consulted.length)html+=note('有 '+consulted.length+' 项涉及查阅。查阅后作答的部分只计练习，之前锁定的部分保留原记录。');
  html+=`<p>提示、重复或时间异常 ${rows.filter(x=>x.assisted&&!x.skipped&&x.terms?.some(Boolean)).length} 项，跳过或仅识别 ${rows.filter(x=>x.skipped||x.identified||x.g&&!x.terms?.some(Boolean)).length} 项。${k==='I'?'诊断用于找起点，不计毕业。':''}</p>`;
+ if(k==='I')html+=startingPoint(rows);
  html+=rows.map((v,j)=>{
   const {id,d,kind,n}=v;
-  if(kind==='open')return openReport(v,j);
+  if(kind==='open')return openReport(v,j,r.valid);
   const q=extraQuestion(v),choice=v.choice,answers=q?.answers;
   let part=v.identified?'<p>仅作识别 · 选了'+label(v.identified)+'，牌名应为'+label(id)+'。无提示回忆待测。</p>':v.g?feedback(v.g,v.terms||[],id,d)+note(facts(id,d)):'';
-  if(q)part+=`<p>${q.prompt}</p><p>选择 · ${answers[choice]?.[0]||'未答'}　${answers[choice]?.[2]||''}</p><p>参考 · ${answers.find(x=>x[1])[0]}。${answers.find(x=>x[1])[2]}</p>`;
+  if(q){
+   const picked=answers[choice],key=answers.find(x=>x[1]);
+   const reason=picked&&!v.correct&&(picked[2]!==key[2]?picked[2]:q.skill===3?structureContrast(id,picked[0]):'');
+   part+=`<p>${q.prompt}</p><p>选择 · ${picked?.[0]||'未答'}${reason?'。'+reason:''}</p><p>参考 · ${key[0]}。${key[2]}</p>`;
+  }
+  if(v.outside&&!v.skipped){
+   const locked=v.help[5]===afterImage?'已锁定回忆和图像选择。':v.help[5]===afterRecall?'已锁定回忆。':'';
+   part+=note(locked+'查阅后的作答只计练习。');
+  }
   if(kind==='reserved'){
    const [pin,scene,why,rule]=bank[id].cases[n];
    if(v.help?.[2]==='文字辅助')part+=note('看过文字辅助。独立看图仍待测。');
@@ -402,21 +449,27 @@ function report(k){
     (choice===undefined?'':note((canCount(bank[id].cases[n],choice)?'图像吻合':'所选图像与本题焦点有区别')+' · '+(v.concept===undefined?'对应解读待测':v.concept===choice?'图像与解释相符':'所选细节更接近「'+pins(id)[choice][3]+'」')))+
     (v.disputed?note('本题有多种解读，图像依据待独立核对。'):'')+`<small>此前接触 · ${stamp(v.previous)}</small>`;
   }
-  return list(`${j+1}　${label(id)} ${sideName(d)} · ${v.skipped?'未测':v.identified?v.correct?'认对':'认错':q?v.correct?'符合':'待补':!v.terms?.some(Boolean)?'回忆待测':v.assisted?'练习 '+v.g.points+'/3':v.points+'/3'}`,part+btn('learn','回看原课',id)+link('review','换项补练',[id,d,q?.skill??(v.points<3?1:5)].join('-')));
+  const outcome=v.skipped?'未测':v.identified?v.correct?'认对':'认错':q?v.correct?'符合':'待补':!v.terms?.some(Boolean)?'回忆待测':v.assisted?'练习 '+v.g.points+'/3':v.points+'/3';
+  const lookup=!v.outside||v.skipped?'':v.help[5]===afterImage?' · 解释只计练习':v.help[5]===afterRecall?' · 后续选择只计练习':v.assisted?' · 查阅后':' · 查阅后练习';
+  const skill=q?.skill??(v.identified||v.g&&!v.g.named?0:v.points<3?1:5);
+  return list(`${j+1}　${label(id)} ${sideName(d)} · ${outcome}${lookup}`,part+btn('learn','回看原课',id)+link('review','换项补练',[id,d,skill].join('-')));
  }).join('');
  draw(html+btn('exams','返回考试')+link('home','继续课程'));
 }
-function openReport(v,j){
+function openReport(v,j,valid){
  const [story,...cards]=casesD[j];
  const marks=v.marks,both=marks.length===2;
  const match=both&&marks[0].scores.join()===marks[1].scores.join();
- const status=!v.answer?'未测':!both?'待双评':!match?'评分分歧，待复核':E.rubric(marks[0].scores).pass?'双评记录达标':'待补';
+ const practice=v.outside||!valid;
+ const status=!v.answer?'未测':practice?'练习 · 不计独立解读':!both?'待双评':!match?'评分分歧，待复核':E.rubric(marks[0].scores).pass?'双评记录达标':'待补';
  return list((j+1)+' · '+status,note(story)+cards.map((c,i)=>`<p>${['现状','阻碍','建议'][i]} · ${label(c)}　${roleNotes[c][['state','obstacle','advice'][i]]}</p>`).join('')+
   `<p>原答 · ${esc(v.answer||'未作答')}</p>`+
-  (both?marks.map(m=>`<p>${m.scores.join(' / ')}　${esc(m.why)}</p>`).join(''):v.answer?btn('mark','由独立评分人 '+(marks.length+1)+' 记录',j):'')+
+  (practice&&v.answer?note(v.outside?'查阅后的解读只计练习。':'设备时间有变化，这次解读只计练习。'):'')+
+  (both||practice?marks.map(m=>`<p>${m.scores.join(' / ')}　${esc(m.why)}</p>`).join(''):v.answer?btn('mark','由独立评分人 '+(marks.length+1)+' 记录',j):'')+
   '<small>本机仅记录两次评分，不能验证评分人身份，也不计入客观记牌成绩。</small>');
 }
 function mark(j){
+ if(!run('D').valid||run('D').results[j].outside)return report('D');
  for(const id of casesD[j].slice(1))nameShown(id);save();
  const v=run('D').results[j];
  draw(head('五项各 0 至 2 分','独立评分 '+(v.marks.length+1))+note(casesD[j][0])+grid(casesD[j].slice(1).map(id=>art(id)).join(''))+

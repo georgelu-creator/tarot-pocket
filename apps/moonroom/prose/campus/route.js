@@ -2,12 +2,39 @@ const unitInput=(v)=>v.split('-');
 function act(c,v,button){
  const a=s.activity, b=s.book, it=b?.items[b.pos], [id,d,skill]=unitInput(v);
  if(button&&a?.kind==='lesson'&&a.page&&!a.drill&&c!=='resume')save();
- if(a&&['learn','review','train','coach','flash','guide'].includes(c)&&a.kind!=='coach')return pendingLesson(id);
+ if(['review','train','coach','flash'].includes(c)){
+  resumeCard(id);
+  if(s.activity){save();return activity()}
+ }
+ if(c.startsWith('desk'))return tableAction?.(c,v);
  if(c==='flashTrail')return startTrail(a.id,9,'review',a.d);
  if(c.startsWith('trail')&&a?.drill)return trailAction(a,c,v);
  switch(c){
+ case 'diagnose':return begin('I');
+ case 'table':return tableLesson(+v);
+ case 'restoreParked':{
+  if(!s.parked?.[id])return;
+  delete s.activeTable;park();unpack(id);
+  if(save())return activity();
+  return;
+ }
+ case 'restoreDraft':{
+  const saved=s.recovered?.[+v];if(!saved)return;
+  s.recovered.splice(+v,1);delete s.activeTable;park();
+  if(!s.recovered.length)delete s.recovered;
+  s.activity=saved.a;
+  if(saved.at){s.bypass=saved.a.id;s.bypassAt=saved.at}
+  if(save())return activity();
+  return;
+ }
+ case 'laterCard':{
+  if(!a||a.kind!=='lesson'||met(a.id))return;
+  if(!s.skipped?.includes(a.id))(s.skipped||=[]).push(a.id);s.pathAfter=a.id;s.activity=null;
+  if(!save())return;
+  return next()?learn(next()):dashboard();
+ }
  case 'today':return today();
- case 'resume':return b?paper():a?activity():dashboard();
+ case 'resume':return b?paper():s.activeTable!==undefined?tableLesson(s.activeTable):a?activity():dashboard();
  case 'home':return dashboard();
  case 'leave':return leave();
  case 'lab':return lab(v);
@@ -101,7 +128,8 @@ function act(c,v,button){
  case 'paperContinue':b.rest=false;save();return paper();
  case 'paperDescribe':
   if(!it||!it.help||!(it.kind==='reserved'&&b.first&&b.cue===undefined||extraQuestion(it)?.spots))return;
-  it.help[2]=it.help[5]='文字辅助';if(it.kind==='direction')it.help[4]='文字辅助';delete b.pick;save();return paper();
+  it.help[2]='文字辅助';if(!b.outside)it.help[5]='文字辅助';
+  if(it.kind==='direction')it.help[4]='文字辅助';delete b.pick;save();return paper();
  case 'paperPick':
   b.pick=+v;save();
   for(const node of root.querySelectorAll('[data-ca=paperPick]'))node.setAttribute('aria-pressed',String(node===button));
@@ -112,20 +140,21 @@ function act(c,v,button){
  case 'paperName':case 'paperBlank':{
   const terms=c==='paperBlank'?[]:values();delete b.draft;
   if(c==='paperBlank'&&it.kind==='recall'){b.identify=true;save();return paper()}
-  if(it.kind==='reserved'){b.recalledAt=now();b.first=terms;save();return paper()}
+  if(it.kind==='reserved'){referenceNow(b);b.recalledAt=now();b.first=terms;save();return paper()}
   return paperStep(terms.some(Boolean)?{terms}:{skipped:true});
  }
  case 'paperConfirm':{
   const j=it.order[b.pick];
   if(b.identify)return paperStep({identified:it.names[j]});
   if(b.cue!==undefined)return paperStep({terms:b.first,recalledAt:b.recalledAt,choice:b.cue,concept:it.meanings[j]});
-  if(it.kind==='reserved'){b.cue=j;delete b.pick;save();return paper()}
+  if(it.kind==='reserved'){referenceNow(b);b.cue=j;delete b.pick;save();return paper()}
   return paperStep({choice:j});
  }
  case 'paperSubmit':return submit();
  case 'report':return report(v);
  case 'mark':return mark(+v);
  case 'markSave':{
+  if(!run('D').valid||run('D').results[+v].outside)return report('D');
   const scores=Array.from(root.querySelectorAll('select'),x=>x.value),why=values()[0],marks=run('D').results[+v].marks;
   if(scores.includes('')||!why||marks.length>=2)return window.TP.toast('请逐项评分并写明具体依据');
   marks.push({scores:scores.map(Number),why});save();return report('D');
@@ -137,7 +166,8 @@ if(reliable()&&Object.values(s.help||{}).some(h=>h.pending)){
  save();
 }
 if(s.book)where='resume';
-if(where?.startsWith('drill-')&&ids.includes(where.slice(6)))drillFrom(where.slice(6));
+if(/^table-[0-4]$/.test(where))tableLesson(+where.slice(6));
+else if(where?.startsWith('drill-')&&ids.includes(where.slice(6)))drillFrom(where.slice(6));
 else if(where==='next')s.activity?activity():learn(next()||ids[0]);
-else if(where?.startsWith('recall-')&&ids.includes(where.slice(7)))s.activity?activity():review(where.slice(7),'u',1);
+else if(where?.startsWith('recall-')&&ids.includes(where.slice(7)))act('review',where.slice(7)+'-u-1');
 else act(where||'home','');

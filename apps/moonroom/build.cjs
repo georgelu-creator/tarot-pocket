@@ -19,11 +19,14 @@ for(const name of fs.readdirSync(path.join(__dirname,'web'))){
 const campus=name=>fs.readFileSync(path.join(__dirname,'prose','campus',name),'utf8');
 const reserve=JSON.parse(campus('assessment.json'));
 if(Object.keys(reserve).length!==78||Object.values(reserve).some(row=>row.cases.length!==8))throw Error('Incomplete independent papers');
+const layouts=JSON.parse(campus('layouts.json'));
+require('./prose/campus/check-layouts.cjs')(layouts,reserve);
+const pack=require('./pack.cjs');
 const academy=["'use strict';",campus('engine.js'),"window.CampusMount=function({root,where,esc,label,deck,roleNotes,suits,numbers,refs,learned,legacyDue,leave,studio,lab}){",
- 'const bank='+JSON.stringify(reserve)+';',
+ 'const tableCases='+JSON.stringify(layouts)+';',
+ pack('const bank='+JSON.stringify(reserve)+';','const transferCases='+JSON.stringify(require('./prose/campus/check-transfer.cjs')(JSON.parse(campus('transfer.json')),reserve,JSON.parse(campus('fieldnotes.json'))))+';'),
  'const fieldnotes='+JSON.stringify(require('./prose/campus/validate.cjs')(JSON.parse(campus('fieldnotes.json')),reserve))+';',
- 'const transferCases='+JSON.stringify(require('./prose/campus/check-transfer.cjs')(JSON.parse(campus('transfer.json')),reserve,JSON.parse(campus('fieldnotes.json'))))+';',
- ...['common','details','remedy','fieldnotes','retrieval','lessons','papers','route'].map(f=>campus(f+'.js')),'};'];
+ ...['common','layouts','details','remedy','fieldnotes','retrieval','lessons','papers','route'].map(f=>campus(f+'.js')),'};'];
 fs.writeFileSync(path.join(dist,'academy.js'),academy.join('\n'));
 allowed.add('academy.js');
 for(const name of fs.readdirSync(dist,{recursive:true})){
@@ -38,5 +41,5 @@ const studyFile=path.join(dist,'study.js');
 const lessons=['practice-unit.js','card-lab.js'].map(name=>fs.readFileSync(path.join(__dirname,'prose',name),'utf8'));
 const revisions=require('./prose/application.cjs')();
 const studyIndex=require('./prose/study-index.cjs')(revisions);
-fs.writeFileSync(studyFile,[studyIndex,revisions,...lessons,fs.readFileSync(studyFile,'utf8')].join('\n'));
+fs.writeFileSync(studyFile,[pack(studyIndex,revisions),...lessons,fs.readFileSync(studyFile,'utf8')].join('\n'));
 require('./prepare.cjs');

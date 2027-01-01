@@ -11,7 +11,37 @@ const legacyMark=()=>E.sum(localStorage.getItem(storeKey.replace(/2$/,'1'))||'')
 const now=()=>Date.now(),reliable=()=>E.clock(s,now(),performance.timeOrigin+performance.now());
 const stamp=t=>t?new Date(t).toLocaleDateString('zh-CN'):'未测';
 const met=id=>!!s.completed[id]||learned(id);
-const next=()=>ids.find(id=>!met(id));
+const next=()=>window.courseNext(ids,s,met);
+const recommendedTable=()=>window.nextApplication(s,met);
+function park(){
+ const a=s.activity;
+ if(!a)return;
+ // Park the actual pending task, including tap order and the bypass marker.
+ delete a.keep;
+ const copy={a,...(s.bypass===a.id?{at:s.bypassAt}:{})};
+ // A previous release can begin another draft for a parked card. Keep both.
+ if(s.parked?.[a.id])(s.recovered||=[]).push(copy);
+ else (s.parked||={})[a.id]=copy;
+ s.activity=null;delete s.bypass;delete s.bypassAt;
+}
+function unpack(id){
+ const old=s.parked?.[id];
+ if(!old)return false;
+ s.activity=old.a;
+ if(old.at){s.bypass=id;s.bypassAt=old.at}
+ delete s.parked[id];if(!Object.keys(s.parked).length)delete s.parked;
+ return true;
+}
+function resumeCard(id){
+ delete s.activeTable;
+ if(s.activity?.id!==id){park();unpack(id)}
+ if(s.skipped?.includes(id))s.skipped=s.skipped.filter(k=>k!==id);
+}
+function tableLink(k,primary=false){
+ const x=window.CoursePractice[k],a=s.tables?.[k];
+ if(!x)return '';
+ return (primary?go:btn)('table',(a?.need?'补练':a?.done?'回看':a?'继续':'实战')+' · '+x.title,k);
+}
 const sideName=d=>d==='r'?'逆位':'正位';
 const orientation=d=>d==='r'?'<small>按逆位解读。上下左右以把牌转正后看到的位置为准。</small>':'';
 const facts=(id,d)=>bank[id][d].map(g=>g[0]).join(' · ');
@@ -75,8 +105,8 @@ function save(held=false){
    // difference is still a conflicting edit, including a different draft.
    const previous=E.decode(raw);
    if(previous.book&&s.book&&!previous.book.outside){
-    previous.book.outside=true;
-    if(E.encode(previous)===latest){s.book.outside=true;raw=latest}
+    recordReference(previous.book);
+    if(E.encode(previous)===latest){recordReference(s.book);raw=latest}
    }
    if(raw!==latest){lock('另一个窗口已更新进度');return false}
   }
@@ -106,11 +136,24 @@ function dashboard(){
  const today=Object.values(s.completed).filter(t=>stamp(t)===stamp(now())).length;
  const badges=p=>measures(p).map((v,i)=>v?gradeNames[i]:'').filter(Boolean).join(' · ')||'未测';
  const action=(t,i)=>btn('review',`<b>第 ${i+1} 项 · ${sideName(t.side)}</b>　${E.names[t.skill]}${t.count?' × '+t.count:''}`,[t.id,t.side,t.skill].join('-'));
- const nx=next();
- draw(head('单牌主课　／　17 主题','进度与复习')+
-   `<div class="ca-panel"><small>新牌 ${today} / ${s.plan}　·　到期 ${queue.length} 项　·　待补 ${misses.length} 项</small>
-    ${progress(all.filter(p=>p.met).length,78)}<h2>${s.activity?'接着上次的进度':queue.length?'先回想，再学新牌':nx?label(nx):'回顾与独立考试'}</h2>
+ const nx=next(),active=s.activeTable,queueFirst=queue.length&&(s.queueDay!==stamp(now())||s.queueCount<3);
+ const desk=active??(!s.activity&&!queueFirst?recommendedTable():-1);
+ const labelTable=k=>window.CoursePractice[k].title+' · '+['完整示范','一起试读','独立解读','换例补练'][s.tables?.[k]?.step||0];
+ const drafts=Object.keys(s.tables||{}).filter(k=>+k!==desk&&(!s.tables[k].done||!s.tables[k].checked));
+ const wrong=Object.entries(s.tables||{}).flatMap(([k,t])=>[1,2,3].flatMap(i=>{
+  const answer=t.tries.findLast(x=>x.step===i),q=tableCases[k][['','guide','solo','repair'][i]];
+  if(!answer||q.answer===answer.pick)return [];
+  return [list(window.CoursePractice[k].title+' · '+(i===1?'试读':i===2?'独立判断':'换例补练'),'<p>'+q.question+'</p>'+note('当时选择 · '+q.answers[answer.pick].join('<br>'))+'<p>对照 · '+q.answers[q.answer].join('<br>')+'</p>'+tableLink(k))];
+ }));
+ draw(head('17 个主题 · 从单牌到解阵','进度与复习')+
+   `<div class="ca-panel"><small>新牌 ${today} / ${s.plan}　·　到期 ${queue.length} 项　·　单牌待补 ${misses.length} 项　解阵错因 ${wrong.length} 项</small>
+    ${progress(all.filter(p=>p.met).length,78)}<h2>${desk>=0?labelTable(desk):s.activity?'接着上次的进度':queueFirst?'先回想，再学新牌':nx&&today<s.plan?label(nx):nx?'回想一张学过的牌':'回顾与独立考试'}</h2>
     ${go('today',s.activity?'接着上次的进度':'继续今天课程')}</div>`+
+   (drafts.length?list('未完成的解阵练习',drafts.map(k=>btn('table','继续 · '+labelTable(k),k)).join(''),true):'')+
+   (wrong.length?list('解阵错因与补练　'+wrong.length,wrong.join('')):'')+
+   (s.recovered?.length?list('其他暂存答案',s.recovered.map(({a},j)=>btn('restoreDraft',label(a.id)+' · 恢复第 '+(j+1)+' 份暂存',j)).join(''),true):'')+
+   (Object.keys(s.parked||{}).length?list('暂存的课与练习',Object.keys(s.parked).map(id=>btn('restoreParked','继续 · '+label(id),id)).join(''),true):'')+
+   (s.skipped?.length?list('已跳过 · 可回补',s.skipped.map(id=>btn('learn','补学 · '+label(id),id)).join('')):'')+
    grid(gradeNames.map((x,j)=>`<span>${x}<b>${all.filter(p=>measures(p)[j]).length}</b></span>`).join(''))+
    list('这五项如何计算',`<p>初识保留原有课程进度。会认包括无提示辨认。会记要正逆两面各有不同题族的独立回忆，至少相隔一天。会用要求两面都在新情境中找对图像依据。稳固另要间隔七天的回忆与应用。翻面、提示和练过的故事只参与练习。</p><p>本机自测依赖设备时间，无法防范修改本地记录。进度保存在本浏览器。在「记录」的备份与恢复里，单独导出新课程和答卷。常规备份不含这部分。清除网站数据将丢失记录。</p>`)+
    list('到期复习　'+queue.length,queue.map(action).join('')||'<p>暂无到期项</p>')+
@@ -123,7 +166,7 @@ function dashboard(){
 function detail(id){
  nameShown(id);save();
  const p=profile(id);
- draw(head('单牌档案 · 最近接触 '+stamp(s.lastSeen[id]),label(id))+go('learn',s.activity?.id===id?'接着上次的进度':met(id)?'重温单牌':'开始观察',id)+
+ draw(head('单牌档案 · 最近接触 '+stamp(s.lastSeen[id]),label(id))+go('learn',s.activity?.id===id||s.parked?.[id]?'接着上次的进度':met(id)?'重温单牌':'开始观察',id)+
  ['u','r'].map(d=>`<h2>${sideName(d)}</h2>`+grid(btn('flash','回想',id+'-'+d)+btn('coach','陪练',id+'-'+d))+
  p[d].counts.map((x,i)=>btn('review',`${E.names[i]}　${x.weak?'待补':x.seen?'练过 '+x.seen+' 次':'未测'}　独立通过 ${x.independent}`,[id,d,i].join('-'))).join('')).join('')+
  list('查看首答、重试与帮助记录',s.history.filter(e=>e.id===id).reverse().map(e=>`<p>${stamp(e.at)} · ${sideName(e.side)} · ${E.names[e.skill]} · ${e.repeat?'重试 · ':''}${e.trace?e.trace.hint?'随堂 · 看过线索':'随堂练习':e.assisted?'有提示':e.valid?'独立':e.mode==='self'?'自评':e.mode==='skip'?'跳过':e.mode==='recognition'?'辨认':'练习'} · ${e.deferred?'留待核对':e.mode==='self'&&e.assisted?'已安排补练':e.mode==='skip'?'未测':e.mode==='compare'?'已对照':e.ok?'符合':'待补'}<br><small>${esc(e.family)}</small>${trailMistake(e)}</p>`).join(''))+
@@ -131,8 +174,12 @@ function detail(id){
  list('单项补练',taskLabels.map((x,i)=>btn('train',x,id+'-'+i)).join(''))+
  (['c05','p08'].includes(id)?btn('lab','单牌精练 · 多选、配对与顺序',id):''));
 }
-function practiceLinks(i){
- const paths={0:['begin','duo','eights','turn'],3:['ask','roles'],8:['lead'],12:['together'],16:['solo']};
- const names=['观察与推论','双牌比较','两张八','正逆辨析','提问','位置','跟读','连读','独立解阵'];
- return (paths[i]||[]).filter(k=>window.Study.canPractice(k)).map(k=>link('studio','解阵 · '+names[Object.values(paths).flat().indexOf(k)],k)).join('');
+function practiceLinks(i,onlyUnits=false){
+ const k=window.CoursePractice.findIndex(x=>x.topic===i);
+ if(k<0)return '';
+ const x=window.CoursePractice[k];
+ return (onlyUnits?'':tableLink(k))+(x.units.length?list('基础加练 · '+x.units.length+' 项',x.units.map(u=>{
+  const info=window.Study.practice(u);
+  return link('studio',info.title+(info.done?' · 回看':''),u);
+ }).join('')):'');
 }

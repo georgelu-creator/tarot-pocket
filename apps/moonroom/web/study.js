@@ -1093,7 +1093,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
   // a legacy review date or a practice achievement by copying a course score.
   let snapshot;
   const coveredCard=id=>learned(id)||!!snapshot?.completed?.[id];
-  const course=window.CreateCourse({label,face,button,primary,icon,esc,learned:coveredCard,dueNow,progress,save,bridge,roleNotes});
+  const course=window.CreateCourse({label,face,button,primary,icon,esc,learned:coveredCard,record:()=>snapshot||{},dueNow,progress,save,bridge,roleNotes});
   const memory=window.MemoryPractice({order,learned,progress,deck,face,label,bridge,button,primary,icon,esc,suits,save:()=>save(true)});
   function summary(){
     const due=pending(), last=progress.last;
@@ -1133,6 +1133,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
   };
   function journey(){
     snapshot=courseSnapshot();
+    const desk=snapshot.activeTable,offer=window.nextApplication(snapshot,coveredCard);
     const current=snapshot.activity,next=course.more(),completed=ids.filter(coveredCard).length;
     const ongoing=ids.filter(id=>row(id).run||learned(id)).sort(orderDue);
     const day=new Date().toLocaleDateString('zh-CN');
@@ -1140,16 +1141,16 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     const touches=Object.values(snapshot.touches||{}),due=touches.filter(t=>t.due<=Date.now()).length+
       pending().filter(id=>!touches.some(t=>t.id===id)).length;
     const dueFirst=due&&(snapshot.queueDay!==day||snapshot.queueCount<3);
-    const hasRecall=current||snapshot.book||dueFirst||!next||count>=(snapshot.plan||3);
-    const caption=snapshot.book?'接着完成答卷':current?'接着上一次的进度':dueFirst?'先回想到期的牌':!next?'回想与独立考试':count>=(snapshot.plan||3)?'完成今日新牌，回想一张':!completed&&!snapshot.intro?'先看见，再解释':'下一张 · '+label(next);
+    const hasRecall=desk!==undefined||offer>=0||current||snapshot.book||dueFirst||!next||count>=(snapshot.plan||3);
+    const caption=snapshot.book?'接着完成答卷':desk!==undefined?'继续 · '+window.CoursePractice[desk].title:current?'接着上一次的进度':dueFirst?'先回想到期的牌':offer>=0?'合起来读 · '+window.CoursePractice[offer].title:!next?'回想与独立考试':count>=(snapshot.plan||3)?'完成今日新牌，回想一张':!completed&&!snapshot.intro?'先看见，再解释':'下一张 · '+label(next);
     return `<header class="study-heading"><h1>学牌之旅</h1><small>初识 ${completed} / 78</small></header>
-      <div class="campus-entry"><div><small>单牌主课 · 17 个主题</small><h2>${caption}</h2>
-      <small>今日新牌 ${count} / ${snapshot.plan||3}　到期 ${due}　待补 ${Object.keys(snapshot.mistakes||{}).length}</small></div>
+      <div class="campus-entry"><div><small>17 个主题 · 从单牌到解阵</small><h2>${caption}</h2>
+      <small>今日新牌 ${count} / ${snapshot.plan||3}　到期 ${due}　单牌待补 ${Object.keys(snapshot.mistakes||{}).length}</small></div>
       ${button('campus','继续今天课程','campus-go','today')}
       <div class="study-endlinks">${button('campus','进度与复习','campus-link','home')}${button('campus','独立考试','campus-link','exams')}</div></div>
       ${course.expansion(!hasRecall)}
-      <h2 class="campus-sub">专项练习</h2>
-      ${course.map()}
+      <h2 class="campus-sub">查漏补缺</h2>
+      ${button('campus',snapshot.runs?.some(r=>r.k==='I')?'查看入学诊断报告':'入学诊断 · 帮我找起点','campus-link','diagnose')}
       ${memory.menu()}
       <section class="lab-entry"><h2>单牌精练</h2><small>多选、配对与顺序辨析</small><div>${['p08','c05'].map(k=>button('lab',label(k),'',k)).join('')}</div></section>
       ${button('basic','<span><b>初学指南 · 先听懂问题</b><small>从起源、花色和宫廷人物，到独立回应一个人</small></span>'+icon('arrow'),'studio-start',0)}
@@ -1436,7 +1437,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
   }
   function mount(root,cardId){
     let current='',route='';
-    const trail=course.mount({root,open:id=>campus('drill-'+id),show:(content,path,keep)=>{
+    const trail=course.mount({root,onward:()=>campus('today'),open:id=>campus('drill-'+id),show:(content,path,keep)=>{
       current='';route=path;render(content,keep?'inline':'');
     }});
     const practice=memory.mount((html,kind,action)=>{
@@ -1823,9 +1824,5 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     else if(cardId?.startsWith('trail-'))trail.begin(cardId.slice(6));
     else if(!/^check-\d+$/.test(cardId)||!trail.attempt(+cardId.slice(6)))render(journey(),'','menu');
   }
-  window.Study={mount,summary,canPractice(k){
-    snapshot=courseSnapshot();
-    const nx=course.next();
-    return !nx||course.stages.indexOf(k)<=course.stages.indexOf(nx);
-  }};
+  window.Study={mount,summary,practice:k=>({title:course.title(k),done:progress.units.includes(k)})};
 })();

@@ -51,7 +51,7 @@ function intro(){
  note('低头的人朝着哪几只杯？站在画外的你，还能多看见什么？')+
  note('三只杯倒在地上，另两只还立着。这是眼睛能核对的。把它读成“失去之后仍有支持”，是基于图像的一种解释。')+
  '<p>22 张大牌谈重要经历。56 张小牌里，权杖与火看行动，圣杯与水看感受，宝剑与风看判断，星币与土看资源。先看物件，再看数量或人物。</p>'+
- go('learn','从'+label(next()||'c05')+'开始',next()||'c05')+btn('begin','先做入学诊断 · 不计毕业','I')+link('home','自己选起点'));
+ go('learn','从'+label(next()||'c05')+'开始',next()||'c05')+btn('begin',run('I')?'查看入学诊断报告':'先做入学诊断 · 不计毕业','I')+link('home','自己选起点'));
 }
 function afterReview(){
  s.activity=null;if(!save())return;
@@ -61,23 +61,27 @@ function afterReview(){
 }
 function today(){
  if(s.book)return paper();
+ if(s.activeTable!==undefined)return tableLesson(s.activeTable);
  if(s.activity)return activity();
  if(!s.intro&&!ids.some(met))return intro();
  const t=due()[0];
- if(t&&(s.queueDay!==stamp(now())||s.queueCount<3))return review(t.id,t.side,t.skill);
+ if(t&&(s.queueDay!==stamp(now())||s.queueCount<3))return act('review',[t.id,t.side,t.skill].join('-'));
  const count=Object.values(s.completed).filter(t=>stamp(t)===stamp(now())).length;
- if(!next()&&!due().length)return exams();
+ const desk=recommendedTable();
+ if(desk>=0)return tableLesson(desk);
+ if(!next()&&!due().length)return s.skipped?.length?dashboard():exams();
  if(!next()||count>=s.plan){
   const recentSkips=new Set(s.history.filter(e=>e.mode==='skip'&&now()-e.at<900000).map(e=>e.id));
   const pool=ids.filter(id=>met(id)&&!recentSkips.has(id)).sort((a,b)=>(s.lastSeen[a]||0)-(s.lastSeen[b]||0));
-  if(pool.length)return flash(pool[0],'u');
+  if(pool.length)return act('flash',pool[0]+'-u');
   if(!next())return dashboard();
  }
  return learn(next()||ids[0]);
 }
 function learn(id){
  if(s.book)return paused();
- if(s.activity)return pendingLesson(id);
+ resumeCard(id);
+ if(s.activity){save();return activity()}
  nameShown(id);s.intro=true;delete s.bypass;delete s.bypassAt;s.activity={kind:'lesson',id,page:0,pin:0};s.lastSeen[id]=now();save();activity();
 }
 function activity(){
@@ -104,7 +108,7 @@ function activity(){
   art(id,'u',false,pin)+
   grid(pins(id).map((x,i)=>btn('pin',i+1,i,'',`aria-label="细节 ${i+1}" aria-pressed="${i===pin}"`)).join(''))+
   '<div aria-live="polite"><h2>'+c[2]+'</h2><p>'+c[4]+'</p></div>'+
-  go('forward','读核心词')+list('本主题的目标','<p>'+chapters[chapter(id)].aim+'</p>')+link('skip','已经学过，直接练习')+saveLink());
+  go('forward','读核心词')+list('本主题的目标','<p>'+chapters[chapter(id)].aim+'</p>')+link('skip','已经学过，直接练习')+(!met(id)?link('laterCard','跳过这张，留到以后补'):'')+saveLink());
 }
 // Keep in-flight quizzes from older releases. Once answered they continue at
 // their knowledge point in the shared sequence; no old chain can be started.
@@ -114,7 +118,7 @@ function lessonHead(id,step,title,hidden=false,mode='course',direction=''){
  const main=mode==='course'||mode==='repair';
  const chapterNo='主题 '+(chapter(id)+1)+' · ';
  const pos=main?stage+'　'+(step+2)+' / 12':'复习';
- const info=chapterNo+pos+(['repair','again'].includes(mode)?' · 换题再练':'')+(direction&&(!main||direction!==stage)?' · '+direction:'');
+ const info=(hidden?(main?stage:'复习'):chapterNo+pos)+(['repair','again'].includes(mode)?' · 换题再练':'')+(direction&&(!main||direction!==stage)?' · '+direction:'');
  return head(info,(hidden?'':label(id)+' · ')+title.replace(/^(正位|逆位) · /,''))+(main?progress(step+2,12):'');
 }
 const saveLink=()=>link('home','保存进度，稍后继续');
@@ -193,16 +197,17 @@ function milestone(k,txt){
  return run(k)?btn('report',txt+' · 查看报告',k):allowed(k)?btn('begin',txt,k):link('exams',txt+' · 查看开放时间');
 }
 function finish(id){
- s.activity=null;if(s.bypass!==id)s.completed[id]||=now();delete s.bypass;delete s.bypassAt;
+ s.activity=null;if(s.bypass!==id){s.completed[id]||=now();s.pathAfter=id}delete s.bypass;delete s.bypassAt;
  for(const d of ['u','r'])if(!s.touches[id+d+'1'])s.touches[id+d+'1']={id,side:d,skill:1,due:now()+E.day,step:0,misses:0};
  save();
- const nx=next(),t=chapter(id),weak=Object.values(s.mistakes).filter(x=>x.id===id);
+ const nx=next(),t=chapter(id),desk=recommendedTable(),weak=Object.values(s.mistakes).filter(x=>x.id===id);
  draw(head((met(id)?'初识':'未完成')+' · '+ids.filter(met).length+' / 78',label(id)+' · 本课结束')+progress(ids.filter(met).length,78)+
   note(!met(id)?'跳过了教学，练习已记录。可回看本课补完初识。':weak.length?'建议再练 '+[...new Set(weak.map(x=>sideName(x.side)+E.names[x.skill]))].join('、')+'。已经记下，可以先往前走。':'明天再独立回想一次。学完本课只记初识。')+
-  (nx?go('learn',(nx===id?'补完本课 · ':'下一张 · ')+label(nx),nx):go('exams','开始独立考试'))+
+  (desk>=0?tableLink(desk,true):'')+
+  (nx?(desk>=0?btn:go)('learn',(nx===id?'补完本课 · ':'下一张 · ')+label(nx),nx):s.skipped?.length?btn('home','回补跳过的牌'):go('exams','开始独立考试'))+
   (chapters[t].ids.every(met)?milestone('T'+t,'主题小考'):'')+
   stageEnds.map((n,i)=>t===n-1&&chapters.slice(0,n).every(c=>c.ids.every(met))?milestone('S'+(i+1),'第 '+(i+1)+' 阶段考'):'').join('')+
-  btn('flash','不看词，试试回想',id+'-u')+link('detail','查看本牌与补练',id)+practiceLinks(t));
+  btn('flash','不看词，试试回想',id+'-u')+link('detail','查看本牌与补练',id)+practiceLinks(t,window.CoursePractice[desk]?.topic===t));
 }
 function review(id,d,skill){
  if(s.queueDay!==stamp(now()))s.queueCount=0;s.queueDay=stamp(now());s.queueCount=(s.queueCount||0)+1;
