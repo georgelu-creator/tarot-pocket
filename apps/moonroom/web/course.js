@@ -891,8 +891,10 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
           (assisted?panel('想一想',step===1?'看看人物的目光落在哪里。这怎样让报名变难了？':'看他的行囊有多重。如果先走一小步，这一步可以有多小？'):free?'':help)+
           choosePiece(roleNames[step]+' · '+(free?'你会从哪个词开始？':asks[step]),step===2?'把三张连起来':'读'+roleNames[step+1]+'位');
       }
-      if(step===3)return head+(free?chain():'')+choosePiece(free?'哪种联系更贴近你的事情？':'为什么这条建议能回应阻碍？','回到最初的问题');
-      if(step===4)return head+(free?chain():'')+(free?choosePiece('接下来你想怎么做？','对照三个牌位'):turn());
+      if(step===3)return head+chain()+choosePiece(free?'哪种联系更贴近你的事情？':'为什么这条建议能回应阻碍？','回到最初的问题');
+      // At the changed condition, recall first. The learner can revisit
+      // their own reasoning, without showing the answer of the new turn.
+      if(step===4)return head+(free?chain():'<details class="prior"><summary>回看刚才的三个牌位和联系 '+icon('arrow')+'</summary>'+chain()+'</details>')+(free?choosePiece('接下来你想怎么做？','对照三个牌位'):turn());
       if(step===5)return `<small>${esc(lab.name)} · 回到原来的故事</small><h2>${esc(question)}</h2>`+chain()+
         (!free&&rethink?panel(rethink===lab.turn[3]?'刚才的变化':'再看刚才的线索',rethink):'')+
         (free?'<p>真实处境只有你知道，下面只提供三个牌位的参考方向。想想哪些地方符合你的处境。</p>':response())+
