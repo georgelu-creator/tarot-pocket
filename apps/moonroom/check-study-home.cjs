@@ -1,4 +1,5 @@
 'use strict';
+// Add --interrupt-return to also force a reload mid-navigation.
 // Serve dist over loopback. Walk from the public entrance in a fresh context.
 const pw=require('playwright'),assert=require('node:assert/strict');
 const url=process.env.TP_URL;
@@ -18,7 +19,11 @@ async function walk(engine,width,height,reducedMotion){
   const btn=name=>p.getByRole('button',{name,exact:true});
   const main=()=>p.locator('main').innerText();
   const state=()=>p.evaluate(()=>localStorage.getItem('tp-web-study-v2'));
-  const home=async()=>{await tap(btn('学牌首页'));await p.getByText('进度与复习',{exact:true}).first().waitFor()};
+  const home=async()=>{await tap(btn('学牌首页'));await p.getByText('进度与复习',{exact:true}).first().waitFor();
+   await btn('继续今天课程').waitFor();
+   assert.equal(new URL(p.url()).hash,'#study');
+   assert.equal(await btn('按牌找').count(),1);
+   assert.equal(await btn('学牌首页').count(),0)};
   const find=async()=>tap(btn('按牌找'));
   let resume;
   const wait=new Promise(resolve=>{resume=resolve});
@@ -140,6 +145,30 @@ async function walk(engine,width,height,reducedMotion){
   await shot('clue');
   const clue=await main();
   assert.match(clue,/圣杯五.*找细节/);
+  // A refresh in the middle of the hand-off must instead reopen the exact lesson.
+  // The identical progress tab on *both* screens cannot identify a completed navigation.
+  if(process.argv.includes('--interrupt-return')){
+   const mask='**/learning-depth.js*';
+   let arrived,releaseHeld;
+   const hit=new Promise(r=>arrived=r), held=new Promise(r=>releaseHeld=r);
+   const stall=async route=>{arrived();await held;await route.abort()};
+   assert(!await p.evaluate(()=>!!window.TAROT_LEARNING_DEPTH));
+   await p.route(mask,stall);
+   try{
+    await tap(btn('学牌首页'));
+    await p.getByText('进度与复习',{exact:true}).first().waitFor();
+    let timer;
+    try{await Promise.race([hit,new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('no delayed request')),6500))])}
+    finally{clearTimeout(timer)}
+    assert.equal(new URL(p.url()).hash,'#study/campus');
+    assert.equal(await btn('继续今天课程').count(),0);
+    await p.reload();
+    await btn('细节 3').waitFor();
+    assert.equal(await main(),clue,'interrupted return lost image feedback');
+    assert.equal(await btn('细节 3').getAttribute('aria-pressed'),'true');
+    console.log('PASS interrupted return',edition,engine,width);
+   }finally{releaseHeld();await p.unroute(mask,stall)}
+  }
   await home();
   await shot('resume');
   await p.reload();
