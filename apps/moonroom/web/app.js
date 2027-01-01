@@ -25,10 +25,27 @@ const groups={all:'常用牌阵',love:'感情',work:'工作',academic:'学业',l
 const everyday=new Set(['one','yes-no','open-three','three','timeline','three-options','decision-five','open-five']);
 const revision=new URL(document.currentScript.src).search;
 const stash=new Map();
+const lessonIntegrity={};
 const load=name=>{
   if(!stash.has(name))stash.set(name,new Promise((resolve,reject)=>{
-    const script=document.createElement('script');script.src=name+'.js'+revision;script.onload=resolve;
-    script.onerror=()=>{script.remove();stash.delete(name);reject(Error('资源暂未就绪'))};document.head.append(script);
+    const expected=lessonIntegrity[name];
+    // A versioned page can still belong to a prior worker. Only unchanged
+    // lesson aids can use its normal cache route. SRI checks the bytes
+    // before execution, including on a retry via the new edition URL.
+    const request=local=>{
+      const script=document.createElement('script');
+      if(expected&&'integrity' in script)script.integrity=expected;
+      const reuse=local&&!!script.integrity&&!!window.navigator?.serviceWorker?.controller;
+      script.src=name+'.js'+(reuse?'':revision);
+      script.onload=resolve;
+      script.onerror=()=>{
+        script.remove();
+        if(reuse&&revision){request(false);return}
+        stash.delete(name);reject(Error('资源暂未就绪'));
+      };
+      document.head.append(script);
+    };
+    request(Boolean(expected));
   }));return stash.get(name);
 };
 const reference=()=>Promise.all(['card-knowledge','card-reference'].map(load));

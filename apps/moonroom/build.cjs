@@ -42,4 +42,12 @@ const lessons=['practice-unit.js','card-lab.js'].map(name=>fs.readFileSync(path.
 const revisions=require('./prose/application.cjs')();
 const studyIndex=require('./prose/study-index.cjs')(revisions);
 fs.writeFileSync(studyFile,[pack(studyIndex,revisions),...lessons,fs.readFileSync(studyFile,'utf8')].join('\n'));
+// These support files often survive an upgrade unchanged. The app may
+// request them through an existing controller only with the new build's SRI.
+const support=['walkthrough','transfer','bridges','practice-prompts','chapter-cases','chapter-matrix','fresh-cases','studio-play'];
+const integrity=Object.fromEntries(support.map(name=>[name,'sha256-'+require('node:crypto').createHash('sha256')
+ .update(fs.readFileSync(path.join(dist,name+'.js'))).digest('base64')]));
+const loader=path.join(dist,'app.js'),source=fs.readFileSync(loader,'utf8');
+if(source.split('const lessonIntegrity={};').length!==2)throw Error('Missing lesson checksums');
+fs.writeFileSync(loader,source.replace('const lessonIntegrity={};','const lessonIntegrity='+JSON.stringify(integrity)+';'));
 require('./prepare.cjs');
