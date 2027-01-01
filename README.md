@@ -7,26 +7,27 @@ Learn to read the 78 Rider–Waite–Smith cards in Chinese. Start with a detail
 ## Find your way around
 
 - **Home (首页)** opens today's card. **Records (记录)** at the top right contains past readings, unfinished spreads and backups.
-- **Draw (抽牌)** offers 40 scenarios. Open **基本牌阵** for the positions, limits and sources of 27 spread layouts. To enter physical cards, choose **用手中的牌解读**, pick a layout and a scenario, then set the cards and orientations.
-- **Study (学牌)** includes the course, exams, spread practice and individual cards. Open **元素、数字与宫廷角色** below the beginner guide for a quick reference. While an exam is open, consulting the deck, spread notes, a reading or the reference makes subsequent answers count as practice. Going home or pausing alone preserves independent credit.
+- **Draw (抽牌)** offers 40 scenarios. Open **基本牌阵** for the positions, limits and sources of 27 spread layouts. To enter physical cards, choose **用手中的牌解读**, pick a layout and a scenario, then set the cards and orientations. For an unpositioned manual reading, an optional question gives local keyword-based examples. The question stays on the current page and is excluded from history and sharing.
+- **Study (学牌)** uses one map for cards and spreads. The quick reference sits below the beginner guide. Pausing a paper or going home preserves independent credit. Viewing a topic explanation, the deck, spread notes, a reference or a reading makes subsequent answers on that paper practice only.
 - **Deck (牌库)** lets you search and bookmark cards, change orientation, and explore imagery, meanings, topics, correspondences and sources. The grid loads artwork in small batches. Open a card without waiting for the rest of the deck.
 
-All four destinations stay available during lessons on mobile. If an older installation still hides the tabs, save the paper and open the [updated home page](https://tarot.georgelu.cn/?edition=4143ea950b92a1) online. If the page and offline versions differ, close all tabs and windows for this site while online, then reopen it in the same browser. Check **离线与来源** on Home before going offline. Keep your site data.
+All four destinations stay available during lessons on mobile. If an older installation still hides the tabs, save the paper and open the [updated home page](https://tarot.georgelu.cn/?edition=0a55242a07e24a) online. If the page and offline versions differ, close all tabs and windows for this site while online, then reopen it in the same browser. Check **离线与来源** on Home before going offline. Keep your site data.
 
 ## Continue where you left off
 
-Open **学牌 → 继续今天课程**. A saved paper, unfinished activity or due review can come first. On the observation page use **开始回想 · 先记住三处线索**. The previous reading pages link to the same course. Due free practice keeps its original recall action first. The next link opens the new lesson for that card.
+Choose **学牌 → 继续今天课程**. New learners start by looking closely at the Five of Cups. Return to a paused paper, an unfinished exercise or a due review. If you already know some cards, pick any lesson in the 17 themes or try the placement check (入学诊断). Both routes use the same progress.
 
-To try the Eight of Pentacles, open **进度与复习**, expand the first theme and select **星币八**. Start or revisit the card.
+**Try the Eight of Pentacles (星币八) in the first theme.** Find the six coins on display, the one under the tool and the one on the ground. Close the explanation, recall a word from the picture and then find a detail from a word. Type or tap a structural clue. Match reasons to evidence and distinguish upright from reversed readings.
 
-1. Study three details. Recall a keyword before seeing choices, then work back from a word to the picture. Type the structure term or tap to choose.
-2. Read a worked example. Compare three reasons for repeating the same passage of music. Match each reading to a detail and check the feedback. A missed step offers a different exercise.
-3. Apply the idea in a belt workshop. Identify a picture clue before the rest of the story appears. The course records picture evidence and the interpretation separately.
+- A barista lines up three photos, spots the same blurred leaf tip and changes just the last movement. What makes this useful practice?
+- An announcer keeps recording the last syllable and misses the deadline, even though listeners can already hear the station name. What changed?
 
-Use **保存进度，稍后继续** even partway through a match. Progress, mistakes and review dates stay in the browser. Guided choices, hints and self-checks earn no independent recall credit. Skips are unassessed. The examples illustrate symbolic readings and do not predict events.
+A missed answer gets specific feedback and a different case to try. Use **保存进度，稍后继续** to pause partway through a match. Open **进度与复习** to revisit mistakes and due items.
 
-- **Follow 17 themes.** Start with a single card or take the optional diagnostic. Study the picture, keywords and structure, then try upright and reversed readings. Open the separate library whenever you want the full entry.
-- **See what you can recall.** Tap through practice, review missed details and return when a review is due. Hints and familiar examples count as practice. Independent recall needs different prompts at least a day apart for both orientations. New situations test whether you can give a reason for your reading.
+**Apply the cards as you go.** Themes 1, 4, 7, 11 and 16 lead into a pair, an unpositioned trio, a situation–obstacle–advice spread, a five-card comparison and the Celtic Cross. Follow a complete reading, try one with guidance, then interpret a new hand. The unpositioned trio has no assigned roles. Related step-by-step exercises and chapter checks sit alongside the relevant themes. Continue to the next card when ready.
+
+**Keep practice and assessment separate.** Completing a lesson records an introduction. Hints, familiar examples, skips and self-checks earn no independent recall credit. Each orientation needs fresh recall at least a day apart. Application also requires picture evidence in a new setting. Readings illustrate symbolic interpretations and cannot establish future events.
+
 - **Test yourself.** Topic quizzes lead to checkpoints at 13, 41, 57 and 78 cards. After an introduction to all 78, the upright and reversed finals each have three sessions of 26. Pause a paper and resume later. Skipped recall stays untested. Retakes and follow-ups after 7 and 30 days have separate records.
 
 ## Take it offline and keep your progress
@@ -38,11 +39,11 @@ Use **保存进度，稍后继续** even partway through a match. Progress, mist
 
 “Older course” refers to earlier lessons within this website. Records from version 2.5.0 and the GitHub Pages site are stored separately and do not migrate automatically.
 
-## Source and builds · 2026-12-31 (UTC+8)
+## Source and builds · 2027-01-01 (UTC+8)
 
 | Target | Source | What it builds |
 | --- | --- | --- |
-| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-4143ea950b92a1`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-4143ea950b92a1) · [`293f0c3`](https://github.com/georgelu-creator/tarot-pocket/commit/293f0c37ef7a7984d3a08e19c7436ead40f157f4) | Web build `4143ea950b92a1` |
+| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-0a55242a07e24a`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-0a55242a07e24a) · [`311c9ee`](https://github.com/georgelu-creator/tarot-pocket/commit/311c9eef8acc28b13c5cbb65a5dd65119089420b) | Web build `0a55242a07e24a` |
 | Standalone H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | Touch card fan and spread navigation for the mobile web client. Source only. |
 | `main` | [Development guide](docs/DEVELOPMENT.md) | Earlier 2.3.5 code and the GitHub Pages compatibility entry, which forwards to the live website. |
 
@@ -53,13 +54,13 @@ The release branches preserve separate snapshots. Earlier snapshots include the 
 Use Node.js 24 to build and Python 3 to preview. The web build uses Node's built-in modules.
 
 ```sh
-git clone --single-branch --branch release/moonroom-4143ea950b92a1 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+git clone --single-branch --branch release/moonroom-0a55242a07e24a https://github.com/georgelu-creator/tarot-pocket.git tarot-web
 cd tarot-web
 node apps/moonroom/build.cjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-Open [localhost](http://127.0.0.1:8080/) and look for `4143ea950b92a1` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
+Open [localhost](http://127.0.0.1:8080/) and look for `0a55242a07e24a` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
 
 ### Build the standalone H5 client
 
