@@ -13,9 +13,13 @@
 - **学牌**在一张地图里安排单牌和解阵。在「练习与资料」里可做入学诊断、打开初学指南、速查元素、数字和宫廷角色。暂存答卷或回首页会保留独立作答资格。切换「按主题」和「按牌找」保留独立作答资格。暂停期间，两种视图都要先确认才会显示牌图。点「查看牌图，后续只计练习」、展开主题查看讲解、查阅牌库、牌阵说明、速查或解读后，本卷后续作答只算练习。
 - **牌库**可以按牌名和花色查找、收藏，分别看正逆位的牌义、图像、领域、对应和原典。牌库会分批加载原图，查到想看的牌就能直接点开。
 
-手机上进入课程后，底栏仍可切换四个入口。如果旧页面还没有底栏，先暂存答卷，联网打开[新版首页](https://tarot.georgelu.cn/?edition=c374ea609875bd)。如果提示「页面和离线包版本不同」，保持联网，关闭本站所有标签页和独立窗口，用原浏览器重开，再到首页「离线与来源」核对。请保留网站数据。
+手机上进入课程后，底栏仍可切换四个入口。如果旧页面还没有底栏，先暂存答卷，联网打开[新版首页](https://tarot.georgelu.cn/?edition=dfd1e9cebbf39f)。如果提示「页面和离线包版本不同」，保持联网，关闭本站所有标签页和独立窗口，用原浏览器重开，再到首页「离线与来源」核对。请保留网站数据。
 
 ## 顺着一条课线学下去
+
+**试一回合**　学到宝剑六时，先看看船往哪儿去，又带着什么。点开船头的局部图，看看六柄剑为什么让人想到「旧事随身」。合上讲解，先回想，再从词找图。点选的地方会在原牌上圈出来。
+
+到了故事里，外婆开始用手机记账，手机背面还夹着一张旧账页。哪处画面和这张账页有关？把故事里的三句话分别放进亮格，点已放好的格子可以改配。核对后看每一处的理由。第一次读完一张牌记作「初识」，到期后还会再回想。
 
 首次点 **学牌 → 开始今天课程**，回来点 **继续今天课程**。首次跟着圣杯五找画面细节。再次打开时，先接回暂存的答卷、未完成的练习或到期复习。已有基础可以展开主题直接选牌，也可以做「入学诊断」找起点。各入口共用课程进度。
 
@@ -57,11 +61,11 @@
 
 「旧课程」指现行网页内较早的课程。2.5.0 版和 GitHub Pages 旧站的存档分开保存，不会自动迁移。
 
-## 版本与源码 · 2027-01-01 (UTC+8)
+## 版本与源码 · 2027-01-02 (UTC+8)
 
 | 入口 | 对应源码 | 用途 |
 | --- | --- | --- |
-| [正式网页](https://tarot.georgelu.cn/) | [`release/moonroom-c374ea609875bd`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-c374ea609875bd) · [`7ab00cf`](https://github.com/georgelu-creator/tarot-pocket/commit/7ab00cf9f5e5845a3ce503005c4e82f4d85b7cf9) | 现网构建 `c374ea609875bd` |
+| [正式网页](https://tarot.georgelu.cn/) | [`release/moonroom-dfd1e9cebbf39f`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-dfd1e9cebbf39f) · [`3518a36`](https://github.com/georgelu-creator/tarot-pocket/commit/3518a3691b6e2fa44cb981650c0656dbc68edb0e) | 现网构建 `dfd1e9cebbf39f` |
 | 独立 H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | 移动网页端的触控牌扇和牌阵目录导航，此次提供源码 |
 | `main` | [开发说明](docs/DEVELOPMENT.md) | 保留 2.3.5 代码及 GitHub Pages 兼容入口，旧网址会跳转到正式网页 |
 
@@ -72,13 +76,13 @@
 用 Node.js 24 构建，用 Python 3 预览。网页构建只使用 Node.js 内置模块。
 
 ```sh
-git clone --single-branch --branch release/moonroom-c374ea609875bd https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+git clone --single-branch --branch release/moonroom-dfd1e9cebbf39f https://github.com/georgelu-creator/tarot-pocket.git tarot-web
 cd tarot-web
 node apps/moonroom/build.cjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-打开[本地预览](http://127.0.0.1:8080/)，可在 `apps/moonroom/dist/sw.js` 核对构建号 `c374ea609875bd`。本地预览和正式域名的存储相互独立。
+打开[本地预览](http://127.0.0.1:8080/)，可在 `apps/moonroom/dist/sw.js` 核对构建号 `dfd1e9cebbf39f`。本地预览和正式域名的存储相互独立。
 
 ### 构建独立 H5
 

@@ -1,5 +1,9 @@
 # Tarot Pocket 教学主文档与完整脚本
 
+## 2027-01-02 (UTC+8) · [图像回想与情境配对 · Picture recall and evidence matching](https://github.com/georgelu-creator/tarot-pocket/commit/3518a3691b6e2fa44cb981650c0656dbc68edb0e) · `dfd1e9cebbf39f`
+
+每张牌先观察原图。把三处细节与可解释的联想并排呈现，点开一张读理由。遮住词以后先想，选完再看标记落在图上哪里。用同一张牌读正位与逆位的不同情境，逐格匹配证据。错配后核对每一句，再换一道题。翻图、看提示和课内纠错均不增加独立成绩。初识进展与后续复习分别呈现。
+
 ## 2027-01-01 · [单牌与解阵课程](https://github.com/georgelu-creator/tarot-pocket/commit/7ab00cf9f5e5845a3ce503005c4e82f4d85b7cf9) · `c374ea609875bd`
 
 按大纲顺学 78 张牌。先在图里找细节，再合上提示回想关键词。拆开牌名后，把数字、花色、宫廷角色或大牌原型用在一个故事里。答错会解释遗漏的线索，再换个例子。正位和逆位放在同一课里，换一个条件看解释为什么会变。
