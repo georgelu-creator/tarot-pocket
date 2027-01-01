@@ -143,7 +143,9 @@ function dashboard(){
  const wrong=Object.entries(s.tables||{}).flatMap(([k,t])=>[1,2,3].flatMap(i=>{
   const answer=t.tries.findLast(x=>x.step===i),q=tableCases[k][['','guide','solo','repair'][i]];
   if(!answer||q.answer===answer.pick)return [];
-  return [list(window.CoursePractice[k].title+' · '+(i===1?'试读':i===2?'独立判断':'换例补练'),'<p>'+q.question+'</p>'+note('当时选择 · '+q.answers[answer.pick].join('<br>'))+'<p>对照 · '+q.answers[q.answer].join('<br>')+'</p>'+tableLink(k))];
+  const faces=q.cards.map((key,n)=>'<div><small>'+tableCases[k].positions[n]+'</small>'+art(key.slice(0,3),key.endsWith('r')?'r':'u').replace('<img ','<img loading="lazy" ')+'</div>');
+  const layout=Array.from({length:Math.ceil(faces.length/3)},(_,j)=>grid(faces.slice(j*3,j*3+3).join(''))).join('');
+  return [list(window.CoursePractice[k].title+' · '+(i===1?'试读':i===2?'独立判断':'换例补练'),'<p>'+q.question+'</p>'+layout+'<p>'+q.ask+'</p>'+note('当时选择 · '+q.answers[answer.pick].join('<br>'))+'<p>对照 · '+q.answers[q.answer].join('<br>')+'</p>'+btn('table','打开当前进度 · '+['完整示范','一起试读','独立解读','换例补练'][t.step],k))];
  }));
  draw(head('17 个主题 · 从单牌到解阵','进度与复习')+
    `<div class="ca-panel"><small>新牌 ${today} / ${s.plan}　·　到期 ${queue.length} 项　·　单牌待补 ${misses.length} 项　解阵错因 ${wrong.length} 项</small>
@@ -178,7 +180,7 @@ function practiceLinks(i,onlyUnits=false){
  const k=window.CoursePractice.findIndex(x=>x.topic===i);
  if(k<0)return '';
  const x=window.CoursePractice[k];
- return (onlyUnits?'':tableLink(k))+(x.units.length?list('基础加练 · '+x.units.length+' 项',x.units.map(u=>{
+ return (onlyUnits?'':tableLink(k))+(x.units.length?list('分步讲解 · '+x.units.length+' 讲',x.units.map(u=>{
   const info=window.Study.practice(u);
   return link('studio',info.title+(info.done?' · 回看':''),u);
  }).join('')):'');

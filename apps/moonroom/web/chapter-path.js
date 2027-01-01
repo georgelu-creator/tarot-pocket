@@ -87,7 +87,10 @@ window.ChapterPath=({blocks,stages,done,next,record,title,button,icon,face,esc,p
     for(const el of shell.querySelectorAll('[data-path-topic]')){
       el.ontoggle=()=>{
         const body=el.querySelector('.path-body');
-        if(el.open&&!body.firstElementChild)body.innerHTML=path(+el.dataset.pathTopic);
+        if(el.isConnected&&el.open){
+          window.TP?.viewedReference?.();
+          if(!body.firstElementChild)body.innerHTML=path(+el.dataset.pathTopic);
+        }
       };
     }
   }
@@ -116,9 +119,10 @@ window.ChapterPath=({blocks,stages,done,next,record,title,button,icon,face,esc,p
       const pool=window.FreshCases[id], recent=progress.rows[id]?.recentCase;
       const options=pool.filter((_,j)=>j!==recent);
       const pick=((lastCase.get(id)??Math.floor(Math.random()*options.length))+1)%options.length;
-      const q=options[pick];
+      const make=q=>({cards:[id],ask:q.ask,scene:q.scene,rows:q.options.map((text,k)=>
+        [text,k===q.correct?q.why:((k===q.extra?q.miss:q.other)+' '+q.why),k===q.correct])});
       lastCase.set(id,pick);
-      return {cards:[id],ask:q.ask,scene:q.scene,good:q.options[q.correct],other:q.options[1-q.correct],why:q.why};
+      return {...make(options[pick]),alternate:make(options[(pick+1)%options.length])};
     });
     return {name:groups[i][0],steps};
   }
@@ -247,17 +251,16 @@ window.ChapterPath=({blocks,stages,done,next,record,title,button,icon,face,esc,p
           const explain=notes.map(row=>`<p>${kind==='single'?'':`<strong>${row.ok?'对上了':'再想想'} · ${esc(row.label)}</strong>`}${esc(row.why)}</p>`).join('');
           html+=`<div class="chapter-feedback course-note" role="status"><b>${a.ok?'读对了，依据在这里':'再看一处细节'}</b>${explain}</div>`;
           if(a.ok)html+=practice?primary('backTest','回原题再试'):primary('nextTest',n===len-1?'回看这次判断':'下一步');
-          else if(!practice&&i<main){
+          else if(!practice&&(i<main||q.alternate)){
             html+='<div class="matrix-retry">'+button('retryTest','重选这题','study-link')+
               button('parallelTest',icon('repeat')+'换个场景试试','study-primary')+'</div>';
           }else html+=primary('retryTest','重新选一次');
         }else html+=button('checkTest','看看依据'+icon('arrow'),'study-primary','',filled(a)?'':'disabled');
         if(practice&&!a.ok)html+=button('backTest','回到原题','study-link matrix-again');
       }else{
-        const dest=next()||more()||'practice';
         html+=`<div class="chapter-result"><small>${esc(data.name)}</small><h2>${slips.size?'刚才，哪些判断变了？':'你在新故事里读到了什么？'}</h2>
           ${data.steps.map((s,j)=>`<div class="course-note"><b>${slips.has(j)?'再留意 · ':''}${esc(s.ask)}</b>${review(s,slips.get(j))}</div>`).join('')}
-          ${primary('route','接着学 · '+esc(title(dest)),dest)}${button('chapterTest',icon('repeat')+'换个故事再试','study-link',i)}</div>`;
+          ${primary('campus','继续今天课程','today')}${button('chapterTest',icon('repeat')+'换个故事再试','study-link',i)}</div>`;
       }
       html+=`<div class="study-foot">${button('journey','回到旅程','study-link')}</div></div><dialog class="study-zoom" aria-label="查看原牌"><div></div>${button('close',icon('close')+'回到原处','study-link')}</dialog>`;
       show(html,'check-'+i,keep);
@@ -299,8 +302,10 @@ window.ChapterPath=({blocks,stages,done,next,record,title,button,icon,face,esc,p
       }
       if(action==='backTest'&&t.practice){
         t.practice=false;t.current=attempt(t.data,t.n);
-      }else if(action==='parallelTest'&&a.checked&&!a.ok&&t.i<main&&!t.practice){
-        t.practice=true;t.current=attempt(window.ChapterMatrix.repeats[t.i],t.n);
+      }else if(action==='parallelTest'&&a.checked&&!a.ok&&!t.practice&&(t.i<main||a.q.alternate)){
+        const story=t.i<main?window.ChapterMatrix.repeats[t.i]:
+          {...t.data,steps:t.data.steps.map((q,j)=>j===t.n?q.alternate:q)};
+        t.practice=true;t.current=attempt(story,t.n);
       }else if(action==='retryTest'&&a.checked&&!a.ok){
         t.current=attempt(a.story,t.n);
       }else if(action==='nextTest'&&a.checked&&a.ok&&!t.practice){

@@ -51,7 +51,7 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
   }
   function after(){
     return `${path.offer(blocks.length-1)}<div class="route-onward"><h3>换一件事再试试</h3>
-      <p>试读过 ${progress.cases.length} 个没有看提示的故事。明天先不看示范，试着解释另一组牌如何互相影响。</p>
+      <p>分步练过 ${progress.cases.length} 个未点开画面提示的故事，不计入闭卷成绩。明天先不看示范，试着解释另一组牌如何互相影响。</p>
       ${link('solo',newCase()?'再解一组新情境':'重练之前的故事')}${button('route','用初识过的三张牌自由练习','study-review','practice')}
       <small>自由练习只用已经学过的牌，可以先自己解释，再逐张对照画面和牌位。</small></div>`;
   }
@@ -431,15 +431,15 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
       '<div hidden></div></section>';
   }
   function basics(i){
-    const k=primer[i],nextKey=next()||more()||'practice';
+    const k=primer[i];
     return `<div class="study-head">${button('journey',icon('back')+'旅程','study-link')}<h1>初学指南</h1><small>${i+1} / ${primer.length}</small></div>
       <div class="course-page">
-        <details class="guide-index"><summary>按问题找练习 ${icon('arrow')}</summary>
+        <small>随时查阅，课程会留在上次学到的地方。</small><details class="guide-index"><summary>按问题找练习 ${icon('arrow')}</summary>
           ${primer.map((key,j)=>button('basic',esc(heading(key)),'guide-topic',j,j===i?'aria-current="step"':'')).join('')}
         </details>
         <h2>${esc(heading(k))}</h2>
         <section class="read-clinic guide-full" data-guide="${k}"><div></div></section>
-        ${i+1<primer.length?primary('basic','接着看 · '+heading(primer[i+1]),i+1):link(nextKey,'回到课程 · '+title(nextKey))}
+        ${i+1<primer.length?primary('basic','接着看 · '+heading(primer[i+1]),i+1):primary('campus','继续今天课程','today')}
         <div class="study-foot">${i?button('basic','上一题','study-link',i-1):''}${button('journey','回到学习旅程','study-link')}</div></div>`;
   }
   function teach(box){
@@ -863,7 +863,7 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
         `<h2>${at[step]}</h2><details class="prior case-context"><summary>回看故事 · ${esc(topic)} ${icon('arrow')}</summary>
           <p>${esc(scene)}</p>${step!==4?'<b>'+esc(question)+'</b>':''}${key==='together'?panel('第一张示范',lines[0]):''}</details>
           ${step===4?'<b>'+esc(question)+'</b>':''}`;
-      const head=`<small>${key==='lead'?'完整示范':key==='together'?'一起解读':key==='practice'?'自由练习':aided?'辅助练习':repeat?'旧情境重练':'自己试读'} · 三张正位</small>
+      const head=`<small>${key==='lead'?'完整示范':key==='together'?'一起解读':key==='practice'?'自由练习':aided?'辅助练习':repeat?'旧情境重练':'分步试读'} · 三张正位</small>
         ${context}${strip(ids,roleNames,step<3?step:-1)}`;
       const line=i=>panel(roleNames[i]+' · '+label(ids[i]),lines[i]);
       const linkText=i=>panel(roleNames[i]+' → '+roleNames[i+1],links[i]);
@@ -891,8 +891,8 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
           (assisted?panel('想一想',step===1?'看看人物的目光落在哪里。这怎样让报名变难了？':'看他的行囊有多重。如果先走一小步，这一步可以有多小？'):free?'':help)+
           choosePiece(roleNames[step]+' · '+(free?'你会从哪个词开始？':asks[step]),step===2?'把三张连起来':'读'+roleNames[step+1]+'位');
       }
-      if(step===3)return head+chain()+choosePiece(free?'哪种联系更贴近你的事情？':'为什么这条建议能回应阻碍？','回到最初的问题');
-      if(step===4)return head+chain()+(free?choosePiece('接下来你想怎么做？','对照三个牌位'):turn());
+      if(step===3)return head+(free?chain():'')+choosePiece(free?'哪种联系更贴近你的事情？':'为什么这条建议能回应阻碍？','回到最初的问题');
+      if(step===4)return head+(free?chain():'')+(free?choosePiece('接下来你想怎么做？','对照三个牌位'):turn());
       if(step===5)return `<small>${esc(lab.name)} · 回到原来的故事</small><h2>${esc(question)}</h2>`+chain()+
         (!free&&rethink?panel(rethink===lab.turn[3]?'刚才的变化':'再看刚才的线索',rethink):'')+
         (free?'<p>真实处境只有你知道，下面只提供三个牌位的参考方向。想想哪些地方符合你的处境。</p>':response())+
@@ -902,10 +902,10 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
         [0,1].map(i=>`<details class="prior" open><summary>${roleNames[i]} → ${roleNames[i+1]} ${icon('arrow')}</summary>${free?panel('核对一下',i?'这条建议回应的是前一张指出的难点吗？':'圈出两张牌里动作的相似或不同，它让困难更大还是更小？'):linkText(i)}</details>`).join('')+
         '<h3>选一处，试着把话说得更清楚</h3>'+checks.map((t,i)=>button('revise',t+icon('arrow'),'course-option',i)).join('');
       if(step===6)return `<h2>${checks[revision]}</h2>${strip(ids,roleNames)}${story(question,scene)}`+
-        chain()+'<p>'+esc(prompts[revision])+'</p>'+choosePiece(free?'选一处再看一眼':['哪件事与现状位的画面呼应？','为什么建议能接住阻碍？','你准备先说哪一句或做哪一步？','哪一步能核实还不确定的事？'][revision],'回看这次解读');
+        (free?chain():'')+'<p>'+esc(prompts[revision])+'</p>'+choosePiece(free?'选一处再看一眼':['哪件事与现状位的画面呼应？','为什么建议能接住阻碍？','你准备先说哪一句或做哪一步？','哪一步能核实还不确定的事？'][revision],'回看这次解读');
       return `<h2>下次可以怎么读？</h2>${strip(ids,roleNames)}${story('原来的问题',question)}${chain()}${panel(checks[revision]+' · '+esc(choices[6][0]),choices[6][1],'case-story')}
         <p>想想刚才的解释。能在图上指出依据，能说清这三张为什么连在一起，也给了对方一个做得到的选择吗？</p>
-        ${edit(6)}${finish(assisted?'换一个故事，独立解读':aided?'回顾这次辅助练习':'收好这次练习')}`;
+        ${edit(6)}${finish(assisted?'换一个故事，分步试读':aided?'回顾这次辅助练习':'收好这次练习')}`;
     }
     const quiz=path.mount({show,root});
     function complete(startTrial=false){

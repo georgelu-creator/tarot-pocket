@@ -31,6 +31,15 @@ module.exports=function check(rows,reserve){
     assert(Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4);slots.add(q.answer);
    }
   }
+  if(id==='celtic'){
+   // A repair must revisit both distinctions, not change the positions under test.
+   assert.deepEqual([5,7,8,9].map(k=>positions[k].split(' · ')[1]),['近期趋势','外部环境','期待与担忧','综合趋势']);
+   const pairs=repair.answers.map(([s])=>s.split('。').slice(0,2));
+   assert(pairs.every(([a,b])=>a.includes('我担心')&&b.includes('近期')&&b.includes('整体')));
+   for(const j of [0,1])assert.equal(new Set(pairs.map(pair=>pair[j])).size,2);
+   assert.equal(new Set(pairs.map(String)).size,4);
+   assert(repair.answers[repair.answer][0].includes('种苗怎么分发，我担心出了纰漏。近期比较选址，整体看水量调配'));
+  }
   assert(solo.checks.length>=2);solo.checks.forEach(add);
  });
  assert.equal(slots.size,4);

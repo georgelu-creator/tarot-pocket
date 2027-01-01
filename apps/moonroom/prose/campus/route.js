@@ -3,8 +3,10 @@ function act(c,v,button){
  const a=s.activity, b=s.book, it=b?.items[b.pos], [id,d,skill]=unitInput(v);
  if(button&&a?.kind==='lesson'&&a.page&&!a.drill&&c!=='resume')save();
  if(['review','train','coach','flash'].includes(c)){
-  resumeCard(id);
-  if(s.activity){save();return activity()}
+  // A request for a particular exercise must not silently turn into
+  // resume, even if a lesson on that very card is already in flight.
+  delete s.activeTable;
+  park();
  }
  if(c.startsWith('desk'))return tableAction?.(c,v);
  if(c==='flashTrail')return startTrail(a.id,9,'review',a.d);

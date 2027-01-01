@@ -231,7 +231,10 @@ function trailAdvance(a,pass=false){
  }
  if(!main)return afterReview();
  if(step===10)return finish(id);
- startTrail(id,step+1,'course',d,step+1,anchor);
+ // After a word-to-picture repair, change the cue again before the
+ // scheduled reverse lookup. Keep the original anchor for all saved items.
+ const follow=mode==='repair'&&i===14?(anchor+1)%3:anchor;
+ startTrail(id,step+1,'course',d,step+1,follow);
 }
 function trailAction(a,action,v){
  const {id,drill:t}=a,q=trailTask(id,t);
