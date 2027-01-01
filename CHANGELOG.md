@@ -1,5 +1,21 @@
 # Changelog · 版本记录
 
+## 2027-01-01 (UTC+8) · [单牌与解阵课程](https://github.com/georgelu-creator/tarot-pocket/commit/7ab00cf9f5e5845a3ce503005c4e82f4d85b7cf9) · `c374ea609875bd`
+
+- 单牌、合读、复习与考试共用一份课程记录。旧专项档案仍可读取，新增练习写入新课程备份。选修结束能接回中断的课。
+- All 78 lessons now include a structure exercise and a change of context. A direct start explains the card without assuming the previous lesson. Daily recall leaves the full portrait for the first closed paper.
+- 首次自动推荐实战会核对所需牌，暂缓后会再次安排。保留原有抽牌、日运、牌库与记录。
+
+- 首页「学牌课程」进入「我的课程」。点「继续今天课程」接着上次的步骤学，或在一张地图里按主题、花色和牌名找课。随堂加练、入学诊断和速查收在「练习与资料」。
+- 首页底部「离线与来源」显示当前页面的构建号和打开方式。牌图等待和失败时点图不会记答案，失败后可以点图重试。
+- 暂停答卷后可以切换两种课程索引。两处均在确认「查看牌图，后续只计练习」后显示牌图。已作答部分保留。
+- Switching indexes during a paused paper preserves independent credit. Confirming the image preview makes later answers practice only.
+- 恢复答卷后查阅资料，即使未续答就再次导出，新课程备份也会保留同一份答卷的查阅状态。导出不改写本机原档，新课程备份包含后续专项练习，请用当前或兼容版本恢复。
+- Re-exporting a restored paper before resuming now preserves reference use in the exported copy. Use the current version to restore the extra practice records.
+- 慢网首次安装离线资源时，前几张后台图片之间会多留时间给正在打开的课程，总等待预算不变。牌图载入后才显示局部选项。在「找细节」里连续点不同的局部图，已载入的牌图会留在原位，选中标记和解释随点按更新。
+- Slow first-time offline installs yield more bandwidth to the opening lesson without increasing the total pause budget. Detail choices appear once the card has loaded. In **找细节**, tap different details in quick succession. The loaded card stays in place while the highlight and explanation update.
+- The course map and card search share one lesson record. The About panel identifies the running build, including offline visits. Existing scores, readings and the daily card are unchanged.
+
 ## 2027-01-01 (UTC+8) · [统一导航、牌面和学习反馈](https://github.com/georgelu-creator/tarot-pocket/commit/3795b78d407ad5f91186e0f9987776fc5c682b20) · `d0f98ce91d2022`
 
 - 新用户从学牌直接看牌。可以点牌面或局部图，先按物件找线索，再从意思反找图像。两轮随堂游戏均可略过，不计入掌握。78 张各有观察问题，先回想牌名和核心词，再在同一问题上核对。每课列出正逆位回想用词、牌库参照和出处，错因旁可当场反向核对。自检不记成绩。

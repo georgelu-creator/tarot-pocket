@@ -2,11 +2,17 @@
 
 ## 2027-01-01 (UTC+8) · Web source map · 正式网页源码入口
 
+首页「学牌课程」和底栏「学牌」均到「我的课程」。在弱网下等首张牌完整显示后，连续点第二、第三张局部图。核对原图仍在、第三张被选中、解释随之更新。让首课停在已点的细节，再经重开、按牌找、切牌、按主题返回，逐次核对反馈与选项。入学诊断、两张牌的随堂加练和速查在「练习与资料」。暂停答卷后，回到学牌首页并切换「按主题」「按牌找」，两处都应先隐藏牌图。确认「查看牌图，后续只计练习」后才显示牌图。分别核对确认前后续答的计分和已答内容。恢复暂停的答卷后确认查阅，先不续答，直接再次导出新课程。在空白测试环境恢复副本，核对已锁定的答案和后续练习标记。对照未查阅的答卷，核实导出不改写本机原档。到首页「离线与来源」核对当前版本号。
+
+With the built site served over loopback, run `TP_URL=http://127.0.0.1:8080/ node apps/moonroom/check-study-home.cjs`. Keep the existing navigation and release checks. Verify that a delayed picture tap and a failed image retry leave the lesson record intact. After the picture loads, tap the second and third details without pausing. Check that the card stays visible and the last choice is saved. Confirm both course indexes restore the same task. Browser emulation does not establish physical device behavior.
+
+课程维护时运行 `node apps/moonroom/build.cjs`。构建会先检查先修顺序、旧进度、复习与组卷。继续从手机首页核对顺学、跨主题选修后接回原题、实战暂缓后重新出现、错题换例、考试中途查阅与离线恢复。首次打开一张进阶牌应有自足讲解，连续学到它时要解释它与前课的关系。不要把浏览、辨认或看提示计为独立回忆。
+
 视觉基线取自日签的纸色、主墨色和按钮。全局变量在 `apps/moonroom/web/base.css`，仪式、日签和课程保留各自布局。升级时检查慢速牌图未加载和加载完成两种状态。从首页进入课程、查牌、继续答题、手动选牌及保存牌局，分别检查当前页标记、窄屏编号、操作反馈、返回与重开。记录和课程进度分别备份。
 
 Shared visual tokens live in `web/base.css` under the web app. On small screens, clue-based recall keeps the labels alongside three vertically ordered fields. Reversed cards ask for two changes. Verify navigation and focus during screen changes, especially in saved readings and exams.
 
-- [正式网页](https://tarot.georgelu.cn/) `d0f98ce91d2022` 对应 [`release/moonroom-d0f98ce91d2022`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-d0f98ce91d2022) · [`3795b78`](https://github.com/georgelu-creator/tarot-pocket/commit/3795b78d407ad5f91186e0f9987776fc5c682b20)。用 [README 中文版](../README.zh-CN.md) 的网页命令构建。检查 `apps/moonroom/dist/sw.js` 的构建号，预览时从该目录根路径提供服务。
+- [正式网页](https://tarot.georgelu.cn/) `c374ea609875bd` 对应 [`release/moonroom-c374ea609875bd`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-c374ea609875bd) · [`7ab00cf`](https://github.com/georgelu-creator/tarot-pocket/commit/7ab00cf9f5e5845a3ce503005c4e82f4d85b7cf9)。用 [README 中文版](../README.zh-CN.md) 的网页命令构建。检查 `apps/moonroom/dist/sw.js` 的构建号，预览时从该目录根路径提供服务。
 - [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) 是独立 H5 牌扇与目录导航源码。本次未发布微信小程序。下方历史交接中的版本、测试范围和构建步骤适用于各自日期。
 - The website and H5 builds were reproduced from their separate source snapshots. Keep the release commits pinned. The [default guide](https://github.com/georgelu-creator/tarot-pocket/blob/main/README.md) lives on `main`. Its existing Pages workflow builds the compatibility entry on pushes to `main`. Preserve the redirect and legacy export route.
 - 维护时先从首页点「学牌 → 继续今天课程」。检查新手、旧档续课、错后换题、暂存答卷和到期复习。试一次只配两处就退出，再重开完成。检查两个方向和资料查阅标记。做完一张后从底栏依次进入其他模块。
@@ -34,7 +40,7 @@ From the web release checkout, build once with `node apps/moonroom/build.cjs`. R
 
 Verify Home → 学牌 → 继续今天课程 on a cold, throttled connection as well as a direct course link. Check the picture, a real tap and the original exercise menu. 从首页逐步进入课程，核对卡图和选项，再从学牌菜单进入旧练习。
 
-Use the tip of the web release branch for the navigation test. Commit `3795b78` pins the product source. From the release branch tip, run `node apps/moonroom/check-deck.cjs` to check image scheduling. Also test the live route from the deck through a card and back to a spread while downloading the site files. Repeat from a three-card reading via Home and History back to Study. Verify that revisiting the reading still displays all three images. Keep the 20-second limit, the slowest sample and any failed traces. From the branch checkout, build the website and run `node apps/moonroom/check-navigation.cjs` with Playwright, Chromium and WebKit installed. Keep this check alongside the full release suite. Check a previously installed client separately and retain the failing route when a regression is found.
+Use the tip of the web release branch for the navigation test. Commit `7ab00cf` pins the product source. From the release branch tip, run `node apps/moonroom/check-deck.cjs` to check image scheduling. Also test the live route from the deck through a card and back to a spread while downloading the site files. Repeat from a three-card reading via Home and History back to Study. Verify that revisiting the reading still displays all three images. Keep the 20-second limit, the slowest sample and any failed traces. From the branch checkout, build the website and run `node apps/moonroom/check-navigation.cjs` with Playwright, Chromium and WebKit installed. Keep this check alongside the full release suite. Check a previously installed client separately and retain the failing route when a regression is found.
 
 ## 2026-10-20 · 78张资料、主动回忆、日运同版与连续运动（本轮整合）
 
