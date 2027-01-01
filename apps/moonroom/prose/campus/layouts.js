@@ -25,8 +25,9 @@ function tableLesson(k){
    // in the row height here can put another answer under a pending tap.
    const image='<span style="display:block;position:relative;aspect-ratio:3/5">'+
     '<img width="72" height="120" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;'+(r?'transform:rotate(180deg)':'')+'" src="assets/cards/'+id+'.webp" alt="'+name+'"></span>';
-   return btn('deskFocus',image+'<small>'+(j+1)+' '+pos+'</small>',j,'',
-    'aria-label="查看'+(j+1)+' '+pos+' '+name+'" aria-pressed="'+(j===t.focus)+'" style="grid-column:'+layout[j][0]+';grid-row:'+layout[j][1]+';padding:3px;min-width:0;overflow-wrap:anywhere;line-height:1.2"');
+   const caption=lesson.id==='open-three'?pos:(j+1)+' '+pos;
+   return btn('deskFocus',image+'<small>'+caption+'</small>',j,'',
+    'aria-label="查看'+caption+' '+name+'" aria-pressed="'+(j===t.focus)+'" style="grid-column:'+layout[j][0]+';grid-row:'+layout[j][1]+';padding:3px;min-width:0;overflow-wrap:anywhere;line-height:1.2"');
   };
   const key=q.cards[t.focus],id=key.slice(0,3),r=key.endsWith('r');
   const selected=positions[t.focus]+' · '+label(id)+' · '+sideName(r?'r':'u');
@@ -47,7 +48,7 @@ function tableLesson(k){
    if(t.step===2)html+=note('先在心里说出一段解释和一件能核实的事，再看不同读法。');
    html+='<h2>'+q.ask+'</h2>';
    const choices=t.order.map((j,n)=>{
-    const marker=t.pick===j?'已选':'ABCD'[n];
+    const marker=t.pick===j?'已选':String(n+1);
     return btn('deskPick','<span aria-hidden="true">'+marker+' · </span><span>'+q.answers[j][0]+'</span>',j,'ca-choice',
      'style="display:grid;grid-template-columns:3em minmax(0,1fr)" aria-label="'+esc((t.pick===j?'已选 · ':'')+q.answers[j][0])+'" aria-pressed="'+(t.pick===j)+'"');
    }).join('')+

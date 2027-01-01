@@ -630,7 +630,7 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
       })[key]);
       const end=blocks[part(key)][2].at(-1)===key;
       return (end?button('finishTrial',icon('practice')+'章末测试 · 换个故事试一试'+icon('arrow'),'chapter-invite'):'')+
-        finish('完成练习，继续今天课程');
+        finish(key==='lead'?'换一组牌，一起试读':'完成练习，继续今天课程');
     };
     let hand='',matched=new Set(),reply='',order=[];
     function match(){
@@ -922,6 +922,10 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
         mark=key==='practice'?'自由练习':aided?'辅助练习':rethink?'纠错练习':'试读完成 · 只记练习';
         return begin('finish');
       }
+      // These three readings fade guidance within one practice. Return to
+      // today's queue after the last reading, without disturbing a saved card.
+      if(key==='lead')return begin('together');
+      if(key==='together')return begin('solo');
       if(startTrial&&quiz.start(part(key))){key='';return}
       onward();
     }
