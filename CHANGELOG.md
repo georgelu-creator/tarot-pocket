@@ -1,5 +1,11 @@
 # Changelog · 版本记录
 
+## 2027-01-02 (UTC+8) · [图像回想与情境配对 · Picture recall and evidence matching](https://github.com/georgelu-creator/tarot-pocket/commit/3518a3691b6e2fa44cb981650c0656dbc68edb0e) · `dfd1e9cebbf39f`
+
+- 78 张牌的课内讲解都能翻看三处原图细节。从词找图和故事题可在整牌上定位所选细节。
+- 正位和逆位的三格配对可以逐格改选，核对后能看到每处的解释。课程记录保留原有答题与复习安排。初识与独立答题分开记录。
+- Card lessons now use reversible picture tiles and editable matches for both orientations. The menu and lesson resources start loading together on entry to reduce waiting on slow links. The daily draw, deck, readings and past records are unchanged.
+
 ## 2027-01-01 (UTC+8) · [单牌与解阵课程](https://github.com/georgelu-creator/tarot-pocket/commit/7ab00cf9f5e5845a3ce503005c4e82f4d85b7cf9) · `c374ea609875bd`
 
 - 单牌、合读、复习与考试共用一份课程记录。旧专项档案仍可读取，新增练习写入新课程备份。选修结束能接回中断的课。
