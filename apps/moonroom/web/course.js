@@ -51,7 +51,7 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
   }
   function after(){
     return `${path.offer(blocks.length-1)}<div class="route-onward"><h3>换一件事再试试</h3>
-      <p>分步练过 ${progress.cases.length} 个未点开画面提示的故事，不计入闭卷成绩。明天先不看示范，试着解释另一组牌如何互相影响。</p>
+      <p>未看画面提示且全程答对的故事共 ${progress.cases.length} 个。纠错和提示练习另算，均不计入闭卷成绩。明天先不看示范，试着解释另一组牌如何互相影响。</p>
       ${link('solo',newCase()?'再解一组新情境':'重练之前的故事')}${button('route','用初识过的三张牌自由练习','study-review','practice')}
       <small>自由练习只用已经学过的牌，可以先自己解释，再逐张对照画面和牌位。</small></div>`;
   }
