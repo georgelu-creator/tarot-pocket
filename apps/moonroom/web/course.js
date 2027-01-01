@@ -813,8 +813,8 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
     }
     const edit=i=>button('advance',i===1?'回看配对':'再想一次','study-link',i);
 
-    const checks=['图上真的有吗','前后接得上吗','真的回答问题了吗','有没有猜过头'];
-    const prompts=['挑一句解释，补上图里哪个动作或物件支持它。','补上从现状到阻碍，再到建议的理由。','把「积极一点」这类宽泛的话换成一个今天做得到的动作。','把对他人想法或结果的猜测，改成一句能向当事人核实的话。'];
+    const checks=['哪句有画面依据','前后接得上吗','真的回答问题了吗','有没有猜过头'];
+    const prompts=['先看现状位的动作和物件，再选与画面呼应的细节。','把阻碍和建议放在一起看，选出两者之间的联系。','回到原问题，选一个今天就能做的具体动作。','先分清哪些是猜测。可以问当事人，也可以做一次小验证。'];
     function randomLab(){
       const pool=cards.filter(learned),ids=[];
       while(ids.length<3&&pool.length)ids.push(...pool.splice(Math.floor(Math.random()*pool.length),1));
@@ -843,7 +843,10 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
       if(key==='practice')return freeOptions();
       const [yes,no,why]=lab.cues[cueIndex()];
       const rows=[[yes,why,true],[no,why,false]];
-      return order[step]?rows.reverse():rows;
+      // Each revision keeps its side across edits. The four review
+      // questions must not all reward tapping the same side.
+      const flip=step===6 ? (order[6] & (1<<revision))!==0 : order[step];
+      return flip?rows.reverse():rows;
     }
     const canMove=()=>choices[step]&&choices[step][2]!==false;
     function choosePiece(prompt,cta){
@@ -960,7 +963,8 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
       if(paused&&k===key){paused=false;render();return}
       paused=false;revealed.clear();if(k!=='finish')rethink='';
       decision=-1;swap=Math.random()<0.5?0:1;key=k;step=0;selection=-1;choices=[];
-      matched.clear();hand=reply='';order=Array.from({length:7},()=>Math.random()<0.5);
+      matched.clear();hand=reply='';order=Array.from({length:6},()=>Math.random()<0.5);
+      order.push(1+Math.floor(Math.random()*14)); // Four bits, excluding 0000 and 1111.
       aided=false;flipped=false;revision=-1;check=null;
       if(key==='begin'){
         target=Math.floor(Math.random()*spots.length);
