@@ -71,13 +71,23 @@ window.ChapterPath=({blocks,stages,done,next,record,title,button,icon,face,esc,p
   }
   // Instantiate the cards of an elective only when its folder is open.
   function wire(shell){
+    // Search can open the entire map in one turn, even on a quick first
+    // visit. Give dynamic art the same cancellable queue as the portal.
+    const refresh=()=>{if(shell.isConnected)window.TP?.startPreviews?.(shell)};
+    const outline=shell.querySelector('.route-all');
+    if(outline)outline.ontoggle=refresh;
     for(const el of shell.querySelectorAll('[data-path-topic]')){
       el.ontoggle=()=>{
+        if(!el.isConnected)return;
         const body=el.querySelector('.path-body');
-        if(el.isConnected&&el.open){
+        if(el.open){
           window.TP?.viewedReference?.();
-          if(!body.firstElementChild)body.innerHTML=path(+el.dataset.pathTopic);
+          if(!body.firstElementChild){
+            const markup=path(+el.dataset.pathTopic);
+            body.innerHTML=window.TP?.menuArt?.(markup,{defer:true})??markup;
+          }
         }
+        refresh();
       };
     }
   }

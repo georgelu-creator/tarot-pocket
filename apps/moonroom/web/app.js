@@ -65,18 +65,20 @@ const reader=()=>Promise.all([load('interpret'),load('card-reference'),load('off
 // cancel the response body, including on engines where removing src does
 // not release the network slot. Reading and lesson images stay native.
 let stopPreviews=()=>{};
-function menuArt(markup){
+function menuArt(markup,{defer=false}={}){
  // The reading deck is part of the normal startup, so its measured
  // response tells us whether large previews risk competing with navigation.
  // Fast and locally cached visits keep the original, immediate image path.
  const deck=window.performance?.getEntriesByType?.('resource')
   .find(r=>r.name.split('?')[0].endsWith('/reading-deck.js'));
- if(deck&&deck.duration<700)return markup;
+ if(!defer&&deck&&deck.duration<700)return markup;
  return markup.replace(/src="(assets\/cards\/[mcwps]\d\d\.webp)"/g,'data-preview="$1" src="assets/design/card-back.svg"');
 }
 function startPreviews(container){
  stopPreviews();
- const images=Array.from(container.querySelectorAll?.('img[data-preview]')||[]);
+ const images=Array.from(container.querySelectorAll?.('img[data-preview]')||[])
+  .filter(img=>img.getAttribute('src')==='assets/design/card-back.svg'&&
+   !img.closest('[data-path-topic]:not([open]),.route-all:not([open]),[data-path-topic][hidden]'));
  if(!images.length)return;
  const ctrl=new AbortController(),queue=[];
  const {signal}=ctrl;
