@@ -136,9 +136,28 @@ async function modes(type){
  await p.locator('main textarea').fill('自评草稿');
  const draft=copy((await slot()).review);
  a.deepEqual(draft.draft.scores,[1,null,null,null,null]);a.equal(draft.selfDraft.why,'自评草稿');
- await p.waitForFunction(async()=>navigator.serviceWorker.controller&&
-  (await Promise.all((await caches.keys()).map(async n=>(await (await caches.open(n)).keys()).length))).some(n=>n===148),null,{timeout:30000});
- await c.setOffline(true);await p.goto(url);await course();await view('D5');await open();await tap('继续个人自评');
+ // Poll the resolved value. A Promise can itself satisfy a truthiness check.
+ const deadline=Date.now()+30000;
+ const edition=await p.evaluate(()=>new URL(document.querySelector('script[src^="app.js?"]').src).searchParams.get('edition'));
+ a.match(edition,/^[a-f0-9]{14}$/);
+ for(;;){
+  const ready=await p.evaluate(async id=>{
+   const reg=await navigator.serviceWorker.getRegistration();
+   if(!reg||reg.active?.state!=='activated'||reg.active!==navigator.serviceWorker.controller)return false;
+   const name='tp-web-offline-'+id;
+   return await caches.has(name)&&(await (await caches.open(name)).keys()).length===148;
+  },edition);
+  a(Date.now()<deadline,'this edition did not finish installing in 30 seconds');
+  if(ready===true)break;
+  await new Promise(resolve=>setTimeout(resolve,100));
+ }
+ await c.setOffline(true);
+ const home=await p.goto(url);
+ a(home?.ok()&&home.fromServiceWorker());
+ a.equal(await p.evaluate(()=>navigator.onLine),false);
+ a.equal(await p.locator('script[src^="app.js?"]').getAttribute('src'),'app.js?edition='+edition);
+ console.log('PASS offline home from installed worker',edition);
+ await course();await view('D5');await open();await tap('继续个人自评');
  a.equal(await p.locator('main textarea').inputValue(),'自评草稿');
  await fill(p,two);await tap('保存个人自评');await tap('返回答卷报告');await open();await tap('继续第三次复核');
  a.equal(await p.locator('main textarea').inputValue(),draft.draft.why);
