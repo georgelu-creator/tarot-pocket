@@ -1,5 +1,10 @@
 # Changelog · 版本记录
 
+## 2027-01-02 (UTC+8) · [课程地图加载 · Course map previews](https://github.com/georgelu-creator/tarot-pocket/commit/9ba53f2bdfedaf329516394ee228d2857970889d) · `d432aff94109d5`
+
+- 搜索或展开多个主题时，只在靠近屏幕的位置加载缩略图。进入课程时取消预览请求，优先显示题目牌图。
+- Course previews load at most two at a time. Opening a lesson cancels outstanding previews so the challenge image can load.
+
 ## 2027-01-02 (UTC+8) · [同一门课与独立测验 · One course and separate assessments](https://github.com/georgelu-creator/tarot-pocket/commit/b5d521c3d2ad7f5f9f8bdb12f0786d381f1eb55e) · `f5615d3fe5336f`
 
 - 单牌、合读、旧课续学和复习共用一张地图。比较或合读前先补足涉及的牌，再返回原任务。入学诊断只帮助定位。

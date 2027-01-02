@@ -65,7 +65,7 @@
 
 | 入口 | 对应源码 | 用途 |
 | --- | --- | --- |
-| [正式网页](https://tarot.georgelu.cn/) | [`release/moonroom-f5615d3fe5336f`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-f5615d3fe5336f) · [`b5d521c`](https://github.com/georgelu-creator/tarot-pocket/commit/b5d521c3d2ad7f5f9f8bdb12f0786d381f1eb55e) | 现网构建 `f5615d3fe5336f` |
+| [正式网页](https://tarot.georgelu.cn/) | [`release/moonroom-d432aff94109d5`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-d432aff94109d5) · [`9ba53f2`](https://github.com/georgelu-creator/tarot-pocket/commit/9ba53f2bdfedaf329516394ee228d2857970889d) | 现网构建 `d432aff94109d5` |
 | 独立 H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | 移动网页端的触控牌扇和牌阵目录导航，此次提供源码 |
 | `main` | [开发说明](docs/DEVELOPMENT.md) | 保留 2.3.5 代码及 GitHub Pages 兼容入口，旧网址会跳转到正式网页 |
 
@@ -76,13 +76,13 @@
 用 Node.js 24 构建，用 Python 3 预览。网页构建只使用 Node.js 内置模块。
 
 ```sh
-git clone --single-branch --branch release/moonroom-f5615d3fe5336f https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+git clone --single-branch --branch release/moonroom-d432aff94109d5 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
 cd tarot-web
 node apps/moonroom/build.cjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-打开[本地预览](http://127.0.0.1:8080/)，可在 `apps/moonroom/dist/sw.js` 核对构建号 `f5615d3fe5336f`。本地预览和正式域名的存储相互独立。
+打开[本地预览](http://127.0.0.1:8080/)，可在 `apps/moonroom/dist/sw.js` 核对构建号 `d432aff94109d5`。本地预览和正式域名的存储相互独立。
 
 ### 构建独立 H5
 
