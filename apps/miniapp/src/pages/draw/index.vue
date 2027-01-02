@@ -150,7 +150,16 @@ function back(){
  return false
 }
 onBackPress(back)
-function chooseSpread(id:string){chosen.value=id;selectingSpread.value=false;uni.pageScrollTo({scrollTop:0,duration:200})}
+function chooseSpread(id:string){
+ chosen.value=id;selectingSpread.value=false
+ // #ifdef H5
+ // H5 的动画会在返回目录后继续滚动，导致下一次按下和抬起落在不同的牌阵上。
+ uni.pageScrollTo({scrollTop:0,duration:0})
+ // #endif
+ // #ifndef H5
+ uni.pageScrollTo({scrollTop:0,duration:200})
+ // #endif
+}
 function start(){if(draft.value)return;const existing=chosen.value==='daily'?store.value.dailyDraft:store.value.draft;if(returnToDraft.value&&existing&&existing.spreadId===chosen.value&&existing.question===question.value&&existing.topic===topic.value){draft.value=existing;record.value=existing.phase==='read'?(chosen.value==='daily'?todayReading(store.value):currentRecord(store.value)):null;if(['shuffling','cutting'].includes(existing.phase))paused.value=true;else if(existing.phase==='pick')loadGuide();return;}if(blocked.value)return notify('当前牌局需要恢复后才能保存新牌');returnToDraft.value=false;draft.value=createDraft(chosen.value,question.value,chosen.value==='daily'?localDate():null,topic.value);record.value=null;cutChoice.value=-1;if(beginShuffle(draft.value)){if(save())runMotion();else paused.value=true}}
 function chooseCard(index:number){if(flying.value||pending.value!==null||!draft.value||draft.value.phase!=='pick'||draft.value.picked.includes(index))return;pending.value=index;dismissGuide();
  // #ifdef H5
