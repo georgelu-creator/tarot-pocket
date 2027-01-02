@@ -1,5 +1,10 @@
 # Changelog · 版本记录
 
+## 2027-01-02 (UTC+8) · [解阵卷评阅 · Open response review](https://github.com/georgelu-creator/tarot-pocket/commit/4ed765ab67a55fc217ea1d7d088133a719f5a5ce) · `d3a71cd8e3f28f`
+
+- D 卷和五种布局补测支持单人自评、暂存和离线续评。两次评阅同结论即可结案，结论相反时可再复核一次。原答、原评分与客观成绩保留。
+- D and D5 now keep earlier scores, reasons and worked examples out of pending review forms. Two matching verdicts settle a response. A split goes to a third review. Self-assessment stays separate from exam credit.
+
 ## 2027-01-02 (UTC+8) · [课程地图加载 · Course map previews](https://github.com/georgelu-creator/tarot-pocket/commit/9ba53f2bdfedaf329516394ee228d2857970889d) · `d432aff94109d5`
 
 - 搜索或展开多个主题时，只在靠近屏幕的位置加载缩略图。进入课程时取消预览请求，优先显示题目牌图。

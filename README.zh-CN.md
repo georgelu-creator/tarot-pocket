@@ -50,7 +50,9 @@
 
 **区分练习和考试。** 完成一课记为初识。看提示、熟题、跳过和自己翻面核对均不提供独立回忆证据。正逆位要分开复习，至少隔一天再用不同题目检查回忆。应用还需在新情境中说得出图像依据。例子均为象征解读，无法预测事实。
 
-**分段自测。** 主题和阶段测验都会抽查正逆位。正位、逆位两份期末闭卷各考 78 张，每份分三场。补考、第 7 天和第 30 天的复测各用不同情境。C 卷考结构在新情境里的应用。D 卷用混合正逆位的五种布局考解阵，文字解读需人工按项评阅。已有三例旧卷的成绩仍保留，可以补测五种布局。
+**分段自测。** 主题和阶段测验都会抽查正逆位。正位、逆位两份期末闭卷各考 78 张，每份分三场。补考、第 7 天和第 30 天的复测各用不同情境。C 卷考结构在新情境里的应用。D 卷用混合正逆位的五种布局考解阵，交卷后就能继续课程。已有三例旧卷的成绩仍保留，可以补测五种布局。
+
+**复盘解阵。** 在 D 卷或五种布局补测的报告里展开一题，可以自己按五项找薄弱点，也可以请他人评阅原答。两次结论相同就保留分项差异并结案。结论相反时，由第三次复核决定。结案后才能查看先前评分、理由和参考读法。自评与他评分开记录，均可跳过。记录保存在本机，无法核实评阅人身份，也不会改变客观成绩。
 
 ## 出门前准备离线，换设备前做备份
 
@@ -65,7 +67,7 @@
 
 | 入口 | 对应源码 | 用途 |
 | --- | --- | --- |
-| [正式网页](https://tarot.georgelu.cn/) | [`release/moonroom-d432aff94109d5`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-d432aff94109d5) · [`9ba53f2`](https://github.com/georgelu-creator/tarot-pocket/commit/9ba53f2bdfedaf329516394ee228d2857970889d) | 现网构建 `d432aff94109d5` |
+| [正式网页](https://tarot.georgelu.cn/) | [`release/moonroom-d3a71cd8e3f28f`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-d3a71cd8e3f28f) · [`4ed765a`](https://github.com/georgelu-creator/tarot-pocket/commit/4ed765ab67a55fc217ea1d7d088133a719f5a5ce) | 现网构建 `d3a71cd8e3f28f` |
 | 独立 H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | 移动网页端的触控牌扇和牌阵目录导航，此次提供源码 |
 | `main` | [开发说明](docs/DEVELOPMENT.md) | 保留 2.3.5 代码及 GitHub Pages 兼容入口，旧网址会跳转到正式网页 |
 
@@ -76,13 +78,13 @@
 用 Node.js 24 构建，用 Python 3 预览。网页构建只使用 Node.js 内置模块。
 
 ```sh
-git clone --single-branch --branch release/moonroom-d432aff94109d5 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+git clone --single-branch --branch release/moonroom-d3a71cd8e3f28f https://github.com/georgelu-creator/tarot-pocket.git tarot-web
 cd tarot-web
 node apps/moonroom/build.cjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-打开[本地预览](http://127.0.0.1:8080/)，可在 `apps/moonroom/dist/sw.js` 核对构建号 `d432aff94109d5`。本地预览和正式域名的存储相互独立。
+打开[本地预览](http://127.0.0.1:8080/)，可在 `apps/moonroom/dist/sw.js` 核对构建号 `d3a71cd8e3f28f`。本地预览和正式域名的存储相互独立。
 
 ### 构建独立 H5
 
