@@ -181,13 +181,9 @@ function act(c,v,button){
  }
  case 'paperSubmit':return submit();
  case 'report':return report(v);
- case 'mark':return mark(+d,id);
- case 'markSave':{
-  if(!['D','D5'].includes(id)||!run(id)?.valid||!run(id).results[+d]?.answer||run(id).results[+d].outside)return report(id);
-  const scores=Array.from(root.querySelectorAll('select'),x=>x.value),why=values()[0],marks=run(id).results[+d].marks;
-  if(scores.includes('')||!why||marks.length>=2)return window.TP.toast('请逐项评分并写明具体依据');
-  marks.push({scores:scores.map(Number),why});save();return report(id);
- }
+ case 'mark':return mark(+d,id,skill);
+ case 'markSave':return markSave(id,+d,skill);
+ case 'selfCheck':return selfCheck(id,+d);
  }
 }
 if(reliable()&&Object.values(s.help||{}).some(h=>h.pending)){

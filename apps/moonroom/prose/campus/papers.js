@@ -281,7 +281,8 @@ function exams(){
  }
  if(s.book)return paused();
  const exam=k=>{
-  if(run(k))return btn('report',title(k)+'　查看报告',k)+(k==='D'&&run(k).results.length===3?exam('D5'):'');
+  if(run(k))return btn('report',title(k)+'　查看报告',k)+
+   (k==='D'||k==='D5'?note('已交卷 · '+run(k).results.filter(v=>openState(v,run(k).valid).phase).length+' 项待核，评阅可选'):'')+(k==='D'&&run(k).results.length===3?exam('D5'):'');
   const ready=allowed(k),until=waitUntil(k);
   const repeated=['A','B'].includes(k)?ids.filter(id=>reusedPortrait(id,k==='A'?'u':'r')).length:0;
   const showWait=until>now()&&ids.every(met)&&(k.length===1||run(k[1])&&(k[0]==='M'?run(k[1]).results.some(x=>x.points!==3||!x.proof):startDate(k[1])&&now()>=startDate(k[1])+(k[0]==='W'?7:30)*E.day));
@@ -294,7 +295,7 @@ function exams(){
  list('答题和计分说明','<p>可分次作答，交整卷前不揭答案。暂停后可退出考试页，保留题一经展示就不再用于新卷。打字只用于客观回忆和开放作答，跳过保留未测。</p>')+
  list('主题小考 · 完成本主题后开放',chapters.map((_,i)=>exam('T'+i)).join(''))+
  '<h2>阶段考</h2><p>累计 13、41、57、78 张。正逆交错，首次阶段考换方向回忆。结构与情境抽测，未测项保留。</p>'+grid(stageEnds.map((_,i)=>exam('S'+(i+1))).join(''))+
- '<h2>期末</h2><p>完成 78 张初识后开放。A、B 各三场，每场 26 张。D 卷从双牌到十牌，每种布局各一题，可逐题暂存。</p>'+list('补考与延迟卷怎么算','<p>首考、补考与延迟卷分开记录。看过答案或提示后，相关保留卷会等满 24 小时再开放。看过报告也会重新计时。只做辨认仍会使用这份试卷，回忆单列为未测。</p>')+link('home','回课程练习')+link('exams','刷新开放时间')+
+ '<h2>期末</h2><p>完成 78 张初识后开放。A、B 各三场，每场 26 张。D 卷从双牌到十牌，每种布局各一题，可逐题暂存。交卷即可继续学习，自评和人工评阅可选，不计客观成绩。</p>'+list('补考与延迟卷怎么算','<p>首考、补考与延迟卷分开记录。看过答案或提示后，相关保留卷会等满 24 小时再开放。看过报告也会重新计时。只做辨认仍会使用这份试卷，回忆单列为未测。</p>')+link('home','回课程练习')+link('exams','刷新开放时间')+
  ['A','B','C','D'].map(exam).join('')+
  ['A','B'].map(k=>`<h2>${k} 卷后续</h2><p>${startDate(k)?(baseline(k)?'':'前两次时间异常，从恢复时重新等待。')+'7 日 '+stamp(startDate(k)+7*E.day)+' · 30 日 '+stamp(startDate(k)+30*E.day):'交卷后按真实时间开放。'}</p>`+['M','W','L'].map(n=>exam(n+k)).join('')).join(''),{current:'exams'});
 }
@@ -724,7 +725,9 @@ function report(k){
  if(closed.length)html+=note('选择与辨认 '+(picked.length?picked.filter(x=>x.correct).length+' / '+picked.length:'尚未作答')+'，未答 '+(closed.length-picked.length)+' 项。不折算成独立回忆。');
  const consulted=rows.filter(x=>x.outside&&!x.skipped);
  if(consulted.length)html+=note('有 '+consulted.length+' 项涉及查阅。查阅后作答的部分只计练习，之前锁定的部分保留原记录。');
- html+=`<p>提示、重复或时间异常 ${rows.filter(x=>x.assisted&&!x.skipped&&x.terms?.some(Boolean)).length} 项，跳过或仅识别 ${rows.filter(x=>x.skipped||x.identified||x.g&&!x.terms?.some(Boolean)).length} 项。${k==='I'?'诊断用于找起点，不计毕业。':''}</p>`;
+ const isOpen=k==='D'||k==='D5';
+ if(isOpen)html+=openSummary(r);
+ else html+=`<p>提示、重复或时间异常 ${rows.filter(x=>x.assisted&&!x.skipped&&x.terms?.some(Boolean)).length} 项，跳过或仅识别 ${rows.filter(x=>x.skipped||x.identified||x.g&&!x.terms?.some(Boolean)).length} 项。${k==='I'?'诊断用于找起点，不计毕业。':''}</p>`;
  if(k==='I')html+=startingPoint(rows);
  if(k==='D'&&rows.length===3)html+=note('旧卷只测固定三牌。其他布局与逆位应用未测，原分数保留。')+(run('D5')?btn('report','查看五种布局报告','D5'):allowed('D5')?btn('begin','接着测五种布局','D5'):'');
  if(/^[TS]/.test(k)){
@@ -762,34 +765,128 @@ function report(k){
   const skill=q?.skill??(v.identified||v.g&&!v.g.named?0:v.points<3?1:5);
   return list(`${j+1}　${label(id)} ${sideName(d)} · ${outcome}${lookup}`,part+btn('learn','回看原课',id)+link('review','换项补练',[id,d,skill].join('-')));
  }).join('');
- draw(html+btn('exams','返回考试')+link('home','继续课程'));
+ draw(html+btn('exams','返回考试')+link(isOpen?'today':'home','继续课程'));
 }
 function criteria(q){
  return ['核心义与方向','可见画面依据',q.free?'回应情境，不虚构牌位':'情境与位置',
   ['两张如何彼此回应','三张之间的联系','三牌之间的逻辑','两条路径与代价','十个位置的综合判断'][q.index],'边界与可选行动'];
 }
-function openReport(v,j,valid,k){
- const q=openTask(v),names=criteria(q);
- const marks=v.marks,both=marks.length===2;
- const match=both&&marks[0].scores.join()===marks[1].scores.join();
- const practice=v.outside||!valid;
- const status=!v.answer?'未测':practice?'练习 · 不计独立解读':!both?'待双评':!match?'评分分歧，待复核':E.rubric(marks[0].scores).pass?'双评记录达标':'待补';
- const criteriaRows=names.map((text,i)=>'<p>'+text+' · '+(marks.map(m=>m.scores[i]).join(' / ')||'未评')+'</p>').join('');
- const review=q.guide?note(q.guide):q.cards.map((c,i)=>'<p>'+q.layout.positions[i]+' · '+label(c)+'　'+roleNotes[c][['state','obstacle','advice'][i]]+'</p>').join('');
- return list((j+1)+' · '+q.layout.title+' · '+status,openBoard(q)+'<p>'+q.ask+'</p><p>原答 · '+esc(v.answer||'未作答')+'</p>'+
-  (practice&&v.answer?note(v.outside?'查阅后的解读只计练习。':'设备时间有变化，这次解读只计练习。'):'')+
-  criteriaRows+marks.map(m=>'<p>'+esc(m.why)+'</p>').join('')+
-  (!both&&!practice&&v.answer?btn('mark','由独立评分人 '+(marks.length+1)+' 记录',k+'-'+j):'')+
-  '<small>仅记录两次评分，不能验证评分人身份，也不计入客观记牌成绩。</small>'+
-  list('对照一种读法',review)+link('table','回到这类布局补练',q.index));
+// A verdict uses the original rubric, including its three nonzero checks.
+// Never average away a missing boundary or treat a note as evidence of identity.
+function openState(v,valid){
+ const answer=!!v.answer?.trim()&&!v.skipped,eligible=answer&&valid&&!v.outside;
+ if(!eligible)return {status:answer?'练习 · 不计独立解读':'未测',answer};
+ const marks=v.marks,review=v.review||{};
+ const verdicts=marks.map(m=>E.rubric(m.scores).pass);
+ const split=marks.length===2&&verdicts[0]!==verdicts[1];
+ const phase=!marks.length?'first':marks.length===1?'second':split&&!review.third?'third':'';
+ const pass=split?review.third&&E.rubric(review.third.scores).pass:verdicts[0];
+ const status=phase?{first:'开放题待评',second:'待复评',third:'结论有分歧 · 待第三次复核'}[phase]:
+  (split?'复核后':'两评一致 · ')+(pass?'符合标准':'需要补练');
+ return {answer,eligible,phase,pass:!phase&&pass,status,self:!!review.self};
 }
-function mark(j,k='D'){
- const v=run(k)?.results[j];
- if(!v||!run(k).valid||v.outside||!v.answer||v.marks.length>=2)return report(k);
- const q=openTask(v);
- for(const c of q.cards)nameShown(c.slice(0,3));save();
- draw(head('五项各 0 至 2 分','独立评分 '+(v.marks.length+1))+openBoard(q)+'<p>'+q.ask+'</p><p>'+esc(v.answer)+'</p>'+
-  '<p>0 为缺失或错误，1 为部分合理，2 为具体可核。检查逆位解释与图像是否吻合，接纳有证据的不同读法。</p>'+
+function openSummary(r){
+ const states=r.results.map(v=>openState(v,r.valid));
+ const count=fn=>states.filter(fn).length;
+ const pending=count(x=>x.phase),done=count(x=>x.eligible&&!x.phase);
+ return note('已交卷 · 作答 '+count(x=>x.answer)+' / '+states.length+'　自评 '+count(x=>x.self)+' 项')+
+  '<p>开放题待核 '+pending+' 项，已核 '+done+' 项，其中符合标准 '+count(x=>x.pass)+' 项。'+
+  '评阅可选，自己学习可以直接继续课程。自评和人工记录均不改变客观成绩。</p>'+
+  '<small>本机只记录评语和判断，无法核实评阅人身份。交给下一人前请先返回报告。</small>';
+}
+const markNames={first:'首评',second:'复评',third:'第三次复核',self:'个人自评'};
+const markHint='五项各 0 至 2 分。总分至少 8 分，且核心义、画面依据和边界均不能为 0。';
+function markDetails(m,names,who){
+ const result=E.rubric(m.scores);
+ return '<p><b>'+who+' · '+result.sum+' / 10</b> · '+(result.pass?'符合标准':'需要补练')+'</p>'+
+  '<p>'+names.map((n,i)=>n+' '+m.scores[i]).join('，')+'</p><p>依据 · '+esc(m.why)+'</p>';
+}
+function openReport(v,j,valid,k){
+ const q=openTask(v),names=criteria(q),state=openState(v,valid),review=v.review||{},key=k+'-'+j;
+ const {phase,eligible}=state;
+ let body=openBoard(q)+'<p>'+q.ask+'</p><p>原答 · '+esc(v.answer||'未作答')+'</p>';
+ if(!eligible&&state.answer)body+=note(v.outside?'查阅后的解读只计练习。':'设备时间有变化，这次解读只计练习。');
+ if(eligible){
+  body+=review.self?link('selfCheck','回看我的自评',key):btn('mark',review.selfDraft?'继续个人自评':'个人自评',key+'-self');
+  if(phase){
+   const draft=review.draft?.phase===phase;
+   body+=note(phase==='third'?'两次结论不同。请根据原答重新评五项，以第三次判断解决分歧。':'评阅时只看题目和原答。完成复评或必要的复核后，再显示先前评分和示例。')+
+    btn('mark',(draft?'继续':'开始')+markNames[phase],key+'-'+phase);
+  }else{
+   const prior=v.marks;
+   body+=note(markHint);
+   if(!review.third&&prior[0].scores.join()!==prior[1].scores.join())body+=note('结论相同，分项差异已保留。');
+   if(review.third)body+=markDetails(review.third,names,'复核结论');
+   body+=list('查看两次评分及依据',prior.map((m,i)=>markDetails(m,names,i?'复评':'首评')).join(''));
+  }
+ }
+ // A collapsed details element is still readable. Keep both prior marks
+ // and the guide out of the document until the verdict is settled.
+ if(!phase){
+  const text=q.guide?note(q.guide):q.cards.map((c,i)=>'<p>'+q.layout.positions[i]+' · '+label(c)+'　'+roleNotes[c][['state','obstacle','advice'][i]]+'</p>').join('');
+  body+=list('对照一种读法',text);
+ }
+ return list((j+1)+' · '+q.layout.title+' · '+state.status+(state.self?' · 已自评':''),body+link('table','回到这类布局补练',q.index));
+}
+function reviewRow(k,j){
+ if(s.book||s.heldBook||!['D','D5'].includes(k)||!Number.isInteger(j))return;
+ const r=run(k),v=r?.results[j];
+ if(v?.kind==='open'&&openState(v,r.valid).eligible)return v;
+}
+function selfCheck(k,j){
+ const v=reviewRow(k,j),entry=v?.review?.self;
+ if(!entry)return exams();
+ const names=criteria(openTask(v));
+ const tips=['逐张核对方向，哪处解释会随方向改变？','指出画面里支持判断的物件或动作。','把判断放回原问题，只使用题目给出的位置。','说明牌与牌之间的关系，避免只列关键词。','加上一个无法断言的部分和一个可选行动。'];
+ const next=tips.filter((_,i)=>entry.scores[i]<2);
+ draw(head(title(k)+' · 第 '+(j+1)+' 题','我的自评')+note('个人复盘，不代替他人评阅，不计入客观成绩。')+
+  '<p>原答 · '+esc(v.answer)+'</p>'+markDetails(entry,names,'自评')+
+  (next.length?note(next.join(' ')):note('下次换一个问题，试着不看提示说出图像依据。'))+
+  go('today','继续课程')+link('report','返回答卷报告',k));
+}
+function canMark(v,phase){
+ return v&&(phase==='self'?!v.review?.self:!!phase&&phase===openState(v,true).phase);
+}
+function formMark(){
+ const values=Array.from(root.querySelectorAll('select'),x=>x.value===''?null:Number(x.value));
+ const why=root.querySelector('textarea')?.value;
+ if(values.length!==5||!values.every(n=>n===null||Number.isInteger(n)&&n>=0&&n<=2)||typeof why!=='string'||why.length>480)return;
+ return {scores:values,why};
+}
+function mark(j,k,phase){
+ const v=reviewRow(k,j);
+ if(!canMark(v,phase))return exams();
+ const q=openTask(v),self=phase==='self',slot=self?'selfDraft':'draft';
+ for(const c of q.cards)nameShown(c.slice(0,3));
+ if(!save())return;
+ const draft=v.review?.[slot];
+ draw(head(title(k)+' · 第 '+(j+1)+' 题',markNames[phase])+
+  note(self?'只用来找出下一步要练的地方，不计入他评或客观成绩。':'只根据原答评分。本机不验证身份，请勿代填或自行重复评分。')+
+  openBoard(q)+'<p>'+q.ask+'</p><p>原答 · '+esc(v.answer)+'</p>'+
+  '<p>0 为缺失或错误，1 为部分合理，2 为具体可核。接纳有图像依据的不同读法。</p>'+note(markHint)+
   criteria(q).map(x=>'<label>'+x+'<select><option value="">待评</option><option>0</option><option>1</option><option>2</option></select></label>').join('')+
-  '<label>具体依据<textarea rows="4" maxlength="480"></textarea></label>'+go('markSave','锁定独立记录',k+'-'+j)+link('report','稍后核对',k));
+  '<label>具体依据<textarea rows="4" maxlength="480"></textarea></label><small role="status">草稿保存在本机，提交后锁定。</small>'+
+  go('markSave',self?'保存个人自评':'锁定'+markNames[phase],k+'-'+j+'-'+phase)+link('report','稍后核对',k),{menu:false});
+ const record=()=>{
+  const data=formMark();
+  if(!data||!canMark(v,phase))return;
+  (v.review||={})[slot]={...data,phase};
+  save();
+ };
+ root.querySelectorAll('select').forEach((el,i)=>{el.value=String(draft?.scores[i]??'');el.onchange=record});
+ const why=root.querySelector('textarea');why.value=draft?.why||'';why.oninput=record;
+}
+function markSave(k,j,phase){
+ const v=reviewRow(k,j),data=formMark();
+ if(!canMark(v,phase)||!data)return;
+ const {scores}=data,why=data.why.trim();
+ if(scores.includes(null)||!why)return window.TP.toast('请逐项评分并写明具体依据');
+ const review=v.review||{},entry={scores,why},self=phase==='self';
+ delete review[self?'selfDraft':'draft'];
+ if(self)review.self=entry;
+ else if(phase==='third')review.third=entry;
+ else v.marks.push(entry);
+ if(Object.keys(review).length)v.review=review;
+ else delete v.review;
+ if(save())return self?selfCheck(k,j):report(k);
 }

@@ -254,10 +254,10 @@
    check(unique(extra)&&extra.every(id=>recall.includes(id))&&(k[0]==='T'?extra.length>=4&&extra.length<=6:extra.length===6));
   }
  }
- function answer(a,it,n,result){
+ function answer(a,it,n,result,valid){
   const {kind}=it;
   fields(a,'at help outside'+(result?' id d family kind n previous':''),
-   'skipped identified terms recalledAt choice concept answer'+(result?' g points assisted proof disputed correct marks recast':''));
+   'skipped identified terms recalledAt choice concept answer'+(result?' g points assisted proof disputed correct marks recast'+(kind==='open'?' review':''):''));
   check(time(a.at)&&aids(a.help)&&bool(a.outside));
   if(result)check(time(a.previous));
   if('skipped' in a)check(a.skipped===true&&!['terms','answer','choice','identified'].some(k=>k in a));
@@ -275,8 +275,25 @@
   if(kind==='open'||!['recall','reserved'].includes(kind))check(!('points' in a));
   if(kind==='open'){
    check(Array.isArray(a.marks)&&a.marks.length<=2);
-   for(const m of a.marks){
-    fields(m,'scores why');check(list(m.scores,i=>index(i,3))&&m.scores.length===5&&words(m.why,480)&&m.why.trim());
+   const rating=(m,phase)=>{
+    fields(m,phase?'scores why phase':'scores why');
+    check(list(m.scores,i=>index(i,3)||!!phase&&i===null)&&m.scores.length===5&&words(m.why,480));
+    check(phase?m.phase===phase:m.why.trim());
+   };
+   for(const m of a.marks)rating(m);
+   if('review' in a){
+    const r=a.review;
+    fields(r,'','self third draft selfDraft');
+    check(valid&&!a.outside&&!a.skipped&&a.answer?.trim()&&Object.keys(r).length);
+    const votes=a.marks.map(m=>w.CampusEngine.rubric(m.scores).pass);
+    const split=votes.length===2&&votes[0]!==votes[1];
+    if('self' in r)rating(r.self);
+    if('selfDraft' in r){check(!('self' in r));rating(r.selfDraft,'self')}
+    if('third' in r){check(split);rating(r.third)}
+    if('draft' in r){
+     check(!('third' in r)&&(votes.length<2||split));
+     rating(r.draft,['first','second','third'][votes.length]);
+    }
    }
   }else if(a.identified||!['recall','reserved'].includes(kind)){
    check(bool(a.correct)&&(!a.identified||a.points===0&&a.correct===(a.id===a.identified)));
@@ -423,7 +440,7 @@
    check(time(r.at)&&time(r.started)&&bool(r.valid)&&!attempts.has(r.k));
    if('recoveredAt' in r)check(time(r.recoveredAt));
    roster(r.k,r.results);attempts.add(r.k);
-   for(const a of r.results){answer(a,a,itemSize(r.k,a),true);spent.push(a.family)}
+   for(const a of r.results){answer(a,a,itemSize(r.k,a),true,r.valid);spent.push(a.family)}
   }
   if(s.book!==null){check(!attempts.has(s.book.k));book(s.book,spent)}
   if(s.heldBook){
