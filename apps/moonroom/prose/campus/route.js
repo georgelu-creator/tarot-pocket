@@ -11,7 +11,10 @@ function revealConfirmation(choice,action){
 function act(c,v,button){
  const a=s.activity, b=s.book, it=b?.items[b.pos], [id,d,skill]=unitInput(v);
  if(button&&a?.kind==='lesson'&&a.page&&!a.drill&&c!=='resume')save();
+ if(c==='resumeTask')return prepareTask();
+ if(c==='cancelTask'){delete s.returnTask;if(save())return today();return}
  if(['review','train','coach','flash'].includes(c)){
+  if(needs(c,v,[id]))return;
   // A request for a particular exercise must not silently turn into
   // resume, even if a lesson on that very card is already in flight.
   delete s.activeTable;
@@ -38,6 +41,9 @@ function act(c,v,button){
   if(save())return activity();
   return;
  }
+ case 'fillGap':
+  if(a?.drill?.step===10&&['u','r'].includes(v))return startTrail(a.id,v==='u'?6:8,'course',v);
+  return;
  case 'laterCard':{
   if(!a||a.kind!=='lesson'||met(a.id))return;
   const resume=settle(a.id,true);
@@ -48,7 +54,6 @@ function act(c,v,button){
  case 'resume':return b?paper():s.activeTable!==undefined?tableLesson(s.activeTable):a?activity():dashboard();
  case 'home':return dashboard();
  case 'leave':return leave();
- case 'lab':return lab(v);
  case 'studio':return studio(v);
  case 'detail':return detail(v);
  case 'guide':return intro();
@@ -176,12 +181,12 @@ function act(c,v,button){
  }
  case 'paperSubmit':return submit();
  case 'report':return report(v);
- case 'mark':return mark(+v);
+ case 'mark':return mark(+d,id);
  case 'markSave':{
-  if(!run('D').valid||run('D').results[+v].outside)return report('D');
-  const scores=Array.from(root.querySelectorAll('select'),x=>x.value),why=values()[0],marks=run('D').results[+v].marks;
+  if(!['D','D5'].includes(id)||!run(id)?.valid||!run(id).results[+d]?.answer||run(id).results[+d].outside)return report(id);
+  const scores=Array.from(root.querySelectorAll('select'),x=>x.value),why=values()[0],marks=run(id).results[+d].marks;
   if(scores.includes('')||!why||marks.length>=2)return window.TP.toast('请逐项评分并写明具体依据');
-  marks.push({scores:scores.map(Number),why});save();return report('D');
+  marks.push({scores:scores.map(Number),why});save();return report(id);
  }
  }
 }
@@ -190,6 +195,10 @@ if(reliable()&&Object.values(s.help||{}).some(h=>h.pending)){
  save();
 }
 if(s.book)where='resume';
+if(where&&typeof where==='object'){
+ if(!needs(where.kind,where.ref,where.cards))return studio(where.kind==='unit'?where.ref:where.kind+':'+where.ref);
+ return;
+}
 if(/^table-[0-4]$/.test(where))tableLesson(+where.slice(6));
 else if(where?.startsWith('drill-')&&ids.includes(where.slice(6)))drillFrom(where.slice(6));
 else if(where==='next')today();

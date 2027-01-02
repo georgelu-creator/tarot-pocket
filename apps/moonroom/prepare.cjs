@@ -18,11 +18,11 @@ const prefix=new URL(self.registration.scope).pathname==='/alpha-1216/'?'tp-moon
 const version=prefix+${JSON.stringify(edition)},files=${JSON.stringify(files)};
 const hashes=${JSON.stringify(hashes)};
 const urls=new Map(files.map(p=>[new URL(p,self.registration.scope).href,p]));
-async function intact(file,res){
+async function intact(file,res,expected=hashes[file]){
  if(!res||res.status!==200||res.redirected||(file!=='index.html'&&/text\\/html/i.test(res.headers.get('content-type')||'')))return false;
  const bytes=await res.arrayBuffer();
  const hash=await crypto.subtle.digest('SHA-256',bytes);
- return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')===hashes[file];
+ return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')===expected;
 }
 async function download(cache,file,owner){
  owner?.check();
@@ -125,6 +125,10 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
   retry=await caches.has(version);
   const cache=await caches.open(version);
   await installEdition(cache,retry,owner);
+  // Never put an incomplete pack in charge. Waiting for every previous
+  // window to close can leave a pinned home-screen app stuck for weeks.
+  owner.check();
+  if(self.registration.active)await self.skipWaiting();
  }catch(error){
   inspectOwner();
   // Never discard a successor's checkpoint. Real download/integrity
@@ -137,7 +141,12 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  }
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
- for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==version)await caches.delete(key);
+ // A running lesson or reading may still lazy-load its own edition.
+ // Keep those resources until we know that no old client can use them.
+ const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+ if(!clients.some(c=>c.url.startsWith(self.registration.scope))){
+  for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==version)await caches.delete(key);
+ }
  await self.clients.claim();
 })()));
 // Only inspect on request. A repair never writes another edition into this one.
@@ -150,7 +159,23 @@ async function inspect(cache){
 }
 self.addEventListener('message',e=>{
  const port=e.ports[0],data=e.data;
- if(!port||data?.type!=='check-offline'||!e.source?.url?.startsWith(self.registration.scope))return;
+ if(!e.source?.url?.startsWith(self.registration.scope))return;
+ if(data?.type==='page-ready'&&prefix+data.edition===version){
+  // Only a page on this build may retire the previous pack. If a second
+  // tab still owns its UI, leave its resources pinned until the next visit.
+  e.waitUntil((async()=>{
+   const tabs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+   if(tabs.length!==1||tabs[0].id!==e.source.id||self.registration.installing||self.registration.waiting)return;
+   for(const key of await caches.keys()){
+    if(self.registration.installing||self.registration.waiting)return;
+    if(key!==version&&key.startsWith(prefix)&&/^[a-f0-9]{14}$/.test(key.slice(prefix.length)))await caches.delete(key);
+   }
+  })());
+  return;
+ }
+ if(!port)return;
+ if(data?.type==='edition'){port.postMessage({state:prefix+data.edition===version?'current':'changed'});return}
+ if(data?.type!=='check-offline')return;
  if(prefix+data.edition!==version){port.postMessage({state:'changed'});return}
  e.waitUntil((async()=>{
   const cache=await caches.open(version);
@@ -164,6 +189,30 @@ self.addEventListener('message',e=>{
   port.postMessage({state:'checked',remaining:bad.length});
  })().catch(()=>port.postMessage({state:'unavailable'})));
 });
+// A cache can disappear under storage pressure. Only accept a network
+// script for a different edition when the server manifest proves both
+// that exact edition and the response digest. Never execute worker text.
+let remote;
+async function verifiedFallback(request,pin,file){
+ const missing=()=>new Response('本页版本资源不足，已保存的记录仍在。请联网重新打开。',{
+  status:503,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
+ });
+ try{
+  if(!remote)remote=(async()=>{
+   const res=await fetch(new URL('sw.js',self.registration.scope),{cache:'no-store',redirect:'error'});
+   if(!res.ok)throw Error('版本未确认');
+   const body=await res.text(),edition=body.match(/version=prefix\\+"([a-f0-9]{14})"/)?.[1];
+   const line=body.split('const hashes=')[1]?.split(';')[0];
+   return {edition,digests:JSON.parse(line)};
+  })();
+  const {edition,digests}=await remote;
+  if(edition!==pin||!digests[file]){remote=null;return missing()}
+  const result=await fetch(request,{cache:'no-store',redirect:'error'});
+  if(await intact(file,result.clone(),digests[file]))return result;
+ }catch{/* Missing bytes must not downgrade to the current build. */}
+ remote=null;
+ return missing();
+}
 self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return;
  const requestUrl=new URL(e.request.url);
@@ -171,6 +220,28 @@ self.addEventListener('fetch',e=>{
  if(requestUrl.search==='?edition=${edition}')requestUrl.search='';
  if(e.request.mode==='navigate'&&requestUrl.pathname===new URL(self.registration.scope).pathname&&['?source=homescreen','?lang=zh'].includes(requestUrl.search))requestUrl.search='';
  if(requestUrl.href===self.registration.scope)requestUrl.pathname+='index.html';
+ // A superseded tab must never run a mixture of two script sets. New
+ // navigations always use the active version, even with a stale bookmark.
+ const pin=requestUrl.search.match(/^\\?edition=([a-f0-9]{14})$/);
+ if(pin&&requestUrl.href.startsWith(self.registration.scope)){
+  requestUrl.search='';
+  if(e.request.mode==='navigate'){
+   if(requestUrl.href===self.registration.scope)requestUrl.pathname+='index.html';
+   if(urls.get(requestUrl.href)!=='index.html')return;
+   // A link to a newer edition can reach the network during installation.
+   e.respondWith(fetch(e.request,{cache:'no-store'}).catch(()=>caches.match(requestUrl,{cacheName:version})));
+   return;
+  }
+  if(!urls.has(requestUrl.href))return;
+  e.respondWith((async()=>{
+   const saved=await caches.match(requestUrl,{cacheName:prefix+pin[1]});
+   if(saved?.status===200&&saved.type==='basic'&&saved.url===requestUrl.href&&!saved.redirected)return saved;
+   // The page may be newer than this worker, but never substitute a
+   // different edition's script for a known previous tab.
+   return verifiedFallback(e.request,pin[1],urls.get(requestUrl.href));
+  })());
+  return;
+ }
  const url=requestUrl.href;
  if(!urls.has(url))return;
  e.respondWith((async()=>{

@@ -144,7 +144,14 @@ async function check(engine){
     for(const item of cases){
      const body=await p.locator('main').innerText();
      assert(body.includes(item.question)&&!body.includes(item.summary));
-     if(item===data.solo)await p.getByText('想好了，对照四种读法').tap();
+     if(item===data.solo){
+      const draft='先讲画面，再回应问题。<练习> '+k;
+      await p.getByRole('textbox').fill(draft);
+      await p.reload();
+      await p.getByRole('textbox').waitFor();
+      assert.equal(await p.getByRole('textbox').inputValue(),draft);
+      await p.getByText('想好了，对照四种读法').tap();
+     }
      await p.getByRole('button',{name:item.answers[2][0],exact:true}).tap();
      assert.equal(await p.getByRole('button',{name:/^已选 · /,pressed:true}).count(),1);
      await tap('核对答案');
@@ -153,6 +160,8 @@ async function check(engine){
     }
     const state=await p.evaluate(()=>CampusEngine.decode(localStorage.getItem('tp-web-study-v2')));
     assert(state.tables[k].done&&state.tables[k].tries.length===cases.length&&!state.history.some(e=>e.valid));
+    assert.equal(state.tables[k].reading,'先讲画面，再回应问题。<练习> '+k);
+    assert.equal(state.tables[k].compared,true);
     assert.equal(state.activity.id,ids[index+1]);
    }
    assert.deepEqual(errors,[]);

@@ -298,685 +298,6 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
   }
 
   const play=window.StudioPlay({face,button,primary,icon,esc,label,bridge,roleNotes});
-  function practiceCase(id,s){
-    const l=lessons[id],note=roleNotes[id],d=bridge(id),t=window.Transfer[id];
-    return [window.PracticePrompts[id],
-      {case:l.open,question:'如果画面讲的是现在，哪一处最贴近这件事？',example:d[0][1]+'放进这个故事，'+note.state},
-      {case:l.blocked,question:'把这张牌倒过来，事情发生了怎样的变化？',example:note.change+'再和原来的做法比一比。'+evidence[id].contrast,flipped:true},
-      {case:t.scene,question:'如果这张牌放在建议位，能提醒当事人做什么？',example:t.reason+'换到建议位，可以这样说。'+note.advice}
-    ][(s.example??0)%4];
-  }
-
-  // Check a learner's choices, never grade a personal interpretation.
-  const contrasts={
- "m00": [
-  "第一次去陌生城市旅行",
-  "初到异地说明环境陌生，还看不出她愿不愿意临时探索。",
-  "她照着教程画出拉坯步骤，想等背熟以后再去体验。",
-  "流程图帮她记住步骤，但她仍把背熟当成尝试前的条件。"
- ],
- "m01": [
-  "晚上临时停电",
-  "停电交代难题，没指出可供调动的工具。",
-  "他用相机逐张翻拍老照片，给每张配上地点和年代，做成相册。",
-  "翻拍和标注保存了老街的样子，镜头记录的还是原来那张照片。"
- ],
- "m02": [
-  "大家都说新房好",
-  "这是外面的评价，和安静下来辨认不适有别。",
-  "她听大家都说没事，便压下了自己的疑问。",
-  "她跳过了核实感受这一步。"
- ],
- "m03": [
-  "小猫总躲在柜子下",
-  "躲藏说明小猫还怕生，要找的是照料者做了什么。",
-  "她给孩子划出花圃，孩子找不到合适的工具，还没法下地。",
-  "孩子有了自己的地方，但起步要用的工具还没备好。"
- ],
- "m04": [
-  "每局结束就换下一组",
-  "换组说的是何时轮替，号牌才决定谁在下一组。",
-  "分工后班长设了一张共享表，交接双方各签自己的名字。",
-  "记录交接依然由双方负责，职责有效。"
- ],
- "m05": [
-  "新队员刚学划龙舟",
-  "新手身份说明学习的起点，没体现谁在传授方法。",
-  "换了显影液，师傅让一组沿用八分钟，另一组试六分钟，再对照片子。",
-  "分组时保留一次旧时长，是给新试法留个参照。"
- ],
- "m06": [
-  "两个朋友合开小店",
-  "开店交代合作关系，要找的是他们取舍时坚持的价值。",
-  "她听完家人建议，选了自己也一直想试的方向。",
-  "采纳意见可以和本人心愿一致。"
- ],
- "m07": [
-  "横风吹得偏了航",
-  "偏航是干扰，目标要在风向变化后仍然成立。",
-  "两组先后出发，各走一条路，约在同一座山亭碰面。",
-  "路线和时间不同，终点仍一致。"
- ],
- "m08": [
-  "蹲下来抱了抱他",
-  "拥抱接住情绪，是否守住约定要看接下来的决定。",
-  "他把不满说清，却因怕扫兴又接下了说好不值的夜班。",
-  "他表达了感受，却因顾虑别人的反应放弃了约好的休息时间。"
- ],
- "m09": [
-  "亲友都在替她推荐大学",
-  "建议来自外界，独立思考要看她怎样暂时退开。",
-  "她关掉聊天窗口，逐条核对招生办刚公布的几则答疑。",
-  "虽然没找人聊天，她已经拿到了招生办的说明，可以对照自己的读法。"
- ],
- "m10": [
-  "夏天摆在沙滩上的桌椅",
-  "这是旺季的布置，收回屋内才是对季节变化的回应。",
-  "展期已经提前，她认真检查了原日期的车票和住宿单。",
-  "检查旧行程还没让它适应新日期。"
- ],
- "m11": [
-  "确认一名选手抢跑",
-  "抢跑是认定的事实，如何处置还需一条共同规则。",
-  "按每天扣一分的公示规则，迟一天扣一分，迟两天扣两分。",
-  "分数不同来自迟交天数不同，每天的扣分尺度始终相同。"
- ],
- "m12": [
-  "书全摆在视线外",
-  "这是新发现，找到它靠的是先改变观察位置。",
-  "他停下排练回忆上次的安排，决定依旧照原方案走。",
-  "暂停后沿用旧认识，没发现新的线索。"
- ],
- "m13": [
-  "老店租约到期",
-  "到期是外在节点，交还钥匙才是她亲自做的收尾。",
-  "她每周给旧稿补一段创作手记，连同当年的刊号寄给馆藏部。",
-  "附上旧刊号是为了让读者查到原文，补手记做的是整理工作。"
- ],
- "m14": [
-  "和声渐渐清楚",
-  "和声是调整后的结果，要找两边如何相互配合。",
-  "她分次加水，每次揉开后看面团状态再决定要不要加。",
-  "小步试探可以避免一次调过头。"
- ],
- "m15": [
-  "他早已吃不下了",
-  "饱了说明身体需求已满足，额外诱因还得另找。",
-  "她给每次分心记一笔，提示一响仍立刻打开消息。",
-  "看到了牵制，行为还没松动。"
- ],
- "m16": [
-  "大家走近一看",
-  "走近是观察动作，蛀空才是一直存在的弱点。",
-  "演示时临时停电，来电后原系统照常运转。",
-  "意外来自外部，没显出系统本身的缺陷。"
- ],
- "m17": [
-  "比赛失利后他很久没碰琴",
-  "这是受挫后的停顿，还没出现恢复的动作。",
-  "她在这周的第一张习作上写下复笔日期，把参赛安排留到下个月。",
-  "她把参赛往后放，也给第一次重新动笔留了明确的位置。"
- ],
- "m18": [
-  "走廊里传来一阵抓挠声",
-  "声音本身可以听到，发出声音的东西却没有确认。",
-  "她把迟迟没回信记在进度表里，另列了几种要核实的原因。",
-  "回信未到可以确认，原因留待核实，两种信息没有混写。"
- ],
- "m19": [
-  "雨终于停了",
-  "天气提供了条件，笑容和动作才显出喜悦。",
-  "她收好获奖证书，回家和家人安静地庆祝。",
-  "低调庆祝同样是享受成果。"
- ],
- "m20": [
-  "又一次错过孩子的演出",
-  "重复发生的事让他醒悟，新的安排才落实了回应。",
-  "她听出老毛病，当天试录了三遍，还没达到自己的要求。",
-  "结果未达标，但已采取行动。"
- ],
- "m21": [
-  "补上人物和年份",
-  "补资料使单张照片更完整，合册才把它们连成整体。",
-  "三段采访交织成一条寻亲线，导演把全片交给译员配字幕。",
-  "寻亲线已经串起三段内容，接下来的工作是让另一种语言的观众也能看懂。"
- ],
- "w01": [
-  "落叶像一条条小船",
-  "相似的形状触发联想，想自己拼港口才有了创作意图。",
-  "她把上周想好的装置做成了能开合的模型。",
-  "这里已在实现点子，最初灵感出现得更早。"
- ],
- "w02": [
-  "周末还常有人排队",
-  "排队说明店内需求旺，还没有比较向外拓展的做法。",
-  "她在等周三的摊位审批，试卖的菜单已准备好了。",
-  "等待必要条件有明确期限，不能据此推断她害怕行动。"
- ],
- "w03": [
-  "准备把水果卖得更远",
-  "这是自己的打算，外地买家出现才是远方传回的信号。",
-  "他答应给外地买家三天考虑，第二天就把预留的货调走了。",
-  "口头约了时间，实际没有为回复留出余地。"
- ],
- "w04": [
-  "当场拌了盘沙拉",
-  "做沙拉是拿收获来庆祝，第一篮成熟才标志种植有了阶段成果。",
-  "工作室开门那天，伙伴们把每个房间拍了照，附在交接单上。",
-  "房间的照片替交接留了凭据，画面记录的是场地状况。"
- ],
- "w05": [
-  "第一次合做一桌菜",
-  "合作目标相同，争用工具才显示做法相撞。",
-  "成员把两种排练方法都试了一遍，商量暂用第一种。",
-  "有过分歧，且已经公开讨论。"
- ],
- "w06": [
-  "他走过巷口",
-  "出现在人群里不等于受肯定，街坊的手势才给出回应。",
-  "一首老歌很受欢迎，她听完掌声，决定下次加唱一首新作。",
-  "获得肯定后仍能自由选择新方向。"
- ],
- "w07": [
-  "守住了一球的领先",
-  "领先是结果，站位才是他如何守住优势。",
-  "他听完同伴的调整建议，保留关键站位，试了新的接应方法。",
-  "有坚持，也给建议留了空间。"
- ],
- "w08": [
-  "她听见手机响了",
-  "铃声只说明有提醒，接连变化的节点才显示配送正在向前。",
-  "各组依次报来座位偏好，领队按区域整理出三份供大家挑选的方案。",
-  "座位方案整理得很快，具体要订哪一份还得等大家选定。"
- ],
- "w09": [
-  "在终点前的岔路跑错",
-  "这是上次的经验，还要看他现在怎样保持警觉。",
-  "他把后半程交给领跑员，在岔路口一起看了眼标记。",
-  "确认关键节点与信任帮手可以并存。"
- ],
- "w10": [
-  "晚上还得订房、核账",
-  "列出了工作量，路线都顾不上才显出负担的代价。",
-  "她把要做的事拆成早晚两份清单，自己照单做完。",
-  "拆开任务和交给别人承担有区别。"
- ],
- "w11": [
-  "蹲着看了好一会儿",
-  "细看说明兴趣，借工具才把观察变成一次尝试。",
-  "她看了几次拉坯，今天第一次坐下来跟着试，泥还没成形。",
-  "已经动手，成败是另一个问题。"
- ],
- "w12": [
-  "抓起早已收好的背包",
-  "拿包是临行准备，迈上步道才真正动身。",
-  "他在车站集合乐手，等排练厅的回执一到就去买车票。",
-  "提前集合可以节省时间，买票出发仍以收到回执为条件。"
- ],
- "w13": [
-  "广场上大家还有点拘谨",
-  "这是行动前的氛围，要看她带来的变化。",
-  "她把两人的方法都讲了一遍，搭档负责在台下换幻灯片。",
-  "介绍了搭档的方法，搭档本人还没有上台示范。"
- ],
- "w14": [
-  "教练排好赛季重点",
-  "赛季重点是阶段部署，要找能统领多个赛季的远期目标。",
-  "他提出目标后让各组自选办法，月底逐组听取进展。",
-  "授权后仍在持续跟进。"
- ],
- "c01": [
-  "搬到陌生城市的第一晚",
-  "新环境交代为何触动她，身体反应才显出触动的一刻。",
-  "她一时说不出话，回家后给邻居写了张谢卡。",
-  "书面感谢也是表达。"
- ],
- "c02": [
-  "两人约好周末一起排练",
-  "约好排练是后续共同计划，填词才是同桌交回的那一份创作。",
-  "她请同桌担任试唱，同桌录了一遍，也在谱上标了换气处。",
-  "标换气处比约定多做了一点，双方对试唱这个角色的理解仍然一致。"
- ],
- "c03": [
-  "凑钱买了个小蛋糕",
-  "买蛋糕是准备，围在一起分享才最贴近共同举杯。",
-  "平日群里多是玩笑，一位伙伴搬家时几个人主动来帮忙。",
-  "热闹之外也有具体支持。"
- ],
- "c04": [
-  "他连吃几周试吃餐",
-  "这交代倦怠的背景，是否愿意接住今天的邀请要看当下反应。",
-  "他照例到试吃会签到，菜还没上就起身离开了。",
-  "按时到场能说明守约，仍看不出对菜品恢复了兴趣。"
- ],
- "c05": [
-  "她没赶上末班车",
-  "错过车辆对应倒杯，立杯要找还在的帮助。",
-  "她仍为落选难过，也约了愿意陪她的朋友散步。",
-  "感到遗憾时依然可以看见支持。"
- ],
- "c06": [
-  "收拾旧屋时",
-  "旧屋提供回忆的场所，人与人之间的照料才对应递杯。",
-  "他带着儿时用过的球拍去找朋友，约对方睡醒后到球场见面。",
-  "球拍留着过去的情分，见面的时刻已经跟着朋友的新作息改了。"
- ],
- "c07": [
-  "看着几张海岛照片",
-  "照片是想象的来源，几个不同愿望才对应杯里的不同内容。",
-  "她又存了一组海边小屋的效果图，想象各自的生活。",
-  "增加了想象素材，还没有核对现实条件。"
- ],
- "c08": [
-  "越来越想安静写曲",
-  "想写曲是内心倾向，告别才是转身的动作。",
-  "她舍不得原来那群伙伴，还是办完交接搬去了新城。",
-  "不舍并没有让她停在原处。"
- ],
- "c09": [
-  "烤出小时候最爱的酥皮",
-  "这是愿望实现，慢慢品尝才体现如何享受。",
-  "她尝完自己做的第一块点心很开心，又记下下次想改的配方。",
-  "想继续改进和当下满足并不矛盾。"
- ],
- "c10": [
-  "老人能约到棋友",
-  "老人有了棋友，能说明他的生活有了伙伴，仍缺其他人的感受。",
-  "饭桌上，女儿提议平日住校、周末回家，家人约好下周再谈接送。",
-  "接送方式还要商量，女儿想怎样住已经摆到了桌面上。"
- ],
- "c11": [
-  "排练散场时",
-  "散场交代时间，要找的是突然浮现的感受。",
-  "她发出邀请后猜了几种答复，还没收到消息。",
-  "心意已经发出，是否送达或被接受还不清楚。"
- ],
- "c12": [
-  "好友想念家乡菜",
-  "那是朋友的愿望，邀约才是他向朋友递出的心意。",
-  "他答应陪朋友练琴，特意空出周六并按时赴约。",
-  "有承诺也有兑现。"
- ],
- "c13": [
-  "妈妈没有急着买新的",
-  "暂缓购买给倾听留了空间，听孩子说话才看见她把注意力放在哪里。",
-  "她也哭了，说自己想起了家人，又问朋友还想讲什么。",
-  "她知道自己的眼泪来自想念家人，也把朋友的感受留给朋友说。"
- ],
- "c14": [
-  "演出临时取消",
-  "取消演出像座下的浪。照顾好队员才看得出领队怎样稳住自己。",
-  "他请同伴代读上次被婉拒的反馈，把提到的节拍问题放进自己的练习计划。",
-  "请人代读可以帮他消化失落，调整的是自己的练习内容。"
- ],
- "s01": [
-  "她顺着水管查过去",
-  "沿水管查看只交代了查找过程，这一步还没指出哪一处与停机有关。",
-  "她调出原件和两次修改记录，肯定地指出多出的那一行。",
-  "结论可以用修改记录核查。"
- ],
- "s02": [
-  "两份租房合同摊在桌上",
-  "合同说明有两个选项，距离和租金才解释她为何两边都放不下。",
-  "她又抄了一遍两份合同，仍回避比较通勤和费用。",
-  "重复整理还没有触及取舍。"
- ],
- "s03": [
-  "老同学都收到了请帖",
-  "同学收到邀请只是对照，自己被落下才直接刺痛她。",
-  "听到那句话以前，她就担心这次合作可能谈不成。",
-  "担忧发生在交谈前，缺少消息落下时情绪突然变化的证据。"
- ],
- "s04": [
-  "乐手把琴收进盒里",
-  "收琴也可能只是转场，空出两个早晨才明确给了休息时间。",
-  "他散会后留了十分钟，把自己的答复录成语音，发完就躺下睡了。",
-  "录音时他还在回应，躺下之前这段回应已经告一段落。"
- ],
- "s05": [
-  "几乎从不传球",
-  "这是独占机会的做法，队友离开才显出了代价。",
-  "小组采纳了他的意见，反对的人也留下来一起修改方案。",
-  "观点胜出，并没有因此失去合作。"
- ],
- "s06": [
-  "还惦记着老顾客",
-  "惦记旧客像船上的剑，还得看到生活怎样向前走。",
-  "换到新教室后大家改成分组练习，原先抢器材的问题缓解了。",
-  "换地点也改了做法，旧难题已缓和。"
- ],
- "s07": [
-  "接到了一记长传",
-  "接球是绕行后的结果，怎样避开正面争抢要看之前的路线。",
-  "她收集完意见，在例会上当面提出反对方案。",
-  "做过观察，随后已经转为公开交锋。"
- ],
- "s08": [
-  "越急越认定赶不上车",
-  "焦急说明她的判断，漏看的指示牌才同时指出还有路可走。",
-  "小宁核过候补登记时间，那一小时正好要考试，转去准备下期报名。",
-  "小宁核对出的是实际的时间冲突，和担心被拒有不同的依据。"
- ],
- "s09": [
-  "翻来覆去到天亮",
-  "失眠是后果，反复回放表情才说明念头如何叠加。",
-  "她把最担心的情况写下，向同伴问清当时的意思就睡了。",
-  "她把担心写下，向当事人求证后就睡了，没有在脑中反复推演。"
- ],
- "s10": [
-  "替换零件都停产了",
-  "缺件说明难以维修，报废才是正式结束。",
-  "项目刚刚叫停，他还在处理当天接连传来的坏消息。",
-  "终止已经发生，还缺恢复的迹象。"
- ],
- "s11": [
-  "摆在同一间教室",
-  "同处一室是起始条件，交换位置才是主动核查。",
-  "她把三种说法整理成投票，请群友选最可信的一条。",
-  "投票能看出大家偏向哪种说法，还没核对消息从哪里来。"
- ],
- "s12": [
-  "大家在旧站台等车",
-  "等车交代起点，向目标冲去的动作才是重点。",
-  "她请大家先在图上标出备选路线，等交警回电后再投票。",
-  "预先标路线是在准备选项，决定哪一条仍要等路况得到确认。"
- ],
- "s13": [
-  "编辑很喜欢这篇访谈",
-  "喜欢稿件是个人感受，删去未获同意的内容才体现边界。",
-  "她耐心听完对方的提议，自己的承受范围却没说出口。",
-  "听见了别人，也需要表达自己的界限。"
- ],
- "s14": [
-  "两名棋手对胜负各执一词",
-  "争议说明需要裁决，谁承担裁决要看最后是谁作决定。",
-  "他说明取舍的理由，签下决定书并约好由他答复异议。",
-  "既陈述依据，也承担了后续责任。"
- ],
- "p01": [
-  "一小块社区菜地",
-  "土地提供场所，题目要找可以拿在手里直接使用的材料。",
-  "摊位手续已经办好，现有材料够做第一批样品。",
-  "未必有订单，但开工条件已具备。"
- ],
- "p02": [
-  "两口锅同时开着",
-  "同时开火说明两件事并存，利用慢炖的空隙才体现调度。",
-  "她把整天留给甲稿，先后交稿的时间是周五中午和周六上午。",
-  "集中处理一篇后另一篇迟交，显示时间分配失衡，但其中一份按时交了。"
- ],
- "p03": [
-  "拍全家福时",
-  "共同目标说明为何聚在一起，试拍照片才是能一起参照的标准。",
-  "两位排版员各做一章，交稿前按同一份样张核过版式。",
-  "分头完成也可以共用标准。"
- ],
- "p04": [
-  "自己想看",
-  "想欣赏是收藏的乐趣，怎样限制使用才体现抓得有多紧。",
-  "她为旧相机换了防潮箱，按原样封存起来。",
-  "改善了保存条件，还没有重新使用。"
- ],
- "p05": [
-  "把报名表塞回书包",
-  "这是处境造成的退缩，钱不够才是现实缺口。",
-  "她找到了补助申请表，还不清楚自己能否申请。",
-  "知道渠道和已经拿到帮助有距离。"
- ],
- "p06": [
-  "约好用到学期结束",
-  "这是借用期限，借出备用琴才是资源转到需要的人手里。",
-  "她把备用琴借给学生，约定换弦前找她确认琴弦的规格。",
-  "琴弦规格关系到乐器的保养，和学生怎样编曲是两个范围。"
- ],
- "p07": [
-  "哪些栏目值得再花三个月去做",
-  "这是待作的判断，收听记录才是可回头检查的结果。",
-  "她看完试卖记录，决定保留卖得好的两款做下一批。",
-  "下一批保留哪两款，是按试卖效果来选的，已有结果参与了决定。"
- ],
- "p08": [
-  "面条渐渐匀了",
-  "粗细均匀是练习后的表现，得看师傅如何处理每一处偏差。",
-  "她把每天画过的圆角数记在纸上，比较每天完成的数量。",
-  "数量反映产出，弧线是否更顺要对照相同部位。"
- ],
- "p09": [
-  "一个人住进向往已久的海边小屋",
-  "住进向往的小屋已经实现了心愿，怎样支配这一周才直接体现她的自主。",
-  "她特意空出周末，在自己修好的小院里慢慢看完一本书。",
-  "既有成果也留出了享用的时间。"
- ],
- "p10": [
-  "留在一艘教学船上",
-  "船能保存技艺痕迹，师傅带新人才能直接看见代际传递。",
-  "孙女按祖母说的年份整理好手稿，把录下的家族故事配到每一页。",
-  "给配方补上来历，传下去的是家族记忆，尚未看到她怎样掌握熬酱的火候。"
- ],
- "p11": [
-  "天黑后到院子里",
-  "到场创造练习条件，一颗颗比对才是专注于对象的操作。",
-  "她读完针法说明，在边角料上试缝了一小段。",
-  "尝试虽小，已经亲手做过。"
- ],
- "p12": [
-  "接下校刊送印的活",
-  "接下任务是承诺，固定日期的核查才是持续执行。",
-  "印厂交期不变，他依旧每周提前核对，按时送印。",
-  "条件未变时稳定执行仍有用。"
- ],
- "p13": [
-  "把常用的碗挪到低处",
-  "碗放低后更好够到，但外婆这次遇到的困难是起身时摸不到开关。",
-  "她细心备好家人的早餐，自己又空着肚子赶去上班。",
-  "家人的需要得到照料，自己的还被搁置。"
- ],
- "p14": [
-  "接手果园后",
-  "接手说明已有资源，持续维护才把家底变成长期收成。",
-  "新店主将机器交给合作工坊代管，续签检修合同，约了操作培训。",
-  "设备换了保管地点，维修责任和培训时间仍有着落。"
- ]
-};
-  function workFor(id,s){
-    const e=evidence[id],l=lessons[id],d=bridge(id);
-    const [detail,detailWhy,third,thirdWhy]=contrasts[id];
-    const seed=s.seed+(s.attempt||0);
-    const focus=({c12:'哪一处让另一人有机会接住这份心意？',m16:'塔顶的变化能看见，之前的隐患却要另外核实。故事里哪一句才说明损坏早已发生？',w03:'远望可以是等待，也可以是计划。故事里哪一处已经有了外地的回应？',s07:'只看脚下的路线，哪一步避开了正面争抢？',s11:'看到两支温度计有差别之后，哪一步开始检验原因？',m00:'哪一处安排给临时发现留了空间？',m10:'客流变少以后，老板具体改变了什么？',m11:'如果秤上的两边换成不同选手，哪一处该像横梁一样保持不变？',p04:'哪一处显示她保护藏品的方式限制了自己的欣赏？',p08:'师傅发现偏差后，用什么动作修正？',p09:'哪处直接说明她有权决定每天怎样过？',p01:'除了场地，哪一组已经到手的物资可以拿来播种和翻土？',p13:'王后手和目光都落在一件实物上。哪件物品让外婆夜里不用再摸到门边？',w02:'哪个片段开始考虑新的卖法？',c02:'同桌用哪次创作回应了弹曲的人？',w01:'哪一刻从看到形状转到想亲手创作？',m04:'哪一步让先后次序有了可查的凭据？',m08:'哪一处能看出接住情绪之后，界限依然在？',m06:'哪处表明两人选择了原来认同的价值？'})[id];
-    // Alternate within the same skill after an error. Preserve the original
-    // case index for the review scheduler, even if a retry is solved.
-    if(s.attempt){
-      const previous=workFor(id,{...s,attempt:0});
-      const slot=(items,answer,i)=>{
-        const old=previous.groups[i],start=old.options.indexOf(old.answer);
-        const a=mix(items.filter(x=>x!==answer),seed);
-        a.splice((start+s.attempt)%items.length,0,answer);
-        return a;
-      };
-      if(previous.groups.length===2){
-        const pool=window.FreshCases[id],item=pool[((s.variant??-1)+s.attempt)%pool.length];
-        const a=item.options[item.correct],clue=play.cues[id][item.word];
-        const why=item.why+' 「'+d[item.word][0]+'」'+d[item.word][1];
-        return {title:'换一道，找同样的依据',intro:play.picture(id,'<p>'+esc(item.scene)+'</p>'),pairedCue:true,
-          groups:[{ask:item.ask,options:slot(item.options,a,0),answer:a},
-            {ask:'哪处画面支持你的判断？',options:slot(play.cues[id],clue,1),answer:clue}],
-          why,feedback:x=>transferMiss(item,item.options.indexOf(x))+why};
-      }
-      const q=reviewItem(id,s);
-      const answer=q.options.find(o=>o.id===q.correct),ask=q.prompt.replace(/^虚构(?:情境|案例)：/,'');
-      return {title:'换一道，再看条件',intro:'',groups:[{ask,answer:answer.text,options:slot(q.options.map(o=>o.text),answer.text,0)}],
-        why:answer.feedback,feedback:x=>q.options.find(o=>o.text===x)?.feedback};
-    }
-    if(s.phase==='boundary'&&(s.review||s.repeat)){
-      const item=play.get(id,s);
-      return {title:'换个故事，还能认出来吗？',intro:play.picture(id,'<p>'+esc(item.scene)+'</p>'),
-        groups:[{ask:item.ask,options:options(item.options,seed),answer:item.options[item.correct]},
-          {ask:'你选的说法，最贴近图里的哪个细节？',options:mix(play.cues[id],seed),answer:play.cues[id][item.word]}],
-        feedback:x=>transferMiss(item,item.options.indexOf(x))+item.why+' 「'+d[item.word][0]+'」'+d[item.word][1],
-        why:item.why+' 「'+d[item.word][0]+'」'+d[item.word][1]};
-    }
-    if(s.phase==='boundary'){
-      const reversed=e.answer==='blocked';
-      const example='<div class="studio-demo">'+face(id,reversed?'study-flip':'')+
-        '<div><small>'+label(id)+(reversed?' · 逆位举例':' · 正位举例')+'</small><p>'+esc(e.prompt)+'</p></div></div>';
-      return {title:'换一件事，读法还成立吗？',intro:example,groups:[
-        {ask:e.prompt,options:options([l.open,l.blocked,third],Math.floor(s.seed/11)+(s.attempt||0)),answer:l[e.answer]}
-      ],why:e.contrast,feedback:x=>(x===third?thirdWhy+' ':'')+e.contrast};
-    }
-    if(s.review||s.repeat){
-      const q=reviewItem(id,s);
-      const prompt=q.prompt.replace(/^虚构(?:情境|案例)：/,'');
-      const good=q.options.find(o=>o.id===q.correct);
-      return {title:'换一个故事找依据',intro:'',groups:[
-        {ask:prompt,options:mix(q.options.map(o=>o.text),seed),answer:good.text}
-      ],why:good.feedback,feedback:choice=>q.options.find(o=>o.text===choice)?.feedback};
-    }
-    return {title:'找到故事里的那一处',intro:`<div class="studio-demo">${face(id)}<p>${esc(window.Transfer[id].scene)}</p></div>
-      <p class="study-evidence-cue"><b>回到画里</b>${esc(e.image)}。</p>`,groups:[
-      {ask:focus||'哪处情节最像这个细节？',options:options([e.quote,e.other,detail],seed),answer:e.quote},
-      {ask:'用哪个词说出这层意思？',options:mix(d.map(x=>x[0]),Math.floor(s.seed/7)+(s.attempt||0)),answer:d[e.word][0]}
-    ],why:e.why,feedback:x=>(x===detail?detailWhy+' ':'')+e.why};
-  }
-
-  // A plausible-sounding sentence is never enough for an independent review.
-  // The order of the markers varies independently of the concept to identify.
-  function reviewItem(id,s){
-    const f=window.practiceUnit(id,false);
-    return [f.review,...f.questions][((s.example||0)+(s.attempt||0))%3];
-  }
-  function sight(id,s){
-    const items=window.CardAnchors[id],n=items.length,a=s.attempt||0;
-    const target=s.phase==='proof'&&s.review
-      ? reviewItem(id,s).anchor : ((s.example||0)+a)%n;
-    const answer=(Math.floor(s.seed/17)+a)%n;
-    const rest=items.filter((_,i)=>i!==target);
-    const order=mix(rest,Math.floor(s.seed/5)+a);
-    order.splice(answer,0,items[target]);
-    return {order,answer,word:items[target][3]};
-  }
-  // Bind the marker to the case that was actually displayed, including retries.
-  function drillMap(id,s){
-    if(s.phase!=='drill'||s.format!==5||s.paired||![3,4].includes(s.step))return null;
-    const swap=s.swap||0;
-    const example=singleTask(id,s).anchor;
-    const phase=s.step===4?Math.floor(s.seed/68):0;
-    const shift=1+Math.floor(s.seed/272)%3;
-    return {example,seed:s.seed+17*(phase+shift*swap+s.step),spot:s.drillPin,result:Number.isInteger(s.drillPin),drill:true};
-  }
-  function spotCheck(id,s){
-    const {order,answer,word}=sight(id,s);
-    const pins=order.map(([x,y],i)=>'<span style="left:'+x+'%;top:'+y+'%">'+(i+1)+'</span>').join('');
-    const keys=order.map((_,i)=>button(s.drill?'drillPin':'spot',String(i+1),'study-choice'+(s.spot===i?' chosen':''),i,
-      'aria-pressed="'+(s.spot===i)+'"'+(s.result?' disabled':''))).join('');
-    const chosen=order[s.spot],goal=order[answer];
-    const why=s.result?'<p class="spot-result">'+esc((s.spot!==answer?'你选的 '+(s.spot+1)+' 是「'+chosen[2]+'」，更贴近「'+chosen[3]+'」。':'')+'图中 '+(answer+1)+' 是「'+goal[2]+'」。'+goal[4])+'</p>':'';
-    const question=s.review&&!s.result?'哪个标记最能支持你对故事的判断？':'哪个标记最能支持「'+esc(word)+'」？';
-    return '<section class="spot-check"><h3>回到原图 · '+question+'</h3><div class="lab-map">'+face(id)+pins+'</div><div class="spot-choices">'+keys+'</div>'+why+'</section>';
-  }
-  function practiceWork(id,s){
-    const q=workFor(id,s),e=evidence[id],d=bridge(id),result=s.result,solved=result==='right';
-    const answers=q.groups.map((g,i)=>g.options[s.marked?.[i]]);
-    const correct=q.groups.map((g,i)=>answers[i]===g.answer);
-    const choices=q.groups.map((g,i)=>`<fieldset class="study-proof"><legend${q.intro?'':' class="cue-caption"'}>${esc(g.ask)}</legend>
-      <div class="study-evidence-list ${i?'as-words':''}">${g.options.map((text,n)=>{
-        const marked=s.marked?.[i]===n;
-        return button('mark',esc(text),'study-choice'+(marked?' chosen':'')+(result&&marked?(correct[i]?' good':' miss'):''),i+'-'+n,
-          `aria-pressed="${marked}" ${result?'disabled':''}`);
-      }).join('')}</div></fieldset>`).join('');
-    const second=s.phase==='boundary',visual=s.review&&!second;
-    let insight=q.why;
-    if(result&&!solved&&q.feedback&&!correct[0])insight=q.feedback(answers[0]);
-    if(result&&(second||q.pairedCue)&&answers.length>1&&correct[0]&&!correct[1])insight='情境读对了。再看「'+answers[1]+'」对应的词。'+d[play.cues[id].indexOf(answers[1])][1]+' '+q.why;
-    if(!second&&!s.review&&!s.repeat&&!s.attempt){
-      if(result&&!solved&&correct[0])insight='情节找到了。再看看你选的「'+answers[1]+'」是从哪里读出来的。'+d.find(x=>x[0]===answers[1])[1];
-      else if(solved)insight+=' '+d[e.word][1];
-    }
-    return `<h2>${q.title}</h2>${q.intro||play.picture(id,'<p>'+esc(q.groups[0].ask)+'</p>')}${choices}${visual?spotCheck(id,s):''}
-      <p class="study-issue" role="alert"></p>${!result?primary('verify','看看依据'):
-      `<div class="study-feedback ${solved?'study-good':'study-retry'}" role="status">
-        <h3>${solved?(second?'差别在这里':'你找到了依据'):!correct[0]?'再看这个差别':visual?'故事读对了，再核对标记':'再想想这个词'}</h3>
-        <p>${esc(insight)}</p>
-        ${solved?(second?primary('closeout','看看这次练到了什么'):primary('contrast','去看另一种情况')):primary('redo','带着线索换一道')}
-      </div>`}`;
-  }
-
-  function workshop(id,s){
-    const p=s.phase, m=deck[id], l=lessons[id], n=Number(id.slice(1)), d=bridge(id), t=window.Transfer[id];
-    const reviewNo=s.example??row(id).exposures??row(id).reviews??0;
-    const later=practiceCase(id,s);
-    const hero=`<div class="studio-demo">${face(id)}<div><small>图上有什么</small><p>${refs[id].symbols.map(k=>k.detail).join('、')}。</p></div></div>`;
-    const step=(title,text,cmd='continue')=>`<h2>${title}</h2>${text}${primary('path',s.back?'返回故事再说一次':cmd)}`;
-    const clue=s.hint?`<p class="study-reminder">先想一处 · ${refs[id].symbols[0].detail}</p>`:button('clue','我想先看一点提示','study-link');
-    const tryIt=p==='tell'?`<div class="thought-step"><p>${id==='p08'?'先看看工匠手里的星币，再看看旁边做好的几枚。你想到了师傅的哪个动作？':'选一个画面细节，在心里试着把它和故事连成一句话。'}</p>
-      <details><summary>还没看出来？一起看${icon('arrow')}</summary><p>${esc(evidence[id].image)}。再读一遍故事，找找相似的地方。</p></details></div>`:'';
-    const reasons=d.map(([word,why])=>`<div class="studio-word"><b>${esc(word)}</b><p>${esc(why)}</p></div>`).join('');
-    const mode=p==='recall'||p==='remember'||p==='apply'||p==='reflect'||(s.review&&['proof','boundary'].includes(p));
-    const focusLink=button('revisit','再看关键词','study-link','words');
-    let panel='';
-    const preview=()=>'<details open class="spot-teach"><summary>再看四处图像依据</summary><p>以下是本课采用的四种象征联系。画面可以有别的读法，练习只核对这里教过的联系。</p>'+window.CardAnchors[id].map(c=>'<p><b>'+esc(c[2])+' · '+esc(c[3])+'</b><br>'+esc(c[4])+'</p>').join('')+'</details>';
-    if(p==='words')panel=step('这些词是怎样读出来的？',hero+reasons+preview()+'<p class="study-key">把这三处连起来 · '+esc(l.idea)+'</p>','看花色和结构');
-    if(p==='structure'){
-      const angle=id[0]==='m'?'22 张大阿卡纳，也叫大牌，常用来理解一个阶段里的主题。牌面的数字 '+m.number+' 是这张牌在维特牌组里的编号。':suits[id[0]];
-      const firstRanks={
-        c05:'三只倒下，两只立着。这就是「有损失」和「全没了」的差别。',
-        p08:'八枚星币里，有的已经挂好，有的还在手边。把目光从成品移到手上，看看反复做一件事能让什么改变。',
-        w08:'八根杖一起向前飞。要读出速度，看的是它们的方向和悬空的姿态。光看数字还不够。',
-        s03:'三把剑都穿过同一颗心。数字只告诉你剑有几把，心上的伤才是这张牌的重点。',
-        m00:'编号是零，行囊也小。像第一次尝试一件事，几乎没有旧经验可以依靠。'
-      };
-      const rank=firstRanks[id]||(id[0]==='m'?l.question:numbers[n]);
-      panel=step(id[0]==='m'?'放进人生的一个阶段':m.suit+' · '+m.element+'元素',
-        `${id==='c05'?'<p>56 张小牌按图案分成四组，叫作花色。有杯子的这一组叫圣杯。</p>':''}<p>${angle}</p><div class="studio-demo">${face(id)}<div><b>${id[0]==='m'?m.name:n>10?'宫廷人物':'牌面上的数字'}</b><p>${rank}</p></div></div>
-        ${id==='c05'?'<small>花色提示方向，人物的目光告诉我们，他现在只看到了失去的部分。</small>':'<p>'+d[1][1]+'</p><small>这些是常见的象征联系。最后还得回到这幅画本身。</small>'}`,'跟着读一次')+course.guide.opener(course.guide.subject(id));
-    }
-    if(p==='model')panel=step('把一张图读成一件事',`<div class="studio-demo">${face(id)}<div><small>${words(id)}</small><p>${walk(id)}</p></div></div>
-        <p>${refs[id].misread}。</p>`,'换个故事，试着读');
-    if(p==='tell'||p==='apply'){
-      const challenge=p==='apply';
-      const suggest=challenge?(s.caseHint?`<div class="study-reminder">${later.story?`<p>${esc(later.story)}</p>`:''}<p>${esc(later.question)}</p></div>`:button('caseHint','看一个思考方向','study-link')):'';
-      const question=['接下来可能发生什么？','你怎样理解眼下的处境？','从逆位看，事情有什么变化？','放在建议位，你会怎么说？'][reviewNo%4];
-      panel=step(challenge?question:'这幅画和这件事哪里相像？',
-       `<div class="studio-demo">${face(id,challenge&&later.flipped?'study-flip':'')}<p>${esc(challenge?later.case:t.scene)}</p></div>${challenge&&later.story?'<small>从牌里挑一处细节，说说它让你想到的一种可能。故事可以有不同的走向。</small>':''}${suggest}${challenge&&reviewNo>=4?'<small>情境重练 · 试着找一处和上次不同的依据。</small>':challenge&&reviewNo>0?'<small>旧例换个问法 · 这次从问题里找线索。</small>':''}${tryIt}`,challenge?'看看另一种思路':'看图和故事怎么连起来');
-    }
-    if(p==='recall')panel=step('先不看图，还能想起哪个细节？',`<div class="recall-back" aria-hidden="true"></div>${reviewTip(id)}<p>回想${label(id)}。在心里把记得的画面和一个词连起来。想不起来也可以翻开看。</p>${clue}`,'翻开牌面核对');
-    if(p==='remember')panel=step('和记忆里的画面对照',`<div class="studio-demo">${face(id)}<p>对照原图，看看刚才记住了什么，还有哪里想再看一眼。</p></div>`,'试着把画面放回生活里');
-    if(p==='compare'||p==='reflect'){
-      const c=p==='reflect'?later.example:t.reason;
-      const continuation=p==='reflect'&&later.story?`<div class="story-tail"><small>一种可能的后续</small><p>${esc(later.story)}</p></div>`:'';
-      panel=`<h2>一种有依据的读法</h2>${continuation}<div class="studio-demo">${face(id,p==='reflect'&&later.flipped?'study-flip':'')}<p>${esc(c)}</p></div>
-       <p>再看一眼图。刚才想到的是同一处吗？换一处细节，也能解释故事里的变化吗？</p>
-       <small>接下来，换你来找依据。</small>${p==='reflect'?`<details><summary data-study="reviewHint">核对画面与关键词</summary>${hero}${reasons}${preview()}</details>`:''}
-       <div class="studio-helps">${focusLink}${button('revisit','再看示范','study-link','model')}${button('again','重讲一次','study-link')}</div>${primary('proof',p==='reflect'?'再用一个故事核对':'找出图和故事的联系')}`;
-    }
-    if(p==='proof'||p==='boundary')panel=practiceWork(id,s);
-    if(p==='menu')panel=`<h2>今天想多读哪一层？</h2>${hero}
-       ${play.options(id,row(id),true)}
-       ${button('labMap','单牌 · 看图找依据','study-review',id)}
-       ${button('revisit','再看画面和关键词','study-link','see')}
-       ${button('revisit','换个角度读情境','study-review','apply')}
-       ${paired(id,s)?button('soloDrill','单牌 · 四步综合加练','study-review'):''}
-       ${button('extra',paired(id,s)?'两张牌 · 对照练习':'四步综合加练','study-review')}
-       <p>${paired(id,s)?'两张都读过了，可以试着说清它们的差别。':'初识另一张有关的牌后，再开放两张牌的对照练习。'}</p>`;
-    if(p==='see'){
-      const reason=course.next()===id||(!course.next()&&course.more()===id);
-      const focus={
-        c05:'先学从画里找依据。试试分别站在黑袍人和看画人的角度，看看谁能看得更多。',
-        p08:'刚才追着目光走，这次看看手。只凭动作和身边的东西，你能讲出他在做什么吗？',
-        w08:'还记得工匠身边的八枚星币吗？同样是八，换成权杖后，再找找画面里的动作。',
-        s03:'已经会读动作了。这次试着把你看到的事和它勾起的感受分开讲。',
-        m00:'前四张是日常片段。试试从一个人的姿态，看出他正走到人生哪个阶段。'
-      };
-      panel=(reason&&s.seen===0?`<div class="course-reason"><b>为什么学这张？</b>${esc(focus[id]||course.goal(id))}</div>`:'')+observe(id,s);
-    }
-    const track=[...(mode?['recall','remember','apply','reflect']:['see','words','structure','model','tell','compare']),'proof','boundary'];
-    const i=track.indexOf(p);
-    return `<div class="study-head">${button('journey',icon('back')+'课程','study-link')}<h1>${label(id)}</h1><small>${phaseName(s)}</small></div>
-      ${i<0?'':`<div class="studio-line" aria-label="${phaseName(s)}">${track.map((key,j)=>`<i class="${j<=i?'lit':''}"></i>`).join('')}</div>`}
-      <div class="studio-page ${p==='see'?'studio-observe':''}">${panel}</div>
-      <div class="study-foot">${i>0&&!['proof','boundary'].includes(p)?button('revisit',s.back?'回到试讲':'上一步','study-link',s.back||track[i-1]):''}${button('journey','稍后继续','study-link')}</div>`;
-  }
-
-
   const initial=()=>({rows:{},last:'',chapter:0,units:[],cases:[],seen:[]});
   let temporary=false,stale=false,lastStudy=null,legacyRows={};
   function read(){
@@ -1002,6 +323,8 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
           exposures:Number.isSafeInteger(item.exposures)&&item.exposures>=0?item.exposures:Math.max(0,item.reviews|0),weak:Number(item.weak)&30,due:Number.isSafeInteger(item.due)&&item.due>0?item.due:0};
         for(const k of ['positions','pairs','stories'])clean[k]=Math.max(0,item[k]|0);
         clean.lastGame=Object.hasOwn(play.names,item.lastGame)?item.lastGame:'';
+        if(typeof item.adopted==='string')clean.adopted=item.adopted;
+        if(typeof item.adoptedMemory==='string')clean.adoptedMemory=item.adoptedMemory;
         const pool=window.FreshCases[id];
         clean.errors=pool.map((_,i)=>Math.min(20,Math.max(0,item.errors?.[i]|0)));
         clean.seenCases=(item.seenCases|0)&((1<<pool.length)-1);
@@ -1059,11 +382,9 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     return result;
   }
   const progress=read();
-  // read() normalizes pre-existing rows for display. Never copy those defaults
-  // into the new journal for cards the learner did not touch.
-  const storedRows=()=>new Map(Object.entries(progress.rows).map(([id,row])=>[id,JSON.stringify(row)]));
-  let savedRows=storedRows();
-  function save(memoryOnly=false,result,completedLesson,opened=''){
+  // Card answers and pending tasks belong to the journal. A guided
+  // reading writes only its own case and unit identifiers, never a draft.
+  function save(){
     if(temporary||stale)return;
     try{
       if(window.CourseLine.practice().raw!==lastStudy){
@@ -1075,20 +396,9 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       // when this tab opened. Also preserve the original shape of old saves.
       const stored=lastStudy===null?{rows:{}}:JSON.parse(lastStudy);
       if(!stored?.rows)throw Error('专项记录缺少原始行');
-      let changed;
-      if(memoryOnly===true)stored.memory=progress.memory;
-      else{
-        changed=storedRows();
-        for(const [id,value] of changed){
-          if(id===opened||savedRows.get(id)!==value)stored.rows[id]=progress.rows[id];
-        }
-        for(const key of ['last','focus','chapter','units','seen','cases'])
-          if(Object.hasOwn(progress,key))stored[key]=progress[key];
-      }
-      const value=JSON.stringify(stored);
-      lastStudy=window.CourseLine.savePractice(lastStudy,value,result,completedLesson);
+      for(const key of ['units','seen','cases'])stored[key]=progress[key];
+      lastStudy=window.CourseLine.savePractice(lastStudy,JSON.stringify(stored));
       snapshot=courseSnapshot();
-      if(changed)savedRows=changed;
     }catch{temporary=true;window.TP?.toast('学习进度只能在本次页面保留')}
   }
   const row=id=>progress.rows[id]||{};
@@ -1098,43 +408,22 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     return Number.isSafeInteger(due)&&due>0?due:0;
   };
   const initiallyLearned=id=>!!legacyDue(id);
-  const revisited=id=>row(id).independent>0;
-  const solid=id=>row(id).independent>=2&&row(id).streak>=2&&row(id).turned&&!row(id).weak&&!play.weak(row(id)).length;
-  // A saved exercise can keep its draft but must not resurrect an expired
-  // reminder after the learner has already recalled this word in the course.
-  const reviewDate=id=>snapshot?.touches?.[id+'u1']?.due??row(id).due;
-  const dueNow=id=>learned(id)&&reviewDate(id)<=Date.now();
-  const weight=id=>play.weak(row(id)).reduce((n,k)=>n+row(id).debt[k],0);
-  const orderDue=(a,b)=>dueNow(a)&&dueNow(b)?weight(b)-weight(a)||reviewDate(a)-reviewDate(b):reviewDate(a)-reviewDate(b);
-  const pending=()=>ids.filter(dueNow).sort(orderDue);
-  function reviewTip(id){
-    const k=play.weak(row(id))[0];
-    return k?`<small class="study-focus-tip">上次容易混淆 · ${play.skills[k]}</small>`:'';
-  }
+  const dueNow=id=>learned(id)&&(snapshot?.touches?.[id+'u1']?.due??row(id).due)<=Date.now();
   // Completed single-card lessons unlock relevant practice. Never create
   // a legacy review date or a practice achievement by copying a course score.
   let snapshot=courseSnapshot();
-  const coveredCard=id=>initiallyLearned(id)||!!snapshot?.completed?.[id];
-  const plan=()=>window.CourseLine.plan(snapshot,coveredCard,legacyDue,Date.now());
-  const course=window.CreateCourse({label,face,button,primary,icon,esc,learned:coveredCard,record:()=>snapshot||{},dueNow,progress,save,bridge,roleNotes});
-  const memory=window.MemoryPractice({order,learned:coveredCard,progress,deck,face,label,bridge,button,primary,icon,esc,suits,save:result=>save(true,result)});
+  const coveredCard=id=>initiallyLearned(id)||window.CourseLine.introduced(snapshot,id);
+  const archive=()=>{
+    try{return JSON.parse(window.CourseLine.practice().raw||'null')}catch{return null}
+  };
+  const plan=()=>window.CourseLine.plan(snapshot,coveredCard,legacyDue,Date.now(),archive());
+  const course=window.CreateCourse({label,face,button,primary,icon,esc,learned:coveredCard,record:()=>snapshot||{},dueNow,progress,save,bridge,roleNotes,suits,numbers});
   function summary(){
     snapshot=courseSnapshot();
     const {next,queue,kind}=plan();
     const id=snapshot.activity?.id||(kind==='review'&&queue[0]?.id)||next||progress.last;
     const resume=kind==='learn'&&next?'接着学 · '+label(next):'';
     return {id,completed:ids.filter(coveredCard).length,due:new Set(queue.map(t=>t.id)).size,resume};
-  }
-  const mode=id=>row(id).run?'继续学习':dueNow(id)?'到期复习':solid(id)?'已巩固':revisited(id)?'已回顾':learned(id)?'已初识':'开始观察';
-  const dueLabel=id=>{
-    const date=new Date(reviewDate(id));
-    return dueNow(id)?'现在可复习':`${date.getMonth()+1} 月 ${date.getDate()} 日复习`;
-  };
-  const marks=group=>group.filter(coveredCard).length+' / '+group.length;
-  function tiles(group){
-    return `<div class="study-tiles">${group.map(id=>button('start',
-      face(id,'','lazy')+`<b>${label(id)}</b><small>${course.path.cardStatus(id)||'开始观察'}</small>`,
-      'study-tile'+(coveredCard(id)?' is-done':''),id)).join('')}</div>`;
   }
   function courseSnapshot(){
     try{
@@ -1143,16 +432,10 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     }catch{/* Full loader presents read errors before saving. */}
     return {};
   }
-  const pendingSingle=()=>{
-    snapshot=courseSnapshot();
-    const {kind,next}=plan();
-    return kind==='learn'&&next?'下一张 · '+label(next):'继续今天课程';
-  };
   function journey(){
     snapshot=courseSnapshot();
     const {desk,queue,count,kind,next}=plan(),table=kind==='table';
     const current=snapshot.activity,completed=ids.filter(coveredCard).length;
-    const ongoing=ids.filter(id=>row(id).run||learned(id)).sort(orderDue);
     const due=queue.length;
     const fresh=kind==='learn'&&!completed&&!snapshot.intro;
     const step=current?.drill;
@@ -1161,15 +444,15 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
     const pendingPaper=test&&!test.outside&&test.pos<test.items.length;
     // Avoid revealing a name or a picture while a recall or a paper is open.
     const hidden=test||table||current&&(!lesson||step&&!step.done&&(step.i===4||step.i===1&&!step.choices||step.mode==='review'||step.mode==='again'));
-    const preview=hidden?null:current?.id||(kind==='learn'&&next);
+    const preview=hidden?null:current?.id||(['learn','carry'].includes(kind)&&next);
     const stage=step?['核心词','看图想词','从词找图','拆开牌名','结构词','正位示范','正位练习','逆位示范','逆位练习','换个现场','正逆对照'][step.step]:null;
     const cursor=step&&stage?(step.done?(step.ok?'查看反馈':'回看错因'):step.mode==='repair'?'换题再练':step.picks.length?'接着作答':stage):lesson?['看图找细节','读核心词','结构与示范','读逆位'][current.page]:'继续上次的练习';
     const review=step&&['review','again'].includes(step.mode);
     const topic=preview&&course.chapter(preview);
     const heading=topic?'主题 '+(window.Curriculum.chapters.indexOf(topic)+1)+' · '+topic.title:'';
-    const caption=test?'接着完成答卷':table?(snapshot.activeTable===desk?'继续 · ':'合起来读 · ')+window.CoursePractice[desk].title:current?
+    const caption=kind==='prerequisite'?'接回上次的练习':test?'接着完成答卷':table?(snapshot.activeTable===desk?'继续 · ':'合起来读 · ')+window.CoursePractice[desk].title:current?
       (preview?label(preview)+' · ':'')+(review?'继续复习':cursor):kind==='review'?'先回想到期的牌':
-      kind==='gaps'?'回看跳过的牌':kind==='exams'?'回想与独立考试':kind==='flash'?'回想一张学过的牌':fresh?'第一课 · '+label(next):'下一张 · '+label(next);
+      kind==='carry'?'接着学 · '+label(next):kind==='gaps'?'回看跳过的牌':kind==='exams'?'回想与独立考试':kind==='flash'?'回想一张学过的牌':fresh?'第一课 · '+label(next):'下一张 · '+label(next);
     const meta=test?'已答 '+test.pos+' / '+test.items.length:heading||'今日新牌 '+count+' / '+(snapshot.plan||3)+(due?'　到期 '+due+' 项':'');
     const pos=lesson&&!review&&!test&&!table?(step?step.step+2:current.page===0?1:0):0;
     const hint=fresh?'先找线索，再回想牌义。':step?.done&&preview?stage+' · '+(step.ok?'看完解释，继续下一步。':'从上次的错因接着练。'):'';
@@ -1180,380 +463,22 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       ${button('campus',fresh?'开始今天课程':'继续今天课程','campus-go','today')}
       <div class="study-endlinks">${button('campus','进度与复习','campus-link','home')}${button('campus','独立考试','campus-link','exams')}</div></div>
       <section class="course-index" aria-label="课程地图">
-      <div class="index-title"><h2>课程地图</h2>
-      <details class="study-tools"><summary>练习与资料 ${icon('arrow')}</summary>
-      <div class="tools-body">
-      ${button('campus',snapshot.runs?.some(r=>r.k==='I')?'查看入学诊断报告':'入学诊断 · 帮我找起点','campus-link','diagnose')}
-      ${memory.menu()}
-      <section class="lab-entry"><h3>随堂加练</h3><small>单牌精练只用这两张牌练多选、配对和排序，不计入考试。</small><div>${['p08','c05'].map(k=>button('lab',label(k),'',k)).join('')}</div></section>
-      ${button('basic','<span><b>初学指南 · 先听懂问题</b><small>从起源、花色和宫廷人物，到独立回应一个人</small></span>'+icon('arrow'),'studio-start',0)}
-      <details class="study-track" data-structure><summary><b>元素、数字与宫廷角色</b><span>速查</span>${icon('arrow')}</summary>
-        ${[['四元素',Object.values(suits)],['数字一至十',numbers.slice(1,11)],['宫廷角色',numbers.slice(11)]].map(([title,lines])=>
-          '<h3>'+title+'</h3>'+lines.map(x=>'<p>'+esc(x)+'</p>').join('')).join('')}
-      </details>
-      ${ongoing.length?`<details class="study-track"><summary><b>我的专项练习 · ${ongoing.length}</b><span>${pending().length} 张到期</span>${icon('arrow')}</summary>
-        <p>可从上次停下的地方继续。加练记录单独保留，不计入考试。</p>
-        <div class="study-queue">${ongoing.map(k=>button('start','<b>'+label(k)+'</b><span>'+(row(k).run?'继续 · '+phaseName(row(k).run):reviewTip(k)+dueLabel(k))+'</span>'+icon('arrow'),'study-review',k)).join('')}</div>
-        ${learned(progress.focus)&&!row(progress.focus).run?play.options(progress.focus,row(progress.focus),true):''}</details>`:''}
-      </div></details></div>
-      <div class="index-modes" role="group" aria-label="查找课程">
-        ${button('index','按主题','','topics','aria-pressed="true" aria-controls="topic-index"')}
-        ${button('index','按牌找','','cards','aria-pressed="false" aria-controls="card-index"')}
-      </div>
+      <div class="index-title"><h2>课程地图</h2></div>
       ${pendingPaper?`<div class="index-notice" role="note">
-        <b>答卷已暂停</b><p>切换目录不会影响成绩。查看牌图和讲解后，已锁定的答案保留，后续作答只计练习。交卷后可继续选课。</p>
+        <b>答卷已暂停</b><p>查看牌图和讲解后，已锁定的答案保留，后续作答只计练习。交卷后可继续选课。</p>
         ${button('campus','继续答卷','campus-go','today')}
         ${button('revealMap','查看牌图，后续只计练习','campus-link')}</div>`:''}
-      <div id="topic-index"${pendingPaper?' hidden':''}>${course.expansion(false)}</div>
-      <div id="card-index" hidden>
-      <div class="index-search"></div>
-      <div class="index-results" aria-live="polite"></div><div class="index-groups">
-      ${chapters.map(({title,hint,group},i)=>`<details class="study-chapter" ${progress.chapter===i?'open':''} data-chapter="${i}">
-        <summary><span><b>${title}</b><small>${i?hint:'入门五张 · 也可在下方各组找到'}</small></span><small>${i?marks(group):'快捷入口'}</small>${icon('arrow')}</summary>
-        <div class="study-chapter-content"></div></details>`).join('')}</div></div></section>`;
-  }
-
-  const pairFor=id=>courseFor(id).integration.cards[1];
-  const paired=(id,s)=>!!s?.paired&&coveredCard(id)&&coveredCard(pairFor(id));
-  const stepLabels=(id,s)=>paired(id,s)?reviewSteps:steps;
-  const walk=id=>window.Walkthrough[id];
-  function contrast(id,k){
-    if(id==='w08'&&k==='w12')return '骑士的马前蹄扬起，能看出一个人立刻动身。这里连人都没有。再看八根杖，它们是各飞各的，还是已经朝同一边动起来了？';
-    if(id==='c05'&&['s03','c08'].includes(k))return k==='s03'?'受伤说的是刺痛发生的那一刻。这里杯子已经倒了，人物的目光还停在哪里？':'主动离开的人会迈步走远。他的脚还停在倒下的杯子旁，身后的两只杯子看见了吗？';
-    return '「'+lessons[k].idea+'」更像下面这件事。'+lessons[k].open+'再回到这张图，留意'+refs[id].symbols[0].detail+'。'+lessons[id].question;
-  }
-  const mix=(values,n)=>{
-    const a=values.slice();if(n%2)a.reverse();
-    return a.slice(n%a.length).concat(a.slice(0,n%a.length));
-  };
-  const options=(values,n)=>values.length===2?(n%2?values.slice().reverse():values):mix(values,n);
-
-  // Keep a resumed four-step exercise on its original keys. A new single-card
-  // exercise always includes both orientations and uses the whole option set.
-  function singleTask(id,s){
-    const n=ids.indexOf(id), round=(row(id).drills||0)%4, swap=s.swap||0;
-    const {step,seed}=s;
-    // Draw each step from its own ternary digit. Retrying the same skill
-    // must change the slot without making "one to the right" a rule.
-    const digit=Math.floor(seed/3**(step-1))%3;
-    const offset=((n+1)*(round+1)*(step+1)*2654435761>>>0)%3;
-    const shift=1+Math.floor(seed/(81*2**(step-1)))%2;
-    const slot=(digit+offset+shift*swap)%3;
-    function arrange(all,answer){
-      const good=all.find(([k])=>k===answer);
-      const rest=all.filter(x=>x!==good);
-      if((Math.floor(seed/7)+n+swap)%2)rest.reverse();
-      rest.splice(slot,0,good);
-      return rest;
-    }
-    if(step===1){
-      const i=(seed+round+swap)%3,d=bridge(id),answer=String(i);
-      return {kind:'idea',prompt:'哪个词能解释这个细节？',body:'看画里的「'+play.cues[id][i]+'」。',
-        choices:arrange(d.map(([word],j)=>[String(j),word]),answer),answer,explain:d[i][1],
-        hint:k=>d[+k][1]+' 再看「'+play.cues[id][i]+'」。'+d[i][1]};
-    }
-    if(step===2){
-      const pool=window.FreshCases[id],item=pool[((s.variant||0)+swap)%pool.length];
-      const answer=String(item.correct);
-      const choices=arrange(item.options.map((t,i)=>[String(i),t]),answer);
-      return {kind:'scene',family:'case-'+pool.indexOf(item),body:item.scene,prompt:item.ask,choices,answer,explain:item.why,
-        hint:k=>'你选了「'+item.options[k]+'」。'+transferMiss(item,+k)+item.why};
-    }
-    const rev=step===4?round%2===1:round%2===0;
-    const unit=window.practiceUnit(id,rev);
-    const list=[unit.questions[0],unit.review,...unit.questions.slice(1)];
-    const q=list[(Math.floor(round/2)+(step===3?1:0)+swap)%list.length];
-    const answer=q.correct,why=k=>q.options.find(o=>o.id===k).feedback;
-    const remind=rev?'逆位可以表示过度、受阻或开始松动。哪一种有故事里的事实支持？':'从画中已经发生的动作出发，别把希望当成结果。';
-    const anchor=lessons[id].question;
-    return {kind:step===3?'turn':'apply',family:'unit-'+list.indexOf(q),rev,answer,coached:q.coached,anchor:q.anchor,
-      prompt:step===3?'哪种读法更贴近'+label(id)+(rev?'逆位':'正位')+'？':'换个故事，哪一项更有依据？',
-      body:q.prompt.replace(/^虚构(?:情境|案例)：/,''),
-      reminder:label(id)+(rev?'逆位':'正位')+' · '+remind,
-      choices:arrange(q.options.map(o=>[o.id,o.text]),answer),
-      explain:why(answer)+' '+anchor,hint:k=>why(k)+' '+anchor};
-  }
-
-  function task(id,s){
-    if(s.format===5&&!paired(id,s))return singleTask(id,s);
-    const course=courseFor(id).integration, pair=pairFor(id), {seed,step}=s, r=row(id).round||0;
-    const l=lessons[id];
-    const polarity=(Math.floor(ids.indexOf(id)/2)+r)%2?'reversed':'upright';
-    const rev=polarity==='reversed';
-    if(step===1){
-      const peers=[pair,...order].filter(k=>k!==id&&coveredCard(k));
-      const pool=[id,...peers].filter((k,i,a)=>a.findIndex(t=>lessons[t].idea===lessons[k].idea)===i);
-      // With no taught comparison, ask about a detail of THIS image instead.
-      if(pool.length===1){
-        const index=(seed+r)%3,d=bridge(id);
-        return {kind:'idea',prompt:'哪个词能解释这个细节？',body:'看画里的「'+play.cues[id][index]+'」。',
-          choices:options(d.map(([word],j)=>[String(j),word]),seed),answer:String(index),explain:d[index][1],
-          hint:k=>d[+k][1]+' 再看「'+play.cues[id][index]+'」。'+d[index][1]};
-      }
-      const choices=options(pool.slice(0,3),seed);
-      return {kind:'idea',prompt:s.review?'回想画面，哪个词概括得最准？':'从画面到生活',body:refs[id].symbols.map(x=>x.detail).join(' · '),
-        ask:'你会用哪组词概括这张牌？',
-        choices:choices.map(k=>[k,lessons[k].idea]),answer:id,
-        explain:bridge(id).map(item=>item[1]).join(''),
-        hint:k=>contrast(id,k)};
-    }
-    if(step===2&&!paired(id,s)){
-      const item=play.get(id,s);
-      return {kind:'scene',family:'case-'+(s.variant||0),prompt:item.ask,body:item.scene,
-        choices:options(item.options.map((text,i)=>[String(i),text]),Math.floor(seed/5)),answer:String(item.correct),
-        explain:item.why,hint:k=>'你选了「'+item.options[k]+'」。'+transferMiss(item,+k)+item.why};
-    }
-    if(step===2){
-      const answer=(ids.indexOf(id)+r+1)%2?id:pair;
-      const examples=window.FreshCases[answer],recent=row(answer).recentCase;
-      const pool=examples.filter((q,i)=>i!==recent);
-      const item=pool[Math.floor(r/2)%pool.length];
-      const detail=item.options[item.correct];
-      const evidence=label(answer)+' · '+item.why;
-      return {kind:'near',family:'case-'+examples.indexOf(item),prompt:'这段经历更贴近哪张牌？',body:item.scene+'特别留意「'+detail+'」。',
-        reminder:label(id)+' · '+lessons[id].question+' '+label(pair)+' · '+lessons[pair].question,
-        choices:options([id,pair],Math.floor(seed/5)).map(k=>[k,label(k)]),answer,
-        explain:evidence,hint:k=>label(k)+' · '+bridge(k)[item.word][1]+' 再看「'+detail+'」。'+evidence};
-    }
-    if(step===3){
-      const orientation=rev?'逆位':'正位';
-      return {kind:'turn',prompt:`哪种变化更贴近${label(id)}${orientation}？`,rev,
-        body:'先看「'+l.idea+'」。'+bridge(id)[evidence[id].word][1],
-        reminder:s.review?'':'正位和逆位可以看作同一件事发生的两种变化。逆位有时是受阻，有时是做过了头，也可能是困局正在松动。',
-        choices:options([['upright',roleNotes[id].state],['reversed',roleNotes[id].change]],Math.floor(seed/13)),
-        answer:polarity,explain:`正位 · ${roleNotes[id].state}\n这个故事里的逆位 · ${roleNotes[id].change}`,
-        hint:()=>evidence[id].contrast};
-    }
-    if(!paired(id,s)){
-      // Keep the existing orientation, option IDs, shuffle and saved-pick semantics.
-      // The incorrect example and its explanation belong to the same case.
-      const turned=!['w12','c02','c14','m20'].includes(id);
-      const unit=turned?courseFor(id).application:courseFor(id).foundation;
-      const exercise=r%2?unit.review:unit.questions[0];
-      const correct=exercise.options.find(o=>o.id===exercise.correct);
-      const alternatives=exercise.options.filter(o=>o.id!==exercise.correct);
-      const miss=alternatives[Math.floor(r/2)%alternatives.length];
-      return {kind:'apply',family:'example-'+(r%2),rev:turned,prompt:exercise.prompt.includes('现状位')?'根据这个现状，怎样回应更合适？':'换个故事，哪种回应更有依据？',
-        body:exercise.prompt.replace(/^虚构(?:情境|案例)：/,''),
-        reminder:label(id)+(turned?'逆位':'正位')+' · '+l.idea+'。'+(turned?'先看原来的动作哪里发生了变化。':'先看这个人已经做了什么。')+'再对照故事里给出的条件。',
-        choices:options([['own',correct.text],['other',miss.text]],Math.floor(seed/37)),
-        answer:'own',explain:correct.feedback,hint:()=>miss.feedback};
-    }
-    const q=[course.questions[0],course.review,course.questions[1]][r%3];
-    const askState=r%2===1;
-    const {context,roles}=readRoles(course.cards,q);
-    const answer=askState?roles.state:roles.advice;
-    const otherRole=askState?roles.advice:roles.state;
-    const resolution=q.options.find(a=>a.id===q.correct);
-    const field=askState?'state':'advice';
-    return {kind:'roles',prompt:askState?'现状位在描述什么？':'建议位要你怎样做？',body:context,askState,roles,answer,
-      choices:options([roles.state,roles.advice],Math.floor(seed/37)).map(k=>[k,roleNotes[k][field]]),
-      explain:resolution.text.replace(/。?$/,'。')+resolution.feedback,
-      hint:()=>`你选的是${label(otherRole)}的${askState?'含义':'做法'}。现状位描述当下，建议位提供下一步。再看${label(answer)}的「${words(answer)}」。`};
-  }
-
-  // The course lists the lesson card first. Only the authored scenario assigns positions.
-  function readRoles(cards,q){
-    const match=/(?:实际位置：)?现状[位为：]([^，。；、]+?)正位[，；、]建议[位为：]([^，。；、]+?)正位[，。；、]?/.exec(q.prompt);
-    const state=cards.find(key=>label(key)===match?.[1]);
-    const advice=cards.find(key=>label(key)===match?.[2]);
-    if(!state||!advice||state===advice)throw Error('双牌情境的牌位与课程不符 '+q.id);
-    const context=q.prompt.replace(/^虚构(?:案例|情境)：/,'').replace(match[0],'')
-      .replace(/(哪|怎样|如何)[^。？！]*？$/,'').replace(/，$/,'。');
-    return {context,roles:{state,advice}};
-  }
-
-  function observe(id,s){
-    const details=refs[id].symbols, count=details.length;
-    const active=details[s.pin], seen=i=>!!(s.seen&(1<<i));
-    const visited=details.filter((_,i)=>seen(i)).length;
-    const pins=lessons[id].points.map(([x,y],i)=>button('pin',`<span>${seen(i)?icon('check'):i+1}</span>`,
-      'study-pin'+(seen(i)?' is-seen':'')+(i===s.pin?' is-active':''),i,
-      `style="left:${x}%;top:${y}%" aria-pressed="${i===s.pin}" aria-label="查看线索 ${i+1}，${esc(details[i].detail)}"`)).join('');
-    return `<h2 class="study-question">${lessons[id].question}</h2>
-      <div class="study-observe"><div class="study-art">${face(id)}${pins}</div>
-      <div class="study-notes"><div class="study-clue" aria-live="polite">
-        <small>画面线索　${visited} / ${count}</small>
-        ${button('zoom',icon('zoom')+'看原图','study-enlarge')}
-        ${active?`<h3>${active.detail}</h3><p>${active.meaning}</p>`:`<h3>先从你注意到的地方看起</h3><p>轻点画面上的数字，看看每处细节暗示了什么。</p>`}
-      </div>
-      ${visited===count?primary('next','看懂画里的三个词'):primary('pin',visited?'再看一处':'看第一处',details.findIndex((x,i)=>!seen(i)))}</div></div>
-      <dialog class="study-zoom" aria-label="${label(id)}原图">
-        ${face(id)}${button('close',icon('close')+'回到观察','study-link')}
-      </dialog>`;
-  }
-
-  function quiz(id,s){
-    const q=task(id,s), pair=pairFor(id);
-    const picked=q.choices.some(([v])=>s.pick===v);
-    const right=picked&&s.pick===q.answer;
-    const map=right&&drillMap(id,s);
-    const pending=map&&!map.result,misread=map&&map.result&&map.spot!==sight(id,map).answer;
-    const evidenceStep=map?'<p>说法符合情境。再看正位原图，核对这张牌的一条象征线索。</p>'+spotCheck(id,map):'';
-    const mini=key=>face(key,'study-little'+(q.rev?' study-flip':''));
-    const media=q.kind==='roles'?
-      `<div class="study-spread">${[q.roles.state,q.roles.advice].map((key,i)=>`<div><small>${i?'建议':'现状'}</small>${mini(key)}<b>${label(key)}</b></div>`).join('')}</div>`:'';
-    const compact=['idea','turn','scene','apply'].includes(q.kind);
-    const answers=q.choices.map(([key,text],i)=>{
-      const chosen=s.pick===key;
-      const selected=chosen?(right?' is-right':' is-wrong'):'';
-      const html=q.kind==='near'
-        ?face(key)+`<span>${esc(text)}</span>${s.review?'':'<small>'+esc(refs[key].symbols[0].detail)+'</small>'}`
-        :`<span>${['roles','turn','scene','apply'].includes(q.kind)?`<i>${'ABC'[i]}</i>`:''}${esc(text)}</span>`;
-      return button('answer',html,'study-answer'+selected,key,`aria-pressed="${chosen}" ${picked?'disabled':''}`);
-    }).join('');
-    const message=q.kind==='scene'?lessons[id].idea:q.kind==='apply'?'从画面到故事':q.kind==='turn'?(q.rev?'逆位':'正位'):q.kind==='roles'?'两张牌连起来':q.choices.find(([key])=>key===q.answer)[1];
-    const feedback=pending?evidenceStep:picked?evidenceStep+`<div class="study-feedback ${right&&!misread?'study-good':'study-retry'}" role="status">
-      <h3>${misread?'故事读对了，图上还差一步':right?'读对了 · '+esc(message):'再分辨一下'}</h3>
-      <p>${esc(right?q.explain:q.hint(s.pick))}</p>
-      ${right&&q.kind==='near'?`<div class="study-pair-note">${[id,pair].map(k=>`<span><b>${label(k)}</b>${lessons[k].idea}</span>`).join('')}</div>`:''}
-      ${right&&q.kind==='roles'?`<details class="study-swap"><summary>调换牌位，读法会变吗？${icon('repeat')}</summary>
-        <small>现状 · ${label(q.roles.advice)}</small><p>${esc(roleNotes[q.roles.advice].state)}</p>
-        <small>建议 · ${label(q.roles.state)}</small><p>${esc(roleNotes[q.roles.state].advice)}</p>
-        </details>`:''}
-      ${right&&!misread?primary('next',s.step===4?'查看本课小结':'下一步 · '+stepLabels(id,s)[s.step+1]):primary('retry',s.format===5?'换一道再试':'再试一次')}
-      </div>`:'';
-    return `<h2 class="study-question">${q.prompt}</h2>
-      ${q.reminder?`<div class="study-reminder"><b>${q.kind==='near'?'先回顾两张学过的牌':q.kind==='apply'?'怎么想':'正逆位怎么读'}</b><p>${esc(q.reminder)}</p></div>`:''}
-      ${media}<div class="study-case ${compact?'study-with-image':''}">
-      ${compact?mini(id):''}<div><small>${({idea:s.review?'观察依据':'我会这样读',scene:'回到画面',apply:'换个故事',near:'生活片段',turn:'这张牌的两种变化',roles:'练习情境'})[q.kind]}</small>
-      <p>${esc(q.body)}</p></div></div>${q.ask?`<p class="study-ask">${esc(q.ask)}</p>`:''}<div class="study-answers study-${q.kind}">${answers}</div>${feedback}`;
-  }
-
-  function lesson(id){
-    const s=row(id).run;
-    if(play.names[s.phase])return play.render(id,s,row(id));
-    if(s.phase!=='drill')return workshop(id,s);
-    const dots=stepLabels(id,s).map((title,i)=>i===0?'':`<li class="${i===s.step?'is-current':i<s.step?'is-past':''}" ${s.step===i?'aria-current="step"':''}>${title}</li>`).join('');
-    return `<div class="study-head">
-      ${button('journey',icon('back')+'课程','study-link')}
-      <h1>${label(id)}</h1><small>${s.swap?'换题 · '+s.swap:'加练'} · ${s.step} / 4</small>
-      </div><ol class="study-steps">${dots}</ol>
-      ${s.step===0?observe(id,s):quiz(id,s)}
-      <div class="study-foot">${s.step>0?button('prev',icon('back')+'上一步','study-link'):''}
-      ${button('journey','稍后继续','study-link')}</div>`;
-  }
-
-  function report(id,s,early){
-    const info=row(id),weakness=play.weak(info).map(k=>play.skills[k]);
-    const guided=!s.review&&!early&&progress.units.includes('begin')&&course.stages.includes(id);
-    const status=play.names[s.phase]?({match:'三处画面都连上了。再看这张牌时，能想起哪一个词？',situation:'从故事回到画面 · '+bridge(id)[play.get(id,s).word][1],position:'换位置时，先听清问题。处境说眼前的事，阻碍找卡住的原因，建议才谈行动。'})[s.phase]:s.phase==='drill'?'加练结束。回到一件真实的小事，试着说出你这样理解的依据。':s.review?(s.coached?'这次用过引导，明天换一个故事独立试试。':(s.hint||s.caseHint)?'这次看过提示，明天再从画面试一次。':s.missed?'这次修正过读法，明天换个故事再试。':'这次独立找到了新故事的依据。连续无提示回想 '+row(id).streak+' 次。'):early?'这次练的是另一种用法，原先的回想时间不变。':'下次先不看图，试着说出一个细节和它的意思。';
-    const e=evidence[id];
-        return `<div class="study-finish"><small>${play.names[s.phase]|| (s.phase==='drill'?'加练记录':s.review?'回想记录':early?'重读记录':'初识这张牌')}</small>
-      <h1>${label(id)}</h1><div class="study-case study-with-image">${face(id,'study-little')}<p>${words(id)}</p></div>
-      ${s.phase==='drill'||play.names[s.phase]||s.review||s.repeat?'':`<div class="study-recap"><b>从画面说到生活</b><p>${esc(e.image)}，就像故事里「${esc(e.quote)}」。</p><b>再多想一步</b><p>${esc(e.contrast)}</p></div>`}
-      ${s.phase==='drill'&&s.format===5?'<p>首答通过 '+[2,4,8,16].filter(x=>!(x&(s.missed|s.coached))).length+' / '+[2,4,8,16].filter(x=>!(x&s.coached)).length+'　换题后完成 '+[2,4,8,16].filter(x=>(x&s.missed)&&!(x&s.coached)).length+' 题'+(s.coached?'　引导 '+[8,16].filter(x=>x&s.coached).length+' 题':'')+'</p>':''}
-      ${s.review?'<p>本次回想 · '+(s.coached?'含引导，不计独立完成':s.missed&2?'用过提示':'没有提示')+'　图与案例 · '+(s.coached?'引导完成':s.missed&4?'换题完成':'首答通过')+'　情境迁移 · '+(s.missed&8?'换题完成':'首答通过')+'</p>':''}
-      ${button('campus','回看本课 · '+label(id),'campus-go','drill-'+id)}
-      <small>这轮加练单独记录，不计入独立回忆或闭卷成绩。</small>
-      <h3>${dueLabel(id)}</h3><p>${status}</p>
-      ${weakness.length>1?`<p>还可以多练 · ${weakness.slice(1).join('、')}</p>`:''}
-      ${!early&&!s.review?course.path.afterCard(id):''}
-      ${button('campus',pendingSingle(),'campus-go','today')}
-      ${play.options(id,info,!guided)}
-      ${memory.menu()}
-      <div class="study-endlinks">${button('start','选择其他练习','study-link',id)}${button('journey','回到课程','study-link')}</div></div>`;
-  }
-
-  function recordSkills(info,s){
-    play.remember(info,s);
-    const debt=info.debt||={};
-    const update=(k,miss)=>{debt[k]=miss?Math.min(20,(debt[k]||0)+miss):Math.max(0,(debt[k]||0)-1)};
-    if(play.names[s.phase]){
-      update(s.phase,s.slips||0);
-      info.lastGame=s.phase;
-      if(s.phase==='match')info.pairs=(info.pairs||0)+1;
-      if(s.phase==='position')info.positions=(info.positions||0)+1;
-      if(s.phase==='situation')info.stories=(info.stories||0)+1;
-    }else if(s.phase==='drill'){
-      update('match',Number(!!(s.missed&2)));
-      if(!(s.coached&8))update('turn',Number(!!(s.missed&8)));
-      if(!(s.coached&16))update('situation',Number(!!(s.missed&(s.paired?4:20))));
-      if(s.paired)update('position',Number(!!(s.missed&16)));
-    }else{
-      update('situation',Number(!!s.missedStory||!!s.caseHint));
-      if(!s.coached)update('match',Number(!!s.hint||!!s.missedImage));
-    }
-    if(play.weak(info).length){
-      const next=new Date(Date.now());next.setHours(0,0,0,0);next.setDate(next.getDate()+1);
-      info.due=Math.min(info.due,next.getTime());
-    }
+      ${pendingPaper?'':`<div id="topic-index">
+        <div class="index-search"><input type="search" aria-label="搜索牌名或主题" placeholder="在课程中找牌或主题" autocomplete="off" maxlength="24"></div>
+        <small role="status" class="index-results"></small>
+        ${course.expansion(false)}</div>`}
+      </section>`;
   }
   function mount(root,cardId){
     let current='',route='';
-    const trail=course.mount({root,onward:()=>campus('today'),open:id=>campus('drill-'+id),show:(content,path,keep)=>{
+    const trail=course.mount({root,prepare:campus,onward:()=>campus('today'),open:id=>campus('drill-'+id),show:(content,path,keep)=>{
       current='';route=path;render(content,keep?'inline':'');
     }});
-    const practice=memory.mount((html,kind,action,shown)=>{
-      current='';route='memory-'+kind;
-      render(html,action,'lesson',shown);
-    });
-    function assignExample(s){
-      if(s.phase==='situation'||(s.phase==='drill'&&s.step===2&&!paired(current,s))||
-        (s.phase==='boundary'&&(s.review||s.repeat)))play.select(current,row(current),s);
-      if(s.phase!=='apply'||s.example!==undefined)return;
-      const info=row(current);
-      s.example=info.exposures||0;info.exposures=s.example+1;
-    }
-    function open(id){
-      if(!ids.includes(id))return;
-      trail.leave();route='';current=id;
-      const record=progress.rows[id] ||= {round:0,streak:0,due:0};
-      const review=dueNow(id);
-      record.run ||= {version:4,phase:review?'recall':learned(id)?'menu':'see',paired:coveredCard(id)&&coveredCard(pairFor(id)),step:review?1:0,seed:Math.floor(Math.random()*99991),pin:-1,seen:0,missed:0,pick:'',review};
-      const run=record.run;
-      if(run.phase==='drill'&&run.step===2&&run.variant===undefined&&!paired(id,run))run.pick='';
-      if(run.phase==='menu'&&review)Object.assign(run,{phase:'recall',review:true,step:1});
-      if(run.paired&&!paired(id,run)){run.paired=false;run.phase='see';run.step=0;run.pick='';run.missed=0}
-      if(run.pick&&(!run.step||!task(id,run).choices.some(([key])=>key===run.pick)))run.pick='';
-      assignExample(run);progress.last=id;
-      save(false,undefined,undefined,id);
-      render(lesson(id));
-    }
-    function startPlay(id,type,series=1){
-      current=id;trail.leave();route='';progress.last=id;
-      const next=row(id).run={version:4,phase:type==='turn'?'drill':type,step:type==='turn'?1:0,
-        paired:false,format:5,seed:Math.floor(Math.random()*99991),missed:0,pick:'',mask:0,series};
-      assignExample(next);save();render(lesson(id));
-    }
-    function finish(s,another=false){
-      const id=current, info=row(id), early=learned(id)&&!s.review;
-      if(s.phase==='drill'){
-        if(s.format===5)info.drills=(info.drills||0)+1;
-        info.weak=s.missed;
-        if(!((s.missed|s.coached)&8))info.turned=true;
-      }
-      if(!early){
-        if(s.review&&!s.missed&&!s.coached){
-          info.reviews=(info.reviews||0)+1;
-          if(!info.independent)info.streak=0;
-          info.independent=(info.independent||0)+1;
-        }
-        info.weak=s.missed;
-        info.streak=s.review&&!s.missed&&!s.coached?info.streak+1:0;
-        const day=new Date(Date.now());
-        day.setHours(0,0,0,0);
-        day.setDate(day.getDate()+[1,3,7,14,30][Math.min(info.streak,4)]);
-        info.due=day.getTime();
-      }
-      recordSkills(info,s);
-      progress.focus=course.stages.includes(id)&&progress.units.includes('begin')&&!early?'':id;
-      info.round++;
-      delete info.run;
-      if(another)return startPlay(id,s.phase==='match'?'situation':s.phase,s.phase==='match'?1:(s.series||1)+1);
-      progress.last='';
-      current='';
-      // A learner who resumed the original guided lesson still earned an
-      // introduction. Training rounds and self checks cannot issue it.
-      const completedLesson=!early&&!s.repeat&&s.phase==='boundary'&&s.compared&&s.proved&&
-        s.result==='right'?{id,due:info.due,...(s.review?{review:true}:{})}:undefined;
-      save(false,undefined,completedLesson);
-      render(report(id,s,early));
-    }
-    const lab=window.makeCardLab({face,label,esc,button,root,
-      show:html=>render(html),leave:()=>{current='';route='';render(journey(),'','menu')}});
-    // A direct course link omits the old multi-card exercises. Leave the
-    // current screen intact on network failure or when the user navigates away.
     let pendingExit=0;
     const outside=show=>async value=>{
       const ticket=++pendingExit, page=root.firstElementChild;
@@ -1580,136 +505,82 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       }
       if(ticket!==pendingExit||prev!==root.firstElementChild||!window.location.hash.startsWith('#study'))return;
       current='';route='campus';window.TP.lessonRoute(route);
-      window.CampusMount({root,where,esc,label,deck,roleNotes,suits,numbers,refs,learned:initiallyLearned,legacyDue,
-        leave:outside(()=>{route='';render(journey(),'','menu')}),studio:outside(k=>{snapshot=courseSnapshot();trail.begin(k)}),lab:outside(k=>lab('lab',k))});
+      window.CampusMount({root,where,esc,label,deck,roleNotes,suits,numbers,refs,archive,learned:initiallyLearned,legacyDue,
+        leave:outside(()=>{route='';render(journey(),'','menu')}),studio:outside(k=>{
+          snapshot=courseSnapshot();
+          if(k.startsWith('chapter:'))return chapterTask(+k.slice(8));
+          if(k.startsWith('guide:'))return returnGuide(k.slice(6));
+          trail.begin(k);
+        })});
     }
-    function setupSearch(shell,cards){
-      const box=shell.querySelector('.index-search');
-      box.innerHTML=cards?'<input type="search" aria-label="搜索牌名" placeholder="输入牌名，或按花色浏览" autocomplete="off" maxlength="20">':'';
-      const finder=box.querySelector('input');
-      if(!finder){
-        shell.querySelector('.index-groups').hidden=false;
-        shell.querySelector('.index-results').replaceChildren();
-        return;
-      }
-      finder.oninput=()=>{
-        const query=finder.value.trim().replace(/\s+/g,'');
-        const matches=query?course.cards.filter(id=>label(id).includes(query)):[];
-        shell.querySelector('.index-groups').hidden=!!query;
-        shell.querySelector('.index-results').innerHTML=!query?'':matches.length?tiles(matches):'<p>没找到这张牌。试试只输入牌名中的一两个字。</p>';
+    function chapterTask(i){
+      const cards=course.path.requires(i);
+      if(window.CourseLine.missing(cards,coveredCard).length)return campus({kind:'chapter',ref:String(i),cards});
+      return trail.attempt(i);
+    }
+    function returnGuide(key){
+      const cards=course.guide.requires(key);
+      if(window.CourseLine.missing(cards,coveredCard).length)return campus({kind:'guide',ref:key,cards});
+      render(journey(),'','menu');
+      const topic=key==='history'?0:Math.max(0,...cards.map(id=>window.CourseLine.nodes[id].topic));
+      const group=root.querySelectorAll('[data-path-topic]')[topic];
+      const reveal=()=>{
+        const box=Array.from(group.querySelectorAll('[data-guide]')).find(b=>b.dataset.guide===key);
+        if(!box)return;
+        for(let el=box.parentElement;el&&root.contains(el);el=el.parentElement)if(el.tagName==='DETAILS')el.open=true;
+        const button=box.querySelector('button');
+        if(button?.getAttribute('aria-expanded')==='false')button.click();
       };
+      if(group.open&&group.querySelector('[data-guide]'))reveal();
+      else{group.addEventListener('toggle',reveal,{once:true});group.open=true}
     }
-    function fillGroup(group){
-      const content=group.querySelector('.study-chapter-content');
-      if(!content.firstElementChild)content.innerHTML=tiles(chapters[+group.dataset.chapter].group);
-    }
-    function switchIndex(index,control){
-      const cards=control.dataset.value==='cards';
-      for(const tab of index.querySelectorAll('[data-study=index]'))tab.setAttribute('aria-pressed',String(tab===control));
-      const notice=index.querySelector('.index-notice');
-      index.querySelector('#card-index').hidden=!cards||!!notice;
-      index.querySelector('#topic-index').hidden=cards||!!notice;
-      if(!notice){
-        setupSearch(index,cards);
-        if(cards){
-          window.TP?.viewedReference?.();
-          for(const group of index.querySelectorAll('[data-chapter][open]'))fillGroup(group);
-        }
-      }
-      const area=notice||index.querySelector(cards?'.index-search':'#topic-index summary');
-      const toolbar=index.querySelector('.index-modes');
-      if(area&&area.getBoundingClientRect().bottom>innerHeight-96||toolbar.getBoundingClientRect().top<60)
-        toolbar.scrollIntoView({block:'start',behavior:'instant'});
-    }
-    // Only a checked answer belongs to the learning log. A word or a spot
-    // picked as the first half of a pair is still a draft.
-    function outcome(id,source,skill,family,ok,retry,side='u'){
-      return {ids:[id],source,skill,family,side,ok,retry:!!retry};
-    }
-    function drillResult(id,s,q,ok,spot=false){
-      const retry=!!(s.swap||(s.missed&(1<<s.step)));
-      const side=q.rev?'r':'u';
-      if(spot)return outcome(id,'image',2,q.family,ok,retry,side);
-      if(q.kind==='idea')return outcome(id,'image',1,'word-'+q.answer,ok,retry);
-      if(q.kind==='turn')return outcome(id,'turn',4,q.family||'direction',ok,retry,side);
-      if(q.kind==='roles')return outcome(q.answer,'position',5,q.askState?'state':'advice',ok,retry);
-      return outcome(q.kind==='near'?q.answer:id,'situation',5,q.family,ok,retry,side);
+    function bindSearch(shell){
+      const input=shell.querySelector('.index-search input');
+      if(!input)return;
+      const outline=shell.querySelector('.route-all');
+      const groups=[...shell.querySelectorAll('[data-path-topic]')];
+      let previous;
+      input.oninput=()=>{
+        const text=input.value.trim().replace(/\s+/g,'');
+        if(text&&!previous)previous=[outline,...groups].map(el=>el.open);
+        if(!previous)return;
+        outline.open=!!text||previous[0];
+        let count=0;
+        groups.forEach((el,i)=>{
+          const topic=window.Curriculum.chapters[i];
+          const hit=topic.title.includes(text)||topic.ids.some(id=>label(id).includes(text));
+          el.hidden=!hit;
+          el.open=text?hit:previous[i+1];
+          if(hit)count++;
+        });
+        if(!text)previous=null;
+        shell.querySelector('.index-results').textContent=!text?'':count?'找到 '+count+' 个相关主题':'没有找到，试试牌名中的一两个字。';
+      };
     }
     function click(event){
       const control=event.target.closest('[data-study]');
       if(!control||control.disabled)return;
       const {study:action,value}=control.dataset;
-      if(action==='index'||action==='revealMap'){
-        const index=control.closest('.course-index');
-        if(!index)return;
-        if(action==='revealMap'){
-          const book=courseSnapshot().book;
-          if(!book||book.started!==snapshot.book?.started||book.pos>=book.items.length)
-            return render(journey(),'','menu');
-          if(!window.TP?.viewedReference?.(true,book.started))return;
-          const status=document.createElement('p');
-          status.setAttribute('role','status');
-          status.textContent='答卷已保留，后续作答只计练习。';
-          index.querySelector('.index-notice').replaceWith(status);
-          return switchIndex(index,index.querySelector('[data-study=index][data-value=cards]'));
-        }
-        if(!index.querySelector('.index-notice')&&window.TP?.paperPending?.()){
-          const book=courseSnapshot().book;
-          if(book&&!book.outside&&book.pos<book.items.length)return render(journey(),'','menu');
-        }
-        if(control.getAttribute('aria-pressed')!=='true'||index.querySelector('.index-notice'))switchIndex(index,control);
-        return;
+      if(action==='revealMap'){
+        const book=courseSnapshot().book;
+        if(book&&book.started===snapshot.book?.started&&book.pos<book.items.length&&
+           !window.TP?.viewedReference?.(true,book.started))return;
+        return render(journey(),'','menu');
       }
       if(action==='campus')return campus(value);
-      if(ids.includes(value)){
-        if(action==='route'||action==='start'&&control.closest?.('#card-index'))return campus('drill-'+value);
-        if(action==='memory'&&coveredCard(value))return campus('recall-'+value);
-      }
-      if(!window.TAROT_LEARNING_DEPTH&&window.TP?.legacyLesson){
-        window.TP.stopMenuArt?.();
-        return outside(()=>click({target:control}))();
-      }
-      if(action==='labMap'&&(value!==current||!learned(value)))return;
-      if(action.startsWith('lab'))return lab(action,value);
-      if(['memory','pathLater','chapterTest'].includes(action)&&course.path.needed(action,value,control))return;
-      if(action==='memory'){
-        if(!ids.includes(value)||!learned(value))return;
-        return dueNow(value)||row(value).run?open(value):startPlay(value,'match');
-      }
-      if(action==='memorySet'){
-        trail.pause();
-        practice.open(value);
-        return;
-      }
-      if(action.startsWith('memory')&&route.startsWith('memory-')){
-        if(practice.click(action,value)==='journey'){route='';render(journey(),'','menu')}
-        return;
-      }
+      if(action==='route'&&ids.includes(value))return campus('drill-'+value);
+      if(action==='chapterTest')return chapterTask(+value);
       if(action.startsWith('guide')){
+        if(action==='guideOpen'){
+          const cards=course.guide.requires(value);
+          if(window.CourseLine.missing(cards,coveredCard).length)return campus({kind:'guide',ref:value,cards});
+        }
         course.guide.click(control);
         if(action==='guideOpen'&&control.getAttribute('aria-expanded')==='true')
           exposeArt(control.closest('[data-guide]'));
         return;
       }
       if(trail.click(action,value))return;
-      if(action==='basic'&&course.guide.primer[Number(value)]){
-        trail.leave();current='';route='';render(course.guide.basics(Number(value)));
-        const box=root.firstElementChild.querySelector('.guide-full');
-        if(box){course.guide.teach(box);exposeArt(box)}
-        return;
-      }
-      if(action==='start'){
-        const chapter=control.closest?.('[data-chapter]');
-        if(chapter)progress.chapter=Number(chapter.dataset.chapter);
-        return open(value);
-      }
-      if(action==='play'){
-        const [id,type]=value.split(':');
-        if(!ids.includes(id)||!learned(id)||!Object.hasOwn(play.skills,type))return;
-        const info=row(id);
-        if(info.run&&info.run.phase!=='menu')return open(id);
-        return startPlay(id,type);
-      }
       if(action==='zoom'){
         const dialog=root.querySelector('.study-zoom');
         if(dialog.showModal)dialog.showModal();
@@ -1722,169 +593,7 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
         else dialog.removeAttribute('open');
         return;
       }
-      if(action==='journey'){trail.pause();route='';if(row(current).run?.phase==='menu'){delete row(current).run;save()}current='';render(journey(),'','menu');return}
-      const s=row(current).run;
-      if(!s)return;
-      if(play.names[s.phase]){
-        if(action==='playDone'&&s.solved)return finish(s);
-        if(action==='playNext'&&s.solved)return finish(s,true);
-        const matching=s.phase==='match',mask=s.mask,retry=s.slips;
-        if(play.act(current,row(current),s,action,value)){
-          let result;
-          if(!matching||s.mask!==mask||s.wrong){
-            const family=matching?'word-'+s.focus:s.phase==='position'?play.slot(row(current),s).target:'case-'+s.variant;
-            result=outcome(current,s.phase,matching?2:5,family,!s.wrong,retry);
-          }
-          save(false,result);render(lesson(current),'choice');
-        }
-        return;
-      }
-      const problem=message=>{
-        const msg=root.firstElementChild.querySelector('.study-issue');
-        if(msg){msg.textContent=message;msg.scrollIntoView({block:'nearest'})}
-      };
-      const work=s.phase==='proof'||s.phase==='boundary';
-      if(work&&!['spot','mark','verify','redo','contrast','closeout'].includes(action))return;
-      let result;
-      switch(action){
-        case 'proof':
-          if(!['compare','reflect'].includes(s.phase)||!s.compared)return;
-          Object.assign(s,{phase:'proof',marked:[],result:'',attempt:0,proved:false});
-          break;
-        case 'spot':
-          if(!s.review||s.phase!=='proof'||s.result||!/^[0-3]$/.test(value))return;
-          s.spot=Number(value);break;
-        case 'mark':{
-          if(!work||s.result||!/^\d-\d$/.test(value))return;
-          const [i,n]=value.split('-').map(Number);
-          if(!workFor(current,s).groups[i]?.options[n])return;
-          (s.marked||=[])[i]=n;s.lastMark=value;
-          break;
-        }
-        case 'verify':{
-          if(!work||s.result||!s.compared)return;
-          const {groups}=workFor(current,s);
-          if(groups.some((g,i)=>!g.options[s.marked?.[i]]))return problem(groups.length>1&&s.phase==='boundary'?'先选出你的判断，再点一处画面细节。':groups.length>1?'先找一处情节，再选一个能解释它的词。':'先选出有依据的一种说法。');
-          const check=s.review&&s.phase==='proof'?sight(current,s):null;
-          if(check&&reviewItem(current,s).coached)s.coached=4;
-          if(check&&!Number.isInteger(s.spot))return problem('再选一个图上的标记，才能核对这次回想。');
-          if(groups[0].options[s.marked[0]]!==groups[0].answer){
-            s.missedStory=true;
-            if(s.phase==='boundary')s.missedCase=true;
-          }
-          if(groups.length>1&&groups[1].options[s.marked[1]]!==groups[1].answer)s.missedImage=true;
-          if(check&&s.spot!==check.answer)s.missedImage=true;
-          const correct=(!check||s.spot===check.answer)&&groups.every((g,i)=>g.options[s.marked[i]]===g.answer);
-          const retry=s.attempt||0,boundary=s.phase==='boundary';
-          const direction=boundary&&!s.review&&!s.repeat&&!retry;
-          const family=direction?'contrast':groups.length===1?'review-'+(((s.example||0)+retry)%3):
-            boundary||retry?'case-'+(((s.variant??-1)+retry)%window.FreshCases[current].length):'lesson';
-          const right=i=>groups[i].options[s.marked[i]]===groups[i].answer;
-          result=[outcome(current,direction?'turn':'situation',direction?4:5,family,right(0),retry,
-            direction&&evidence[current].answer==='blocked'?'r':'u')];
-          if(check)result.push(outcome(current,'image',2,family,s.spot===check.answer,retry));
-          if(groups.length>1)result.push(outcome(current,'image',boundary||retry?2:1,family,right(1),retry));
-          s.result=correct?'right':'wrong';
-          if(!correct)s.missed|=s.phase==='proof'?4:8;
-          break;
-        }
-        case 'redo':
-          if(!work||s.result!=='wrong')return;
-          s.attempt=(s.attempt||0)+1;delete s.spot;s.marked=[];s.result='';
-          break;
-        case 'contrast':
-          if(s.phase!=='proof'||s.result!=='right')return;
-          Object.assign(s,{phase:'boundary',proved:true,marked:[],result:'',attempt:0});
-          break;
-        case 'caseHint':
-        case 'clue':{
-          if(!['recall','apply'].includes(s.phase))return;
-          if(action==='clue')s.hint=true;else s.caseHint=true;
-          s.missed|=2;save();render(lesson(current),'hint');
-          return;
-        }
-        case 'path':{
-          const next={words:'structure',structure:'model',model:'tell',tell:'compare',recall:'remember',remember:'apply',apply:'reflect'}[s.phase];
-          if(!next)return;
-          if(s.phase==='tell'||s.phase==='apply')s.compared=true;
-          if(s.phase==='model'&&s.repeat&&!s.back){s.phase='apply';break}
-          s.phase=s.back||next;s.back='';break;
-        }
-        case 'soloDrill':
-          if(s.phase!=='menu'||!learned(current))return;
-          return startPlay(current,'turn');
-        case 'extra':
-          if(s.phase!=='menu'||!learned(current))return;
-          if(!paired(current,s))s.format=5;
-          s.phase='drill';s.step=1;s.review=false;s.pick='';break;
-        case 'reviewHint':
-          // A summary click precedes the native toggle. Keep the original
-          // details node mounted so opening it does not collapse it again.
-          if(s.review&&s.phase==='reflect'&&!control.parentElement.open){
-            s.hint=true;s.missed|=2;save();
-          }
-          return;
-        case 'revisit':
-          if(s.review&&s.phase==='reflect'&&['words','model'].includes(value)){s.hint=true;s.missed|=2}
-          if(!paths.includes(value)||['compare','reflect','proof','boundary','drill'].includes(value))return;
-          if(['reflect','compare'].includes(s.phase)&&['words','model'].includes(value))s.back=s.phase==='reflect'?'apply':'tell';
-          if(value===s.back)s.back='';
-          if(value==='see'){s.step=0;s.repeat=learned(current)}
-          if(s.phase==='menu'&&value==='apply')s.repeat=true;
-          s.phase=value;break;
-        case 'again':
-          s.phase=s.phase==='reflect'?'apply':'tell';break;
-        case 'closeout':
-          if(s.phase==='boundary'&&s.compared&&s.proved&&s.result==='right')return finish(s);
-          return;
-        case 'pin':
-          if(s.step!==0||!lessons[current].points[Number(value)])return;
-          s.pin=Number(value); s.seen|=1<<s.pin;
-          break;
-        case 'answer':{
-          if(s.pick||!s.step)return;
-          const q=task(current,s);
-          if(!q.choices.some(([k])=>k===value))return;
-          if(q.coached)s.coached=(s.coached||0)|(1<<s.step);
-          result=drillResult(current,s,q,value===q.answer);
-          s.pick=value;
-          if(value!==q.answer)s.missed|=1<<s.step;
-          break;
-        }
-        case 'drillPin':{
-          const map=drillMap(current,s);
-          if(!map||map.result||!/^[0-3]$/.test(value)||s.pick!==task(current,s).answer)return;
-          s.drillPin=Number(value);
-          result=drillResult(current,s,task(current,s),s.drillPin===sight(current,map).answer,true);
-          if(s.drillPin!==sight(current,map).answer)s.missed|=1<<s.step;
-          break;
-        }
-        case 'retry':{
-          if(!s.pick||s.step===0)return;
-          const map=drillMap(current,s);
-          if(s.pick===task(current,s).answer&&(!map?.result||map.spot===sight(current,map).answer))return;
-          delete s.drillPin;
-          if(s.format===5)s.swap=(s.swap||0)+1;
-          s.pick='';
-          break;
-        }
-        case 'prev':
-          if(!s.step)return;
-          delete s.drillPin;
-          if(s.step===1)s.phase='menu';s.step--;s.pick='';s.swap=0;
-          break;
-        case 'next':
-          if(s.step===0?s.seen!==(1<<lessons[current].points.length)-1:s.pick!==task(current,s).answer)return;
-          if(s.phase==='see'){s.phase='words';break}
-          if(drillMap(current,s)&&s.drillPin!==sight(current,drillMap(current,s)).answer)return;
-          delete s.drillPin;
-          if(s.step===4)return finish(s);
-          s.step++;s.pick='';s.swap=0;
-          break;
-        default:return;
-      }
-      assignExample(s);save(false,result);
-      render(lesson(current),action);
+      if(action==='journey'){trail.pause();route='';current='';render(journey(),'','menu')}
     }
     function exposeArt(box,shown,active){
       if(temporary||!box)return;
@@ -1906,12 +615,10 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       if(menu)content=menu(content);
       window.TP?.stopMenuArt?.();
       root.innerHTML=`<section class="study-shell ${current||route?'study-focus':''}">${temporary?'<p class="study-warning">当前浏览器无法保存进度，离开页面后可能丢失。</p>':''}${content}</section>`;
-      const structure=root.querySelector('[data-structure]');
-      if(structure)structure.ontoggle=()=>{if(structure.open)window.TP?.viewedReference?.()};
       const shell=root.firstElementChild;
       shell.onclick=click;
       if(menu)window.TP.startPreviews(shell);
-      // The guide and single-card lab can reveal answers without a save.
+      // A guided reading can expose reference material before a save.
       // Signal an open paper only after a lesson actually reached the page.
       if(view==='lesson'){
         window.TP?.viewedReference?.();
@@ -1920,46 +627,11 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
         exposeArt(shell,shown,current);
       }
       course.path.wire(shell);
-      for(const group of shell.querySelectorAll('[data-chapter]')){
-        group.ontoggle=()=>{
-          // The initial open attribute also fires toggle. Never write on mount:
-          // an earlier snapshot could otherwise replace newer progress.
-          if(!group.open||!shell.isConnected||progress.chapter===Number(group.dataset.chapter))return;
-          progress.chapter=Number(group.dataset.chapter);
-          fillGroup(group);
-          save();
-        };
-      }
-      if(action==='choice'){
-        const next=shell.querySelector('.practice-board .study-primary');
-        const feedback=shell.querySelector('.match-response:not(:empty)');
-        (next||feedback)?.scrollIntoView({block:'nearest'});
-      }else if(action==='spot'){
-        shell.querySelector('.spot-choices [aria-pressed=true]')?.focus({preventScroll:true});
-      }else if(action==='mark'){
-        shell.querySelector('[data-study="mark"][data-value="'+(row(current).run.lastMark||'')+'"]')?.focus({preventScroll:true});
-      }else if(action==='verify'||action==='memoryFeedback'){
-        shell.querySelector('.study-feedback .study-primary')?.focus({preventScroll:true});
-        shell.querySelector('.study-feedback')?.scrollIntoView({block:'nearest'});
-      }else if(action==='inline'){
+      bindSearch(shell);
+      if(action==='inline'){
         const target=shell.querySelector('.course-page>[role=status]')||shell.querySelector('.course-page>.study-primary');
         target?.scrollIntoView({block:'nearest'});
         shell.querySelector('.course-page>.study-primary')?.scrollIntoView({block:'nearest'});
-      }else if(action==='hint'){shell.querySelector('.study-reminder')?.scrollIntoView({block:'nearest'})}
-      else if(action==='pin'){
-        shell.querySelector('.study-pin.is-active')?.focus({preventScroll:true});
-        shell.querySelector('.study-notes')?.scrollIntoView({block:'nearest'});
-        shell.querySelector('.study-foot')?.scrollIntoView({block:'nearest'});
-      }else if(action==='answer'&&shell.querySelector('.spot-check')){
-        shell.querySelector('.spot-check h3')?.scrollIntoView({block:'start'});
-        shell.querySelector('.spot-choices button')?.focus({preventScroll:true});
-      }else if(action==='answer'||action==='drillPin'){
-        shell.querySelector('.study-feedback .study-primary')?.focus({preventScroll:true});
-        shell.querySelector('.study-feedback .study-primary')?.scrollIntoView({block:'nearest'});
-        shell.querySelector('.study-foot')?.scrollIntoView({block:'nearest'});
-      }else if(action==='retry'){
-        shell.querySelector('.study-answer')?.focus({preventScroll:true});
-        shell.querySelector('.study-question')?.scrollIntoView({block:'nearest'});
       }else{
         window.scrollTo?.(0,0);
         const title=shell.querySelector('h1');
@@ -1973,15 +645,23 @@ p14|手里的家底已有长期安排，维护和补充都能跟上。|看起来
       }
     }
     snapshot=courseSnapshot();
-    if(cardId==='campus')campus('resume');
-    else if(ids.includes(cardId)){
-      const active=courseSnapshot().activity;
-      if(active?.id===cardId||!row(cardId).run&&!learned(cardId))campus('drill-'+cardId);
-      else open(cardId);
+    // Resolve old bookmarks into a node. Never start a parallel lesson
+    // or discard an active answer sheet when following an old link.
+    if(!cardId)return render(journey(),'','menu');
+    if(cardId==='campus'||snapshot.book)return campus('resume');
+    const key=cardId.replace(/^(?:trail|lab|basic|memory)-/,'');
+    if(ids.includes(key))return campus('drill-'+key);
+    if(cardId.startsWith('memory-')){
+      const live=progress.memory?.[key]?.live;
+      const id=[live?.targets?.[live.step],live?.order?.[live.step],live?.ids?.[live.step],progress.last].find(k=>ids.includes(k));
+      return campus(id?(coveredCard(id)?'recall-':'drill-')+id:'today');
     }
-    else if(cardId?.startsWith('memory-')&&progress.memory?.[cardId.slice(7)]?.live)practice.open(cardId.slice(7));
-    else if(cardId?.startsWith('trail-'))trail.begin(cardId.slice(6));
-    else if(!/^check-\d+$/.test(cardId)||!trail.attempt(+cardId.slice(6)))render(journey(),'','menu');
+    if(cardId.startsWith('trail-')&&(window.CoursePractice.some(t=>t.units.includes(key))||key==='practice'))return trail.begin(key);
+    if(/^check-\d+$/.test(cardId)){
+      const i=Number(cardId.slice(6));
+      if(i<course.blocks.length+window.Curriculum.chapters.length)return chapterTask(i);
+    }
+    render(journey(),'','menu');
   }
   window.Study={mount,summary,practice:k=>({title:course.title(k),done:progress.units.includes(k)})};
 })();

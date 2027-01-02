@@ -27,7 +27,7 @@ if(Object.keys(reserve).length!==78||Object.values(reserve).some(row=>row.cases.
 const layouts=JSON.parse(campus('layouts.json'));
 require('./prose/campus/check-layouts.cjs')(layouts,reserve);
 const pack=require('./pack.cjs');
-const academy=["'use strict';",campus('engine.js'),"window.CampusMount=function({root,where,esc,label,deck,roleNotes,suits,numbers,refs,learned,legacyDue,leave,studio,lab}){",
+const academy=["'use strict';",campus('engine.js'),"window.CampusMount=function({root,where,esc,label,deck,roleNotes,suits,numbers,refs,archive=()=>null,learned,legacyDue,leave,studio}){",
  pack('const bank='+JSON.stringify(reserve)+';','const transferCases='+JSON.stringify(require('./prose/campus/check-transfer.cjs')(JSON.parse(campus('transfer.json')),reserve,JSON.parse(campus('fieldnotes.json'))))+';',
  'const fieldnotes='+JSON.stringify(require('./prose/campus/validate.cjs')(JSON.parse(campus('fieldnotes.json')),reserve))+';',
  'const tableCases='+JSON.stringify(layouts)+';'),
@@ -43,12 +43,22 @@ const contextFile=path.join(dist,'reading-context.js');
 const prose=['motifs','voices','dialogue','position-checks'].map(name=>fs.readFileSync(path.join(__dirname,'prose',name+'.js'),'utf8'));
 fs.writeFileSync(contextFile,[...prose,fs.readFileSync(contextFile,'utf8')].join('\n;\n'));
 const studyFile=path.join(dist,'study.js');
-const lessons=['practice-unit.js','card-lab.js'].map(name=>fs.readFileSync(path.join(__dirname,'prose',name),'utf8'));
+const lessonSource=name=>fs.readFileSync(path.join(__dirname,'prose',name),'utf8');
+const lab=lessonSource('card-lab.js');
+// Keep original image evidence in every lesson. Exclude the retired
+// two-card demonstration and its private navigation from the public build.
+const anchors=lab.slice(lab.indexOf('window.CardAnchors='),lab.indexOf('window.pictureRound='));
+if(!anchors.startsWith('window.CardAnchors='))throw Error('Missing card anchors');
+const lessons=[lessonSource('practice-unit.js'),anchors];
 const revisions=require('./prose/application.cjs')();
 const studyIndex=require('./prose/study-index.cjs')(revisions);
 fs.writeFileSync(studyFile,[pack(studyIndex,revisions),...lessons,fs.readFileSync(studyFile,'utf8')].join('\n'));
 // These support files often survive an upgrade unchanged. The app may
 // request them through an existing controller only with the new build's SRI.
+const studioFile=path.join(dist,'studio-play.js');
+const studio=fs.readFileSync(studioFile,'utf8').split('window.MemoryPractice=');
+if(studio.length!==2)throw Error('Check legacy memory data boundary');
+fs.writeFileSync(studioFile,studio[0]);
 const support=['walkthrough','transfer','bridges','practice-prompts','chapter-cases','chapter-matrix','fresh-cases','studio-play'];
 const integrity=Object.fromEntries(support.map(name=>[name,'sha256-'+require('node:crypto').createHash('sha256')
  .update(fs.readFileSync(path.join(dist,name+'.js'))).digest('base64')]));

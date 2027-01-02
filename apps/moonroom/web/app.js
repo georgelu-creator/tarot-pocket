@@ -24,6 +24,15 @@ const displayName=key=>key==='sc13'?'学业瓶颈':S[key].name;
 const groups={all:'常用牌阵',love:'感情',work:'工作',academic:'学业',life:'生活',professional:'专业通用'};
 const everyday=new Set(['one','yes-no','open-three','three','timeline','three-options','decision-five','open-five']);
 const revision=new URL(document.currentScript.src).search;
+const archiveScope=location.pathname.startsWith('/alpha-1216/');
+if(archiveScope&&navigator.onLine&&location.hostname==='tarot.georgelu.cn'){
+ try{
+  if(!Object.keys(localStorage).some(k=>/^tp-studio-(study|ritual)-/.test(k))){
+   location.replace('/'+revision+location.hash);
+   return;
+  }
+ }catch{/* Never leave a storage context that cannot be inspected. */}
+}
 const stash=new Map();
 const lessonIntegrity={};
 const load=name=>{
@@ -373,7 +382,7 @@ function home(){
  ${r?`<section class="resume"><div class="headline"><h2>最近解读</h2>${open('查看记录','records','quiet')}</div>${historyRow(r)}</section>`:''}
  ${open(`<span class="atlas-seal">${I('atlas')}</span><span class="atlas-label"><strong>塔罗牌库</strong><small>78 张牌 · 牌义、图像与原典</small></span>${I('arrow')}`,'lib','atlas-link')}
  </div>
- <footer class="foot">${act('离线与来源','about','quiet')}</footer>`;
+ <footer class="foot">${archiveScope?'<p>此处沿用早期预览存档。课程版本与官网相同，两份记录分开保留。</p><a href="/">打开官网存档</a>':''}${act('离线与来源','about','quiet')}</footer>`;
  startPreviews(main);
 }
 function historyRow(r){return open(`<span class="mini-pair">${r.cards.slice(0,2).map(c=>face(c,'','lazy')).join('')}</span><strong>${displayName(r.id)}${r.lens!=='general'&&lenses[r.lens]?' · '+lenses[r.lens]:''}${PocketLabels.caption(r.id,r.labels)?'<small class="choice-names">'+esc(PocketLabels.caption(r.id,r.labels))+'</small>':''}<small class="record-faces">${r.cards.slice(0,3).map(c=>'<span>'+front(c)+'</span>').join('　')}${r.cards.length>3?' 等 '+r.cards.length+' 张':''}</small><small>${esc(r.reading.headline)}</small><small class="open-reading">查看完整解读 ${I('arrow')}</small></strong>`,'result/'+r.uid,'historyrow')}
@@ -893,7 +902,7 @@ function checkOffline(repair=false){
   clearTimeout(timeout);port1.close();
   if(!status.isConnected)return;
   if(worker!==navigator.serviceWorker.controller||result?.state==='changed'){
-   status.textContent='页面和离线包版本不同，请联网关闭本站所有页面后重开。';return;
+   status.textContent='新版本已就绪。结束当前操作后回到首页，联网重新打开即可。';return;
   }
   if(result?.state!=='checked'||!Number.isInteger(result.remaining)||result.remaining<0){status.textContent=failed;return}
   if(!result.remaining){
@@ -1083,9 +1092,52 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
  // A slow first install can outlive the browser's install-event deadline.
  // Resume once, only if this build left a checkpoint and has no active owner.
  const workers=navigator.serviceWorker;
+ const reportPage=()=>workers.controller?.postMessage({type:'page-ready',edition:new URLSearchParams(revision).get('edition')});
+ window.addEventListener('pageshow',reportPage);
+ let checking,lastCheck=0,upgraded=false;
+ function restoreAtRest(){
+  // No automatic navigation in a paper, lesson, open dialog or reading.
+  if(!upgraded||document.hidden||document.querySelector('dialog[open]')||
+     !['','#home','#study'].includes(location.hash)||document.activeElement?.matches('input,textarea'))return;
+  if(location.hash==='#study'&&!document.querySelector('.course-index'))return;
+  upgraded=false;
+  if(location.search)location.replace(location.pathname+location.hash);
+  else location.reload();
+ }
+ async function refresh(){
+  if(document.hidden||!navigator.onLine||checking||Date.now()-lastCheck<60000)return;
+  lastCheck=Date.now();
+  checking=true;
+  try{
+   const r=await workers.getRegistration();
+   if(r?.active&&!r.installing&&!r.waiting)await r.update();
+  }catch(e){warn(e)}finally{checking=false}
+ }
+ window.addEventListener('online',()=>{lastCheck=0;refresh()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
+ document.addEventListener('visibilitychange',()=>{restoreAtRest();refresh()});
+ window.addEventListener('hashchange',()=>setTimeout(restoreAtRest,100));
+ workers.addEventListener('controllerchange',()=>{
+  const controller=workers.controller;
+  if(!controller)return;
+  const ch=new MessageChannel();
+  const close=setTimeout(()=>ch.port1.close(),5000);
+  ch.port1.onmessage=e=>{
+   clearTimeout(close);ch.port1.close();
+   if(controller!==workers.controller||e.data?.state!=='changed')return;
+   upgraded=true;restoreAtRest();
+  };
+  reportPage();
+  controller.postMessage({type:'edition',edition:new URLSearchParams(revision).get('edition')},[ch.port2]);
+ });
  const warn=e=>console.warn('离线缓存未就绪',e.message);
+ // Keep registration options identical on the original visit, an update
+ // of an older installation, and recovery. Changing updateViaCache forces
+ // another script request when the browser completes a pending update.
+ const registerPage=()=>workers.register('./sw.js');
  async function install(){
-  const registration=await workers.register('./sw.js');
+  if(!navigator.onLine&&workers.controller)return;
+  const registration=await registerPage();
   const pending=registration.installing,edition=new URLSearchParams(revision).get('edition');
   if(!pending||registration.active||workers.controller||!edition)return;
   let timer;
@@ -1102,7 +1154,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
    if(!await caches.has(prefix+edition))return;
    const current=await workers.getRegistration();
    if(current?.active||current?.waiting||current?.installing)return;
-   await workers.register('./sw.js');
+   await registerPage();
   }
   pending.addEventListener('statechange',observe);
   // A detached installer may disappear before the event reaches this page.

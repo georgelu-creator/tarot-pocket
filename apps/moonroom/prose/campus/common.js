@@ -1,19 +1,57 @@
 const E=window.CampusEngine, chapters=window.Curriculum.chapters, ids=chapters.flatMap(t=>t.ids);
 const storeKey=location.pathname.startsWith('/alpha-1216/')?'tp-studio-study-v2':'tp-web-study-v2';
-let raw,s,blocked=false;
+let raw,s,legacySource,blocked=false;
 function lock(reason){
  blocked=true;
- root.innerHTML=`<section class="study-shell campus"><h1>已暂停保存</h1><p role="alert">${esc(reason)}。旧记录保留在本机。请检查储存空间和其他标签页，再刷新。</p><button class="campus-go">重新读取</button><button>回到自由练习</button></section>`;
+ root.innerHTML=`<section class="study-shell campus"><h1>已暂停保存</h1><p role="alert">${esc(reason)}。旧记录保留在本机。请检查储存空间和其他标签页，再刷新。</p><button class="campus-go">重新读取</button><button>返回课程地图</button></section>`;
  root.querySelector('button').onclick=()=>location.reload();root.querySelector('button:last-child').onclick=leave;
 }
-try{raw=localStorage.getItem(storeKey);s=E.decode(raw)}catch{lock('无法读取或校验学习记录');return}
+try{
+ raw=localStorage.getItem(storeKey);s=E.decode(raw);
+ legacySource=localStorage.getItem(storeKey.replace(/2$/,'1'));
+}catch{lock('无法读取或校验学习记录');return}
 const legacyMark=()=>E.sum(localStorage.getItem(storeKey.replace(/2$/,'1'))||'');
 const now=()=>Date.now(),reliable=()=>E.clock(s,now(),performance.timeOrigin+performance.now());
 const stamp=t=>t?new Date(t).toLocaleDateString('zh-CN'):'未测';
-const met=id=>!!s.completed[id]||learned(id);
+const met=id=>learned(id)||window.CourseLine.introduced(s,id);
+// Store the intent and required cards, never an answer or a new score.
+// On return the target rechecks its live prerequisites (including new cases).
+function needs(kind,ref,cards){
+ const missing=line.missing(cards,met);
+ if(!missing.length)return false;
+ park();delete s.activeTable;
+ s.returnTask={kind,ref:String(ref),cards:[...new Set(cards.map(x=>x.slice(0,3)))]};
+ if(save())prepareTask();
+ return true;
+}
+function prepareTask(){
+ const task=s.returnTask;
+ if(!task)return today();
+ const missing=line.missing(task.cards,met),id=missing[0];
+ if(!id)return returnTask();
+ const labelTask={paper:'暂存的答卷（补课后续答只计练习）',table:'这组牌',unit:'这次合读',guide:'这道辨析',chapter:'这份练习',restore:'暂存的练习',train:'这道练习',flash:'这次回想',review:'这次复习',coach:'陪练'}[task.kind];
+ draw(head('学完后回到'+labelTask,'先学'+label(id))+
+  note('先熟悉'+missing.map(label).join('、')+'的画面和正逆位。补完后接回刚才的任务。')+
+  go('learn','学习'+label(id),id)+link('cancelTask','稍后再练，继续主课'));
+}
+function returnTask(){
+ const req=s.returnTask;if(!req)return today();
+ if(line.missing(req.cards,met).length)return prepareTask();
+ delete s.returnTask;
+ const {kind,ref}=req;
+ if(kind==='paper'){
+  s.book=s.heldBook;delete s.heldBook;
+  if(save())return paper();
+  return;
+ }
+ if(!save())return;
+ if(kind==='restore')return act('restoreParked',ref);
+ if(['guide','chapter','unit'].includes(kind))return studio(kind==='unit'?ref:kind+':'+ref);
+ return act(kind,ref);
+}
 const next=()=>window.courseNext(ids,s,met);
 const line=window.CourseLine;
-const coursePlan=()=>line.plan(s,met,legacyDue,now());
+const coursePlan=()=>line.plan(s,met,legacyDue,now(),archive());
 const recommendedTable=()=>coursePlan().desk;
 function engaged(a){
  if(!a||met(a.id))return false;
@@ -31,7 +69,7 @@ function mainDraft(){
 }
 function settle(id,skip=false){
  const prior=mainDraft(),resume=prior&&prior!==id?prior:null;
- const native=!s.pathAfter||next()===id;
+ const native=(!s.returnTask&&!s.pathAfter)||next()===id;
  if(s.bypass!==id){
   if(!resume&&native&&!met(id))s.pathAfter=id;
   if(skip){
@@ -39,7 +77,7 @@ function settle(id,skip=false){
   }else if(!met(id))s.completed[id]=now();
  }
  s.activity=null;delete s.bypass;delete s.bypassAt;
- if(resume)unpack(resume);
+ if(resume&&!s.returnTask)unpack(resume);
  return resume;
 }
 function park(){
@@ -161,6 +199,15 @@ function save(held=false){
  }
  try{
   const latest=localStorage.getItem(storeKey);
+  // A previous client can still edit the legacy source of a resumed
+  // lesson. Never save this page's stale assumptions across that edit.
+  // Papers instead preserve the locked answer and mark later work aided.
+  const previousSource=localStorage.getItem(storeKey.replace(/2$/,'1'));
+  if(previousSource!==legacySource){
+   if(!s.book&&!E.decode(raw).book){lock('其他页面更新了旧版学习记录');return false}
+   if(s.book)recordReference(s.book);
+   legacySource=previousSource;
+  }
   if(raw!==latest){
    // Merge only the assistance flag from a reference tab. Any other
    // difference is still a conflicting edit, including a different draft.
@@ -185,13 +232,19 @@ const stageEnds=line?.stages||[3,9,13,17];
 const chapter=id=>chapters.findIndex(t=>t.ids.includes(id));
 const gradeNames=['初识','会认','会记','会用','稳固'];
 const profile=id=>E.profile(s,id,learned(id));
-const measures=p=>[p.met,p.known,p.memory,p.usage,p.stable];
+const measures=p=>[p.met,p.known,p.memory,p.usage,p.integrated];
 const due=()=>line.reviews(s,legacyDue,now());
 function dashboard(){
  if(s.book)return paused();
  const plan=coursePlan(),all=ids.map(profile),queue=plan.queue,misses=Object.values(s.mistakes).sort((a,b)=>b.count-a.count);
  const today=plan.count;
- const badges=p=>measures(p).map((v,i)=>v?gradeNames[i]:'').filter(Boolean).join(' · ')||'未测';
+ const badges=p=>{
+  const achieved=measures(p).map((v,i)=>v?gradeNames[i]:'').filter(Boolean);
+  const errors=[...new Set(p.gaps.filter(x=>x.weak).map(x=>E.names[x.skill]))];
+  if(errors.length)achieved.push('待补 '+errors.join('、'));
+  else if(p.gaps.length)achieved.push('待独立验证 '+[...new Set(p.gaps.map(x=>E.names[x.skill]))].join('、'));
+  return achieved.join(' · ')||'未测';
+ };
  const action=(t,i)=>btn('review',`<b>第 ${i+1} 项 · ${sideName(t.side)}</b>　${E.names[t.skill]}${t.count?' × '+t.count:''}`,[t.id,t.side,t.skill].join('-'));
  const nx=plan.next,queueFirst=plan.kind==='review';
  const desk=plan.kind==='table'?plan.desk:-1;
@@ -214,24 +267,25 @@ function dashboard(){
    (Object.keys(s.parked||{}).length?list('暂存的课与练习',Object.keys(s.parked).map(id=>btn('restoreParked','继续 · '+label(id),id)).join(''),true):'')+
    (s.skipped?.length?list('已跳过 · 可回补',s.skipped.map(id=>btn('learn','补学 · '+label(id),id)).join('')):'')+
    grid(gradeNames.map((x,j)=>`<span>${x}<b>${all.filter(p=>measures(p)[j]).length}</b></span>`).join(''))+
-   list('这五项如何计算',`<p>初识保留原有课程进度。会认包括无提示辨认。会记要正逆两面各有不同题族的独立回忆，至少相隔一天。会用要求两面都在新情境中找对图像依据。稳固另要间隔七天的回忆与应用。翻面、提示和练过的故事只参与练习。</p><p>本机自测依赖设备时间，无法防范修改本地记录。进度保存在本浏览器。在「记录」的备份与恢复里，单独导出新课程和答卷。常规备份不含这部分。清除网站数据将丢失记录。</p>`)+
+   list('这五项如何计算',`<p>初识保留原有课程进度。会认包括无提示辨认。会记要正逆两面各有不同题族的独立回忆，至少相隔一天。会用要求两面都在新情境中找对图像依据。稳固还要完成本课，正逆两面分别有间隔七天的独立回忆与应用，认牌、图像、结构和方向也要有独立依据，且没有待补错误。结构正逆共用。翻面、提示和练过的故事只参与练习。</p><p>本机自测依赖设备时间，无法防范修改本地记录。进度保存在本浏览器。在「记录」的备份与恢复里，单独导出新课程和答卷。常规备份不含这部分。清除网站数据将丢失记录。</p>`)+
    list('到期复习　'+queue.length,queue.map(action).join('')||'<p>暂无到期项</p>')+
    list('错因与补练　'+misses.length,misses.map(action).join('')||'<p>暂无待补项</p>')+
-   list('每日新牌与导学',grid([2,3,4].map(n=>btn('plan',n+' 张'+(n===s.plan?' ✓':''),n)).join(''))+btn('guide','导学与诊断'))+
-   '<h2>78 张进度</h2>'+chapters.map((t,i)=>list(`${i+1}　${t.title} · ${t.ids.filter(met).length}/${t.ids.length}`,
-    `<p>${t.aim}</p>`+t.ids.map(id=>btn('detail',`<b>${label(id)}</b><small>${badges(all[ids.indexOf(id)])}</small>`,id)).join('')+
-     (t.ids.every(met)?btn('begin','主题小考','T'+i):'')+practiceLinks(i),nx&&!queue.length&&chapter(nx)===i)).join(''),{current:'home'});
+   list('每日新牌与导学',grid([2,3,4].map(n=>btn('plan',n+' 张'+(n===s.plan?' ✓':''),n)).join(''))+btn('diagnose',run('I')?'查看入学诊断报告':'入学诊断 · 帮我找起点')+btn('guide','如何看图与理解花色'))+
+   '<h2>学习记录</h2>'+ids.filter(id=>met(id)||s.activity?.id===id||s.parked?.[id]||s.history.some(e=>e.id===id)).map(id=>
+    btn('detail',`<b>${label(id)}</b><small>${badges(all[ids.indexOf(id)])}</small>`,id)).join(''),{current:'home'});
 }
 function detail(id){
  nameShown(id);save();
- const p=profile(id);
+ const p=profile(id),past=archive()?.rows?.[id];
  draw(head('单牌档案 · 最近接触 '+stamp(s.lastSeen[id]),label(id))+go('learn',s.activity?.id===id||s.parked?.[id]?'接着上次的进度':met(id)?'重温单牌':'开始观察',id)+
+ (p.gaps.length?note(p.stable?'七天回忆与情境已有证据，仍有能力待核对。':'缺项只标待核对。选一项查看或补练，练过不等于独立通过。')+
+   grid(p.gaps.map(({skill,side,weak})=>btn('review',(skill===3?'':sideName(side)+' · ')+E.names[skill]+(weak?' · 待补':' · 待独立验证'),id+'-'+side+'-'+skill)).join('')):'')+
+ (past?note('此前练习 '+Math.max(0,past.round|0)+' 轮 · 独立回顾 '+Math.max(0,past.independent|0)+' 次。保留原记录，不折算考试成绩。'):'')+
  ['u','r'].map(d=>`<h2>${sideName(d)}</h2>`+grid(btn('flash','回想',id+'-'+d)+btn('coach','陪练',id+'-'+d))+
  p[d].counts.map((x,i)=>btn('review',`${E.names[i]}　${x.weak?'待补':x.seen?'练过 '+x.seen+' 次':'未测'}　独立通过 ${x.independent}`,[id,d,i].join('-'))).join('')).join('')+
  list('查看首答、重试与帮助记录',s.history.filter(e=>e.id===id).reverse().map(e=>`<p>${stamp(e.at)} · ${sideName(e.side)} · ${E.names[e.skill]} · ${e.repeat?'重试 · ':''}${e.trace?e.trace.hint?'随堂 · 看过线索':'随堂练习':e.assisted?'有提示':e.valid?'独立':e.mode==='self'?'自评':e.mode==='skip'?'跳过':e.mode==='recognition'?'辨认':'练习'} · ${e.deferred?'留待核对':e.mode==='self'&&e.assisted?'已安排补练':e.mode==='skip'?'未测':e.mode==='compare'?'已对照':e.ok?'符合':'待补'}<br><small>${esc(e.family)}</small>${trailMistake(e)}</p>`).join(''))+
  grid(['u','r'].map(d=>btn('train',sideName(d)+'结构填空',id+'-'+(d==='u'?12:14))).join(''))+
- list('单项补练',taskLabels.map((x,i)=>btn('train',x,id+'-'+i)).join(''))+
- (['c05','p08'].includes(id)?btn('lab','单牌精练 · 多选、配对与顺序',id):''));
+ list('单项补练',taskLabels.map((x,i)=>btn('train',x,id+'-'+i)).join('')));
 }
 function practiceLinks(i,onlyUnits=false){
  const k=window.CoursePractice.findIndex(x=>x.topic===i);

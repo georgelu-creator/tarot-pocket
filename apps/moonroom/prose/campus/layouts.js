@@ -112,8 +112,9 @@ function tableLesson(k){
   t.step=t.step===3?2:3;t.focus=0;t.order=E.shuffle([0,1,2,3]);
   delete t.checked;delete t.pick;
  }
- s.activeTable=k;delete t.later;
  const cards=rows[t.step].cards;
+ if(needs('table',k,cards))return;
+ s.activeTable=k;delete t.later;
  {
   for(const card of cards){
    const id=card.slice(0,3);
@@ -137,12 +138,10 @@ function tableLesson(k){
   };
   const key=q.cards[t.focus],id=key.slice(0,3),r=key.endsWith('r');
   const selected=positions[t.focus]+' · '+label(id)+' · '+sideName(r?'r':'u');
-  const missing=[...new Set(q.cards.map(id=>id.slice(0,3)))].filter(id=>!met(id));
   const nextCard=next();
   let html=head('主题 '+(unit.topic+1)+' · '+['完整示范','一起试读','独立解读','换例补练'][t.step]+'　'+Math.min(t.step+1,3)+' / 3',title)+progress(Math.min(t.step+1,3),3);
   if(revisit)html+=note('上次合读时，有一步还没连起来。换一组牌，看看每张怎样回应同一个问题。');
   if(!t.step)html+=note(lesson.fit)+'<p>'+lesson.limit+'</p>';
-  if(missing.length)html+=list('本组还有 '+missing.length+' 张未学，可先补课',missing.map(id=>link('learn',label(id),id)).join(''));
   html+='<h2>'+q.question+'</h2><small>点牌看大图和方向</small>'+
    '<div style="display:grid;width:100%;grid-template-columns:repeat('+cols+',minmax(0,1fr));gap:4px;max-width:470px;margin:12px auto">'+q.cards.map(picture).join('')+'</div>'+
    '<div aria-live="polite"><b>'+selected+'</b>'+((seen&&q.reasons)?'<p>'+q.reasons[t.focus]+'</p>':'')+
@@ -154,7 +153,14 @@ function tableLesson(k){
     go('deskNext','换个情境，一起试读')+practiceLinks(unit.topic,true);
   }else if(!t.checked){
    if(t.step===1)html+=note(method.guide);
-   if(t.step===2)html+=note(method.solo);
+   if(t.step===2){
+    html+=note(method.solo);
+    if(t.compared){
+     if(t.reading)html+=list('你先想到的读法','<p>'+esc(t.reading)+'</p>');
+    }else{
+     html+='<label>先给一句回应，带上你的画面依据（可心答）<textarea rows="3" maxlength="600" placeholder="可留空。写下的内容仅存在本机学习记录和手动备份中。">'+esc(t.reading||'')+'</textarea></label><small>展开读法后保留原稿，方便自行对照。这里不评书面答案。</small>';
+    }
+   }
    html+='<h2>'+q.ask+'</h2>';
    const choices=t.order.map((j,n)=>{
     const marker=t.pick===j?'已选':String(n+1);
@@ -162,7 +168,7 @@ function tableLesson(k){
      'style="display:grid;grid-template-columns:3em minmax(0,1fr)" aria-label="'+esc((t.pick===j?'已选 · ':'')+q.answers[j][0])+'" aria-pressed="'+(t.pick===j)+'"');
    }).join('')+
     btn('deskCheck','核对答案','','campus-go',t.pick===undefined?'disabled':'');
-   html+=t.step===2?list('想好了，对照四种读法',choices,t.pick!==undefined):choices;
+   html+=t.step===2?'<details data-compare'+(t.pick!==undefined?' open':'')+'><summary>想好了，对照四种读法</summary>'+choices+'</details>':choices;
   }else{
    const ok=t.pick===q.answer;
    html+='<section role="status" class="ca-tint"><h2>'+(ok?'依据吻合':'再看两种读法的区别')+'</h2>'+
@@ -170,7 +176,7 @@ function tableLesson(k){
     (ok?'':'<p>更贴合这组牌 · '+q.answers[q.answer].join('</p><p>')+'</p>')+
     '<p>'+method.feedback[t.step-1]+'</p>'+
     list('其余读法',t.order.filter(j=>j!==t.pick&&j!==q.answer).map(j=>'<p>'+q.answers[j].join('<br>')+'</p>').join(''))+'</section>';
-   if(t.step===2)html+=list('逐张核对',why())+q.checks.map(x=>'<p>'+x+'</p>').join('');
+   if(t.step===2)html+=(t.reading?'<h2>你的原话</h2><p>'+esc(t.reading)+'</p>':'')+list('逐张核对',why())+q.checks.map(x=>'<p>'+x+'</p>').join('');
    html+='<h2>一种读法</h2>'+note(q.summary)+'<small>只记练习。其他解释也需要具体牌图和问题作依据。</small>';
    const misses=tableMisses(k,t);
    const triedRepair=t.tries.some(x=>x.step===3);
@@ -192,11 +198,18 @@ function tableLesson(k){
    }
   }
   draw(html+saveLink()+link('deskLater','暂缓解阵，继续单牌'),{keep,focus});
+  const draft=root.querySelector('textarea'),compare=root.querySelector('details[data-compare]');
+  if(draft&&compare){
+   draft.oninput=()=>{if(!t.compared){t.reading=draft.value.slice(0,600);save()}};
+   compare.ontoggle=()=>{
+    if(compare.open&&!t.compared&&compare.isConnected){t.compared=true;draft.readOnly=true;save()}
+   };
+  }
  }
  tableAction=(c,v)=>{
   const q=rows[t.step];
   if(c==='deskFocus'){t.focus=+v}
-  else if(c==='deskPick'&&!t.checked){t.pick=+v}
+  else if(c==='deskPick'&&!t.checked){if(t.step===2)t.compared=true;t.pick=+v}
   else if(c==='deskCheck'&&!t.checked&&t.pick!==undefined){
    t.checked=true;t.tries.push({step:t.step,pick:t.pick,at:now()});
    refresh();

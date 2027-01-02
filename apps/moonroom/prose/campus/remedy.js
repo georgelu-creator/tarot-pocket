@@ -24,8 +24,23 @@ function structureContrast(id,v){
  return suits[suit]||'';
 }
 function remedy(id,i){
- const a=pins(id),side=[12,17,18].includes(i)?'u':'r';
+ const a=pins(id),side=[12,17,18,21].includes(i)?'u':'r';
  const row=(skill,prompt,answers,attrs={})=>({id,side,family:'supplement2/'+id+'/'+i,skill,prompt,answers,...attrs});
+ if(i===21||i===22){
+  // Reconstruct the rank from the taught action. No illustration, title
+  // or printed number until the response has been recorded.
+  const n=+id.slice(1),major=id[0]==='m',court=!major&&n>10;
+  const action=task(id,9).answers.find(x=>x[1])[0];
+  const names=['侍从','骑士','王后','国王'],numbers='一二三四五六七八九十'.split('');
+  const count=major?22:10;
+  const opts=court?names:[-1,0,1,2].map(j=>String((n+j+count-(major?0:1))%count+(major?0:1)));
+  const keys=court?[names[n-11]]:major?[String(n),deck[id].number]:[String(n),numbers[n-1],...(n===1?['A','王牌']:[])];
+  const prompt=(major?'大阿卡纳':label(id).slice(0,2)+(court?'宫廷牌':'数字牌'))+' · 本课用「'+action+'」概括哪'+(court?'个角色？写下称谓。':'个编号？写下数字。');
+  return row(3,prompt,opts.map((v,j)=>{
+   const k=major?'m'+String(v).padStart(2,'0'):id[0]+String(court?j+11:v).padStart(2,'0');
+   return [v,v===keys[0],label(k)+' · '+task(k,9).answers.find(x=>x[1])[0]];
+  }),{derive:true,keys});
+ }
  if(i===13)return {...task(id,9),family:'supplement2/'+id+'/13',side};
  if([12,14].includes(i)){
   const {keys,prompt}=structureKey(id),m=id[0]==='m',n=Number(id.slice(1));
@@ -89,7 +104,7 @@ function structureTry(a){
  const ok=q.keys.map(k=>E.form(k).toUpperCase()).includes(answer);
  a.ok=ok;a.done=true;a.given=answer;
  const at=now(),assisted=!!a.hint||!eligible(a.id,q.side,3,at)||(a.id[0]!=='m'&&+a.id.slice(1)>10&&!eligible(a.id,q.side,0,at));
- const repeat=a.retry||s.history.some(x=>x.id===a.id&&[12,14].some(i=>x.family==='supplement2/'+a.id+'/'+i));
+ const repeat=a.retry||s.history.some(x=>x.id===a.id&&(q.derive?[21,22]:[12,14]).some(i=>x.family==='supplement2/'+a.id+'/'+i));
  log(a.id,q.side,3,q.family,'recall',ok,{assisted,repeat,certified:true,answer});
  expose(a.id,q.side,[3],'结构核对');save();activity();
 }

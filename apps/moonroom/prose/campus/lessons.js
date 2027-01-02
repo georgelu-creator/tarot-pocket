@@ -132,7 +132,7 @@ function intro(){
  note('低头的人朝着哪几只杯？站在画外的你，还能多看见什么？')+
  note('三只杯倒在地上，另两只还立着。这是眼睛能核对的。把它读成“失去之后仍有支持”，是基于图像的一种解释。')+
  '<p>22 张大牌谈重要经历。56 张小牌里，权杖与火看行动，圣杯与水看感受，宝剑与风看判断，星币与土看资源。先看物件，再看数量或人物。</p>'+
- go('learn','从'+label(next()||'c05')+'开始',next()||'c05')+btn('begin',run('I')?'查看入学诊断报告':'先做入学诊断 · 不计毕业','I')+link('home','自己选起点'));
+ go('learn','从'+label(next()||'c05')+'开始',next()||'c05')+btn('begin',run('I')?'查看入学诊断报告':'先做入学诊断 · 不计毕业','I')+link('leave','回课程地图选课'));
 }
 function afterReview(){
  s.activity=null;if(!save())return;
@@ -145,6 +145,8 @@ function today(){
  switch(p.kind){
  case 'paper':return paper();
  case 'activity':return activity();
+ case 'prerequisite':return prepareTask();
+ case 'carry':return learn(p.carry.id);
  case 'table':return tableLesson(p.desk);
  case 'review':{
   const t=p.queue[0];return act('review',[t.id,t.side,t.skill].join('-'));
@@ -165,8 +167,20 @@ function today(){
 }
 function learn(id){
  if(s.book)return paused();
- resumeCard(id);
+ if(!met(id)&&s.parked?.[id]&&s.returnTask?.kind==='restore'&&s.returnTask.ref===id){
+  if(s.activity?.id!==id)park();
+ }else resumeCard(id);
  if(s.activity){save();return activity()}
+ const old=archive(),prior=line.previousTask(old,id);
+ if(prior){
+  const p=s.practice||={rows:{}};
+  // Preserve the earlier answer as evidence, not an answer to a new question.
+  p.rows[id]={...old.rows?.[id],[prior.memory?'adoptedMemory':'adopted']:prior.key};
+  if(prior.part>=0&&met(id)){
+   const i=({0:1,3:4,5:6,7:8})[prior.part]??prior.part;
+   return startTrail(id,i,'review',i===8?'r':'u');
+  }
+ }
  nameShown(id);s.intro=true;delete s.bypass;delete s.bypassAt;s.activity={kind:'lesson',id,page:0,pin:0};s.lastSeen[id]=now();save();activity();
 }
 // Keep optional in-lesson controls on this device. The course record remains
@@ -290,6 +304,13 @@ function findOnCard(a){
 }
 function activity(){
  const a=s.activity;if(!a)return dashboard();
+ const guided=a.kind==='lesson'&&(!a.drill||['course','repair'].includes(a.drill.mode))||a.kind==='quiz'&&a.flow;
+ if(!guided&&!met(a.id)){
+  // A restored review can predate the corresponding lesson. Hold it
+  // separately so starting the lesson cannot reopen the same review.
+  const id=a.id;park();
+  if(needs('restore',id,[id]))return;
+ }
  if(a.drill)return trailPage(a);
  if(a.kind==='quiz'){
   const q=task(a.id,a.i);
@@ -353,7 +374,7 @@ function question(a){
  const step=a.flow?continuation[a.flow]-1:0;
  let html=lessonHead(id,step,covered?'补出结构词':taskLabels[a.i]||E.names[q.skill],covered,
   a.flow?a.retry?'repair':'course':a.retry?'again':'review',sideName(q.side))+
-  (q.visual&&!done?'':card)+orientation(q.side)+`<h2>${q.prompt}</h2>`+
+  ((q.visual||q.derive)&&!done?'':card)+orientation(q.side)+`<h2>${q.prompt}</h2>`+
   (q.links?'<small>任选一个角度，再看牌找依据。三种读法都可以讨论，本轮只比较图像和解释。</small>':'');
  if(a.hint&&!q.visual)html+=note(['','先找画面中的动作和方向。',pins(id)[q.focus??0][2],text(id,q.side).teach[0]][a.hint]);
  if(q.visual&&!done){
@@ -362,7 +383,8 @@ function question(a){
  }else if(q.match)html+=`<ol>${targets.map((k,i)=>`<li>${q.match[k]}　${picks[i]===undefined?'…':q.answers[picks[i]][0]}</li>`).join('')}</ol>`;
  if(q.keys&&a.write&&!done)return draw(html+'<label>先自己想<input maxlength="12" autocomplete="off"></label>'+go('structureTry','核对填空')+btn('structureChoices','换成点选')+link('later','跳过此题，留到下次')+saveLink());
  if(a.given!==undefined){
-  return draw(html+note('你的回答 · '+esc(a.given)+'　'+(a.ok?'吻合':'参考 · '+q.keys[0]))+(a.ok?'':structureContrast(id,a.given))+'<p>'+structure(id)+'</p>'+checkedNext(a)+saveLink());
+  const why=q.derive?q.answers.find(x=>x[0]===a.given)?.[2]:structureContrast(id,a.given);
+  return draw(html+note('你的回答 · '+esc(a.given)+'　'+(a.ok?'吻合':'参考 · '+q.keys[0]))+(a.ok?'':why||'')+'<p>'+structure(id)+'</p>'+checkedNext(a)+saveLink());
  }
  if(!q.visual||done)html+=a.order.map(choice).join('');
 
@@ -405,8 +427,27 @@ function milestone(k,txt){
 }
 function finish(id){
  const first=!met(id);
+ // Seeing the screens (or passing every exercise) is not instruction
+ // in both directions. Keep the learner at the first missing application.
+ if(first&&s.bypass!==id){
+  const missing=['u','r'].find(d=>!s.history.some(e=>e.id===id&&e.mode==='lesson'&&e.side===d&&e.trace&&[6,8,9,10,15,16,17,18].includes(e.trace.i)));
+  if(missing){
+   if(!save())return;
+   return draw(head(label(id)+' · 初识还差一步','补一次'+sideName(missing)+'应用')+
+    note('跳过的题不计作答。先试着把牌用到情境里，答错也会讲解。')+
+    go('fillGap','试一个情境',missing)+link('laterCard','暂时跳过这张牌'));
+
+  }
+ }
  const resume=settle(id);
- for(const d of ['u','r'])if(!s.touches[id+d+'1'])s.touches[id+d+'1']={id,side:d,skill:1,due:now()+E.day,step:0,misses:0};
+ if(met(id))for(const d of ['u','r'])if(!s.touches[id+d+'1'])s.touches[id+d+'1']={id,side:d,skill:1,due:now()+E.day,step:0,misses:0};
+ if(s.returnTask&&s.returnTask.cards.includes(id)){
+  const missing=line.missing(s.returnTask.cards,met);
+  if(!save())return;
+  return draw(head(label(id)+' · '+(met(id)?'初识完成':'未完成'),'回到刚才的任务')+
+   note(met(id)?fieldnotes[id].trap:'略过教学不会解锁比较题。')+
+   go('resumeTask',missing.length?'接着学'+label(missing[0]):'接着完成练习')+link('cancelTask','稍后再练，继续主课'));
+ }
  save();
  const nx=next(),t=chapter(id),desk=resume?-1:recommendedTable(),weak=Object.values(s.mistakes).filter(x=>x.id===id);
  const group=chapters[t].ids,done=group.filter(met).length;
@@ -424,6 +465,11 @@ function finish(id){
 function review(id,d,skill){
  if(s.queueDay!==stamp(now()))s.queueCount=0;s.queueDay=stamp(now());s.queueCount=(s.queueCount||0)+1;
  if(skill<2)return flash(id,d,skill);
+ if(skill===3&&eligible(id,d,3,now())&&profile(id).gaps.some(x=>x.skill===3)){
+  const used=pair=>s.history.some(e=>e.id===id&&pair.some(i=>e.family==='supplement2/'+id+'/'+i));
+  if(!used([12,14]))return quiz(id,d==='u'?12:14);
+  if(!used([21,22]))return quiz(id,d==='u'?21:22);
+ }
  if(trailReview(id,d,skill))return;
  const group=reviewPlan(id,d,skill);
  const seen=i=>s.history.some(e=>e.family===task(id,i).family);

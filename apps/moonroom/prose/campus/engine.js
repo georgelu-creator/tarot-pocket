@@ -100,8 +100,21 @@ function profile(s,id,old=false){
   })};
  }
  const u=assess('u'),r=assess('r');
- return {id,u,r,met:!!s.completed[id]||old,known:history.some(e=>e.skill===0&&e.ok&&!e.assisted&&!e.repeat&&(e.valid||e.mode==='recognition'))&&!s.mistakes[id+'u0']&&!s.mistakes[id+'r0'],
-  memory:u.recalled&&r.recalled,usage:u.used&&r.used,stable:u.stable&&r.stable};
+ // Retain the historic seven-day recall/use measure. It is not a
+ // certificate for the other four abilities. Structure (number, suit or
+ // rank) is invariant under rotation. Do not require the same answer twice.
+ const gaps=[];
+ for(const [side,sideProfile] of [['u',u],['r',r]]){
+  sideProfile.counts.forEach(({weak,independent},skill)=>{
+   if(skill===3&&!weak&&(u.counts[3].independent||r.counts[3].independent||side==='r'))return;
+   if(weak||!independent)gaps.push({side,skill,weak});
+  });
+ }
+ const weak=(...skills)=>gaps.some(x=>x.weak&&skills.includes(x.skill));
+ const met=old||(window.CourseLine?.introduced?window.CourseLine.introduced(s,id):!!s.completed[id]);
+ const integrated=met&&u.stable&&r.stable&&!gaps.length;
+ return {id,u,r,met,known:history.some(e=>e.skill===0&&e.ok&&!e.assisted&&!e.repeat&&(e.valid||e.mode==='recognition'))&&!s.mistakes[id+'u0']&&!s.mistakes[id+'r0'],
+  memory:u.recalled&&r.recalled&&!weak(0,1),usage:u.used&&r.used&&!weak(2,4,5),stable:u.stable&&r.stable,integrated,gaps};
 }
 const schedule=(s,now)=>Object.values(s.touches).filter(t=>t.due<=now).sort((a,b)=>a.due-b.due||b.misses-a.misses);
 const rubric=values=>({sum:values.reduce((a,b)=>a+b,0),pass:values.length===5&&values.every(x=>Number.isInteger(x)&&x>=0&&x<=2)&&values.reduce((a,b)=>a+b,0)>=8&&[0,1,4].every(i=>values[i]>0)});

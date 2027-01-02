@@ -220,15 +220,19 @@ window.CourseLine=(()=>{
  // Keep the original errors and retries as they were actually answered.
  function workshopDue(s,i){
   const t=s.tables?.[i];
-  if(!t?.done||!t.checked||t.need||!s.workshops?.length)return 0;
+  if(!t?.done||!t.checked||t.need)return 0;
   const last=Math.max(t.done,t.tries.at(-1)?.at||0),byStep=new Map();
   const chapters=window.CoursePractice[i].tests;
-  for(const answer of s.workshops){
+  for(const answer of s.workshops||[]){
    if(answer.at>last&&chapters.includes(answer.chapter))
     byStep.set(answer.chapter+'-'+answer.step,answer);
   }
   const misses=[...byStep.values()].filter(a=>!a.ok);
-  return misses.length?Math.min(...misses.map(a=>a.at))+day:0;
+  // If the contrast scene wasn't needed for correction, reserve it for
+  // one delayed application. Completed hands never loop as "new" cases.
+  const transfer=t.tries?.some(x=>x.step===2)&&!t.tries.some(x=>x.step===3)?last+7*day:0;
+  const repair=misses.length?Math.min(...misses.map(a=>a.at))+day:0;
+  return transfer&&repair?Math.min(transfer,repair):transfer||repair;
  }
  function application(s,met,at=Date.now()){
   return window.CoursePractice.findIndex(({topic,requires},i)=>{
@@ -253,6 +257,31 @@ window.CourseLine=(()=>{
    return seen+day<=at;
   });
  }
+ // Route and recovery both ask the same question. Only completion of
+ // teaching counts here. Exposure, a test answer or a visit to a picture
+ // must not unlock a comparison with an unfamiliar card.
+ function introduced(state,id){
+  const at=state?.completed?.[id];
+  if(!at)return false;
+  // Old clients recorded completion even if every question was skipped.
+  // Do not rewrite timestamps or infer a failure from absent older logs.
+  let passed=0;
+  for(const e of state.history||[]){
+   if(e.id!==id||e.at>at)continue;
+   if(e.mode==='lesson')return true;
+   if(e.mode==='skip')passed++;
+  }
+  return passed<7;
+ }
+ function missing(cards,met){
+  const result=[];
+  for(const key of cards){
+   const id=key.slice(0,3);
+   if(!Object.hasOwn(nodes,id)||![id,id+'r',id+'u'].includes(key))throw Error('未知的课程依赖');
+   if(!met(id)&&!result.includes(id))result.push(id);
+  }
+  return result;
+ }
  function following(order,s,met){
   if(s.anchor&&s.parked?.[s.anchor]&&order.includes(s.anchor)&&!met(s.anchor)&&!s.skipped?.includes(s.anchor))return s.anchor;
   const pos=order.indexOf(s.pathAfter)+1;
@@ -268,12 +297,36 @@ window.CourseLine=(()=>{
   }
   return queue.sort((a,b)=>a.due-b.due||b.misses-a.misses);
  }
- function plan(s,met,legacy,at=Date.now()){
+ // A v1 exercise is an unfinished task, never a passed assessment. Keep
+ // the original draft untouched; the journal remembers which one it adopted.
+ function previousTask(raw,id){
+  if(!raw||!Object.hasOwn(nodes,id))return;
+  const row=raw.rows?.[id],run=row?.run;
+  if(run&&typeof run==='object'&&Number.isSafeInteger(run.seed)&&run.seed>=0&&
+     Number.isInteger(run.step)&&run.step>=0&&run.step<=4){
+   const key='card-'+run.seed+'-'+run.step+'-'+(row.round|0);
+   if(row.adopted!==key){
+    const part={words:0,structure:3,model:5,tell:5,compare:5,recall:1,remember:1,apply:5,reflect:5,
+     proof:6,boundary:7,drill:1,match:2,situation:9,position:9}[run.phase];
+    if(run.phase!=='menu')return {id,key,part:Number.isInteger(part)?part:-1};
+   }
+  }
+  for(const kind of ['image','sign','twins']){
+   const batch=raw.memory?.[kind],live=batch?.live;
+   if(!Array.isArray(live?.ids)||!Number.isInteger(live.step)||live.step<0)continue;
+   const focus=[live.targets?.[live.step],live.order?.[live.step],live.ids[live.step],live.ids[0]]
+    .find(k=>Object.hasOwn(nodes,k)&&live.ids.includes(k));
+   if(id!==focus)continue;
+   const key='memory-'+kind+'-'+(batch.round|0)+'-'+(live.step|0);
+   if(row?.adoptedMemory!==key)return {id,key,part:kind==='image'?1:kind==='sign'?3:9,memory:true};
+  }
+ }
+ function plan(s,met,legacy,at=Date.now(),old){
   const today=stamp(at),next=following(ids,s,met);
   // An elective may be sampled before the corresponding lesson. Keep its
   // evidence but teach the card before automatically asking for recall.
   const queue=reviews(s,legacy,at).filter(t=>met(t.id));
-  const learnedToday=Object.values(s.completed||{}).filter(t=>stamp(t)===today);
+  const learnedToday=Object.keys(s.completed||{}).filter(met).map(id=>s.completed[id]).filter(t=>stamp(t)===today);
   const count=learnedToday.length;
   const returning=next&&next===s.anchor;
   const desk=s.activeTable??(returning?-1:application(s,met,at));
@@ -284,11 +337,19 @@ window.CourseLine=(()=>{
   const consolidate=count>=(s.plan||3)&&!(s.history||[]).some(e=>
    e.at>=newest&&['self','skip','recall'].includes(e.mode));
   const kind=s.book?'paper':s.activeTable!==undefined?'table':s.activity?'activity':
-   returning?'learn':dueFirst?'review':desk>=0?'table':!next?s.skipped?.length?'gaps':'exams':
+   s.returnTask?'prerequisite':returning?'learn':dueFirst?'review':desk>=0?'table':!next?s.skipped?.length?'gaps':'exams':
    consolidate?'flash':'learn';
+  if(old&&!s.anchor&&['learn','review','flash','exams','gaps'].includes(kind)){
+   const idsInOrder=[old.last,old.focus,...ids];
+   for(const id of idsInOrder){
+    if(s.parked?.[id]||s.skipped?.includes(id))continue;
+    const carry=previousTask(old,id);
+    if(carry)return {kind:'carry',carry,queue,count,next:id,desk:-1,dueFirst:false};
+   }
+  }
   return {kind,queue,count,next,desk,dueFirst};
  }
- return {stages,ids,nodes,following,application,workshopDue,plan,reviews};
+ return {stages,ids,nodes,missing,introduced,following,application,workshopDue,plan,reviews,previousTask};
 })();
 window.courseNext=window.CourseLine.following;
 window.nextApplication=window.CourseLine.application;

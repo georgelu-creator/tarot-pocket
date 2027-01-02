@@ -1,19 +1,10 @@
 'use strict';
 // Only the existing lesson state decides access. A rehearsal can inform review but never certifies mastery.
-window.ChapterPath=({blocks,stages,done,next,record,title,button,icon,face,esc,progress,dueNow,primary,more})=>{
+window.ChapterPath=({blocks,stages,done,next,record,title,button,icon,face,esc,progress,dueNow,primary,more,notes})=>{
   const main=blocks.length;
   const topics=window.Curriculum.chapters.map(c=>[c.title,c.aim,c.ids]);
   const groups=blocks.concat(topics);
-  const illustrations={begin:'c05',duo:'p08',eights:'w08',turn:'p08',ask:'m00',roles:'w08',lead:'c05',together:'s03',solo:'m00'};
-  const subtitling={
-    begin:'哪一句是你亲眼看见的？',c05:'他身后还剩下什么？',p08:'工匠怎样知道自己有进步？',
-    duo:'让后一张接住前一张',w08:'没有人物，怎么看出速度？',eights:'交换位置，建议也跟着变',
-    s03:'画里的痛能告诉你多少？',m00:'要出发了，他看向哪里？',turn:'同一个动作，哪里变了？',
-    ask:'找一个自己能回应的问题',roles:'换个位置，再读权杖八',lead:'跟着一段完整的示范',
-    together:'试着接下后面两张牌',solo:'从画面推到下一步行动'
-  };
   const quizGoals=['分清观察和解释','让两张牌说同一件事','看出逆位改变了什么','换个位置重新读','独立回应一个新问题'];
-  const isCard=k=>!Object.hasOwn(illustrations,k);
   const num=n=>String(n+1).padStart(2,'0');
   // A rehearsal depends on its pictures, including the alternative story.
   // A visit to an old explanation is neither a prerequisite nor exam credit.
@@ -27,26 +18,17 @@ window.ChapterPath=({blocks,stages,done,next,record,title,button,icon,face,esc,p
     }
     return required.get(i);
   }
-  const missing=i=>(i<main?rehearsalCards(i):groups[i][2]).find(k=>!done(k));
-  const ready=k=>!stages.includes(k)||!next()||stages.indexOf(k)<=stages.indexOf(next());
-  const getArt=k=>illustrations[k]||k;
+  const requires=i=>i<main?rehearsalCards(i):groups[i][2];
+  const missing=i=>window.CourseLine.missing(requires(i),done)[0];
   const lastCase=new Map();
   function offer(i){
     if(!groups[i]||missing(i))return '';
-    return button('chapterTest',icon('practice')+(i<main?'章末测试 · ':'主题加练 · ')+(quizGoals[i]||groups[i][0])+icon('arrow'),'chapter-invite',i);
-  }
-  function afterCard(id){
-    const i=blocks.findIndex(b=>b[2].at(-1)===id);
-    if(i>=0&&!missing(i))return offer(i);
-    if(stages.includes(id)&&next())return '';
-    const j=topics.findIndex(b=>b[2].includes(id));
-    return j>=0?offer(main+j):'';
+    return button('chapterTest',icon('practice')+(i<main?'情境辨析 · ':'主题加练 · ')+(quizGoals[i]||groups[i][0])+icon('arrow'),'chapter-invite',i);
   }
   function head([name,aim,keys],i){
-    const count=keys.filter(done).length, n=i<main?i:i-main;
-    const table=i>=main&&window.CoursePractice.find(x=>x.topic===n);
-    return `<summary><span><small>${i<main?'第 '+num(n)+' 章':'主题 '+num(n)}　·　${count} / ${keys.length}${i<main?' 节':' 张'}</small>
-      <b>${esc(name)}</b>${i>=main?'<small>第 '+window.CourseLine.nodes[keys[0]].stage+' 阶段'+(table?' · 含'+table.title:'')+'</small>':''}</span>${icon('arrow')}</summary>`;
+    const n=i-main,table=window.CoursePractice.find(x=>x.topic===n);
+    return `<summary><span><small>主题 ${num(n)}　·　${keys.filter(done).length} / ${keys.length} 张</small>
+      <b>${esc(name)}</b><small>第 ${window.CourseLine.nodes[keys[0]].stage} 阶段${table?' · 含'+table.title:''}</small></span>${icon('arrow')}</summary>`;
   }
   function applications(j){
     const k=window.CoursePractice.findIndex(x=>x.topic===j);
@@ -60,38 +42,24 @@ window.ChapterPath=({blocks,stages,done,next,record,title,button,icon,face,esc,p
      (extra?'<details><summary>基础加练 · '+(units.length+tests.length+(k===2?1:0))+' 项</summary><p>跟着提示拆解，只作练习。</p>'+extra+
       (k===2?button('route','用初识过的三张牌自由练习','campus-link','practice'):'')+'</details>':'')+'</section>';
   }
-  // Both course indexes read the same lesson, including work paused by switching cards.
   function cardStatus(id){
     const s=record();
-    return s.parked?.[id]||s.activity?.id===id?'继续':s.skipped?.includes(id)?'待补':done(id)?'回看':id===more()?'开始':'';
+    if(s.parked?.[id]||s.activity?.id===id)return '继续';
+    if(s.skipped?.includes(id))return '待补';
+    if(done(id))return dueNow(id)?'到期':'回看';
+    return window.CourseLine.previousTask(progress,id)?'接着学':id===more()?'开始':'';
   }
   function path(i){
-    const [,aim,keys]=groups[i], now=i<main?next():keys.find(k=>!done(k));
+    const [,aim,keys]=groups[i],current=record().activity?.id||more();
     const cell=(action,k,art,name,detail,style,status='')=>button(action,
       `<span class="path-medal" aria-hidden="true">${art}</span><span class="path-text"><b>${name}</b><small>${detail}</small></span>${status?`<span class="path-tag">${status}</span>`:''}`,
       'path-node '+style,k);
-    return `<p class="path-aim">${esc(aim)}</p><div class="path-walk">`+keys.map(k=>{
-      const visited=done(k), card=isCard(k), active=i<main?k===now:k===(record().activity?.id||more());
-      // The five shared cards already have a lesson in the topic map.
-      if(i<main&&card)return '<p class="path-aim">'+esc(title(k))+(visited?' · 已初识':' · 在主题一学习')+'</p>';
-      const available=i>=main||ready(k);
-      const caption=i<main?subtitling[k]:window.Curriculum.why[k];
-      const status=card?cardStatus(k):active?'开始':!available?'稍后':visited?'回看':'';
-      const lesson=cell(available?'route':'pathLater',k,k==='begin'?icon('leaf'):face(getArt(k)),esc(title(k)),esc(caption),
-        (active?'path-active ':'')+(available?'':'path-dim ')+(visited?'path-done':''),status);
-      if(!card||!visited)return lesson;
-      const hint='先想牌名和两个词';
-      return lesson+cell('memory',k,icon('repeat'),'记牌',hint,'path-memory');
-    }).join('')+cell('chapterTest',i,icon('practice'),i<main?'章末测试':'主题加练',quizGoals[i]||'换个故事，找出每张牌的依据',
-      'path-end'+(missing(i)?' path-dim':''),missing(i)?'稍后':'试一试')+(i>=main?applications(i-main):'')+'</div>';
-  }
-  function map(){
-    const target=next();
-    return `<div class="route-heading"><h2>解阵实践</h2><small>${stages.filter(done).length} / ${stages.length} 节</small></div>
-      <div class="route-map">${blocks.map((b,i)=>{
-        const active=b[2].includes(target)&&done('begin');
-        return `<details class="route-block tone-${i} ${active?'is-here':''}" ${active?'open':''}>${head(b,i)}<div class="path-body">${path(i)}</div></details>`;
-      }).join('')}</div>`;
+    const lessons=keys.map(k=>cell('route',k,face(k),esc(title(k)),esc(window.Curriculum.why[k]),
+      (current===k?'path-active ':'')+(done(k)?'path-done':''),cardStatus(k))).join('');
+    return '<p class="path-aim">'+esc(aim)+'</p><div class="path-walk">'+lessons+
+      cell('chapterTest',i,icon('practice'),'主题加练','换个故事，找出每张牌的依据',
+        'path-end'+(missing(i)?' path-dim':''),missing(i)?'稍后':'试一试')+
+      notes(i-main)+applications(i-main)+'</div>';
   }
   function expansion(show=true){
     return `<details class="route-all" open><summary><span><b>17 个主题</b> · 单牌与解阵</span>${icon('arrow')}</summary>
@@ -114,9 +82,8 @@ window.ChapterPath=({blocks,stages,done,next,record,title,button,icon,face,esc,p
     }
   }
   function needed(action,k,control){
-    const miss=action==='chapterTest'?missing(+k):action==='pathLater'?next():!done(k)?k:'';
-    if(!miss)return false;
-    const id=isCard(miss)?miss:stages.includes(miss)&&!ready(miss)&&!control.closest('[data-path-topic]')?next():miss;
+    const id=missing(+k);
+    if(!id)return false;
     const walk=control.closest('.path-walk')||control.parentElement;
     if(!walk)return true;
     walk.querySelector('.chapter-hint')?.remove();
@@ -253,7 +220,7 @@ window.ChapterPath=({blocks,stages,done,next,record,title,button,icon,face,esc,p
     function render(keep=false){
       const {i,data,n,slips,current:a,practice}=test;
       const len=data.steps.length;
-      let html=`<div class="study-head">${button('journey',icon('back')+'旅程','study-link')}<h1>${practice?'换例重练':i<main?'章末测试':'主题加练'}</h1><small>${Math.min(n+1,len)} / ${len}</small></div>
+      let html=`<div class="study-head">${button('journey',icon('back')+'学牌首页','study-link')}<h1>${practice?'换例重练':i<main?'情境辨析':'主题加练'}</h1><small>${Math.min(n+1,len)} / ${len}</small></div>
         <div class="chapter-test course-page tone-${i%main}"><div class="test-progress" aria-hidden="true">${data.steps.map((_,j)=>`<i class="${j<=n?'lit':''}"></i>`).join('')}</div>`;
       if(a){
         const {story,q,kind}=a;
@@ -343,5 +310,5 @@ window.ChapterPath=({blocks,stages,done,next,record,title,button,icon,face,esc,p
       test=null;
     }};
   }
-  return {map,expansion,cardStatus,wire,needed,mount,offer,afterCard,missing};
+  return {expansion,cardStatus,wire,needed,mount,offer,missing,requires};
 };

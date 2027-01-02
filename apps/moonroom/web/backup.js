@@ -120,8 +120,8 @@
  const terms=a=>list(a,x=>words(x,28))&&a.length===3;
  const permutation=(a,n)=>list(a,i=>index(i,n))&&a.length===n&&unique(a);
  const coordinate=r=>cardIds.has(r.id)&&side(r.side)&&index(r.skill,6);
- const quizSize=i=>i>=8&&i<=16?4:3;
- const paper=k=>text(k)&&/^(?:T(?:[0-9]|1[0-6])|S[1-4]|[MWL]?[AB]|[ICD])$/.test(k);
+ const quizSize=i=>i>=8&&i<=16||i===21||i===22?4:3;
+ const paper=k=>text(k)&&/^(?:T(?:[0-9]|1[0-6])|S[1-4]|[MWL]?[AB]|[ICD]|D5)$/.test(k);
  const reserve=k=>({A:0,B:4,MA:1,MB:5,WA:2,WB:6,LA:3,LB:7})[k];
  const aids=a=>list(a,s=>words(s,32))&&a.length===6;
  const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
@@ -136,7 +136,7 @@
   if(t!==undefined)return false;
   if(p==='trail1')return ['links','root','u','r','transfer','contrast','spot','derive'].includes(d);
   if(p==='portrait')return side(d);
-  return p==='studio2'?/^(?:[0-9]|1[01])$/.test(d):p==='supplement2'?/^(?:1[2-9]|20)$/.test(d):
+  return p==='studio2'?/^(?:[0-9]|1[01])$/.test(d):p==='supplement2'?/^(?:1[2-9]|2[0-2])$/.test(d):
    ['reserve2','case-recall'].includes(p)&&/^[0-7]$/.test(d);
  };
  function grade(g,values){
@@ -194,12 +194,13 @@
   }else{
    fields(a,'kind id i flow retry write cueOrder order picks hint','targets done ok alternate linked given spot');
    const i=a.i,n=quizSize(i);
-   check(a.kind==='quiz'&&index(i,21)&&['','picture','structure','story','reverse'].includes(a.flow));
+   check(a.kind==='quiz'&&index(i,23)&&['','picture','structure','story','reverse'].includes(a.flow));
+   if(i>=21)check(!a.flow);
    check(bool(a.retry)&&bool(a.write)&&permutation(a.order,n)&&permutation(a.cueOrder,3)&&index(a.hint,4));
    check(i===8?permutation(a.targets,4):!('targets' in a));
    check(list(a.picks,k=>index(k,n))&&unique(a.picks)&&([8,10,11].includes(i)||a.picks.length<=1));
    if('spot' in a)check(i>=5&&i<=7&&index(a.spot,3));
-   if('given' in a)check([12,14].includes(i)&&words(a.given,256)&&a.done);
+   if('given' in a)check([12,14,21,22].includes(i)&&words(a.given,256)&&a.done);
    if(a.done){
     check(bool(a.ok)&&('given' in a||a.picks.length>0));
     if([8,10].includes(i))check(a.picks.length===4);
@@ -211,22 +212,30 @@
  // Storage version 2 binds each answer to its actual item, never an arbitrary
  // property or a raw DOM value. A checksum alone cannot enforce those bounds.
  const fixed='w01 w08 c02 c08 s03 s06 p07 p02 m01 m08 m12 m21 p08 c05 s11 p12 w10 c04 s02 p04 w03 c06 s10 p05'.split(' ');
- const diagnostic=['c05','p08','w08','s03','m00','c02'],openCases=['s02','c05','w10'];
+ const focusByCard={c05:6,p08:4,w08:7,s03:5,m00:6,w01:5,c01:7,s01:4,p01:7,w02:5,w03:4,w04:6,w06:5,c02:4,c03:6,c06:7,c09:6,c10:4,p02:7,p03:5,p06:6,p04:5,p05:7,p07:4,p09:7,p10:5,w10:4,w05:6,w07:5,w09:4,s05:6,s07:7,c04:6,c07:4,s02:7,s08:5,s09:6,s04:5,s06:7,c08:4,s10:7,w11:5,c11:4,s11:6,p11:5,p12:4,c12:6,w12:7,s12:6,s13:4,c13:7,w13:5,p13:6,p14:5,w14:7,c14:4,s14:7,m01:5,m02:4,m03:6,m04:5,m05:4,m06:6,m07:7,m08:6,m09:4,m10:7,m11:5,m12:6,m13:5,m14:7,m15:4,m16:7,m17:5,m18:4,m19:6,m20:5,m21:4};
+ const structureByStage=['w04','s01','c03','p06','s12','p13','m11','m17'];
+ const diagnostic=['c05','p08','w08','s03','m00','c02'],openCases=['s02','c05','w10','p02','w08','p03','m14','p06'];
  const turns=['w02 c01 m00 w03','w09 s02 s06 p07','c11 w13 p12 c13','m16 m08 m02 m12'];
  const situations=[['p08','c05'],['s08','p04'],['w11','s13'],['m14','m21']];
  function itemSize(k,it){
   const {id,d,kind,n,family}=it;
   check(cardIds.has(id)&&side(d)&&Number.isInteger(n));
+  if('recast' in it)check(it.recast===true&&(kind==='reserved'&&['w13/0','s03/2','w14/3','m18/3','w12/1','w08/3','m15/4'].includes(id+'/'+n)||
+   kind==='situation'&&id==='m21'));
   check(family===(kind==='reserved'?'reserve2/'+id+'/'+n:'paper2/'+k+'/'+id+'/'+kind));
-  if(k==='I')check(kind==='recall'&&diagnostic.includes(id)&&d===(diagnostic.indexOf(id)%2?'r':'u')&&n===-1);
-  else if(k==='D')check(kind==='open'&&index(n,3)&&openCases[n]===id&&d==='u');
+  if(k==='I')check(kind==='recall'&&diagnostic.includes(id)&&d===(diagnostic.indexOf(id)%2?'r':'u')&&(n===-1||n===6));
+  else if(k==='D'||k==='D5')check(kind==='open'&&index(n,8)&&openCases[n]===id&&d===(n===4?'r':'u'));
   else if(k==='C'){
-   check(kind==='fixed'&&index(n,24)&&fixed[n]===id&&d===(n>=16&&n<20?'r':'u'));
-   return n<8||n>=12&&n<16?4:3;
-  }else if(k[0]==='T')check(['recall','topic'].includes(kind)&&d==='u'&&(n===-1||kind==='topic'&&index(n,4)));
+   const i=n%24;
+   check(kind==='fixed'&&index(n,48)&&fixed[i]===id&&d===(i>=16&&i<20?'r':'u'));
+   return i<8||i>=12&&i<16?4:3;
+  }else if(k[0]==='T')check(kind==='recall'?(n===-1&&d==='u'||n===0||n===5):kind==='topic'&&d==='u'&&(n===-1||index(n,4)||focusByCard[id]===n));
   else if(k[0]==='S'){
    if(kind==='situation'){check(situations[k[1]-1][n-19]===id&&d==='r');return 3}
-   check(['recall','structure','direction'].includes(kind)&&d===(kind==='direction'?'r':'u')&&(n===-1||kind==='direction'&&index(n,4)&&turns[k[1]-1].split(' ')[n]===id));
+   check(['recall','structure','direction'].includes(kind)&&(d===(kind==='direction'?'r':'u')||kind==='recall'&&n===Number(k[1]))&&(n===-1||
+    kind==='direction'&&index(n,4)&&turns[k[1]-1].split(' ')[n]===id||
+    kind==='recall'&&n===Number(k[1])||
+    kind==='structure'&&Math.floor(n/2)===k[1]-1&&structureByStage[n]===id));
    if(kind==='structure'&&id[0]==='m')return 3;
   }else check(kind==='reserved'&&reserve(k)===n&&d===(n>=4?'r':'u'));
   return 4;
@@ -234,12 +243,12 @@
  function roster(k,items){
   check(paper(k)&&Array.isArray(items)&&items.length>0&&items.length<=84);
   check(unique(items.map(it=>it.family)));
-  const size={I:6,D:3,C:24,S1:19,S2:47,S3:63,S4:84}[k];
+  const size={I:6,D:items[0].n===0?3:5,D5:5,C:24,S1:19,S2:47,S3:63,S4:84}[k];
   if(size)check(items.length===size);
   else if(k[0]==='M')check(items.length<=78);
   else if(k[0]==='T')check(items.length>=8&&items.length<=12);
   else check(items.length===78);
-  if(k==='D')check(items.every((x,i)=>x.n===i));
+  if(k==='D'||k==='D5')check(items.every((x,i)=>x.n===i+(size===3?0:3)));
   if(k[0]==='S'||k[0]==='T'){
    const recall=items.filter(it=>it.kind==='recall').map(it=>it.id),extra=items.filter(it=>it.kind!=='recall').map(it=>it.id);
    check(unique(extra)&&extra.every(id=>recall.includes(id))&&(k[0]==='T'?extra.length>=4&&extra.length<=6:extra.length===6));
@@ -248,7 +257,7 @@
  function answer(a,it,n,result){
   const {kind}=it;
   fields(a,'at help outside'+(result?' id d family kind n previous':''),
-   'skipped identified terms recalledAt choice concept answer'+(result?' g points assisted proof disputed correct marks':''));
+   'skipped identified terms recalledAt choice concept answer'+(result?' g points assisted proof disputed correct marks recast':''));
   check(time(a.at)&&aids(a.help)&&bool(a.outside));
   if(result)check(time(a.previous));
   if('skipped' in a)check(a.skipped===true&&!['terms','answer','choice','identified'].some(k=>k in a));
@@ -286,10 +295,10 @@
   check(Array.isArray(b.answers)&&b.pos===b.answers.length&&b.pos<=b.items.length);
   for(const k of ['outside','rest','identify'])if(k in b)check(bool(b[k]));
   for(const [j,it] of b.items.entries()){
-   fields(it,'id d kind n family order','names meanings seen previous help');
+   fields(it,'id d kind n family order','names meanings seen previous help recast');
    const n=itemSize(b.k,it);
    check(permutation(it.order,n));
-   check(it.kind==='recall'?list(it.names,id=>cardIds.has(id)&&id[0]===it.id[0])&&it.names.length===4&&unique(it.names)&&it.names.includes(it.id):!('names' in it));
+   check(it.kind==='recall'?list(it.names,id=>cardIds.has(id)&&(id[0]===it.id[0]||/^[TS]/.test(b.k)&&(it.n>=0||j<b.pos&&b.answers[j]?.identified||j===b.pos&&b.identify)))&&it.names.length===4&&unique(it.names)&&it.names.includes(it.id):!('names' in it));
    check(it.kind==='reserved'?permutation(it.meanings,4):!('meanings' in it));
    if('seen' in it){
     check(j<=b.pos&&time(it.seen)&&time(it.previous)&&aids(it.help));spent.push(it.family);
@@ -311,7 +320,25 @@
   // Round-trip also rejects trailing payloads, ambiguous keys and noncanonical snapshots.
   check(E.encode(s)===file.snapshot);
   safeTree(s);
-  fields(s,'v plan completed last touches mistakes history spent runs book activity checks lastSeen','intro help bypass bypassAt queueDay queueCount parked skipped activeTable tables recovered pathAfter anchor practice workshops');
+  fields(s,'v plan completed last touches mistakes history spent runs book activity checks lastSeen','intro help bypass bypassAt queueDay queueCount parked skipped activeTable tables recovered pathAfter anchor practice workshops returnTask heldBook');
+  if('returnTask' in s){
+   const r=s.returnTask;
+   fields(r,'kind ref cards');
+   check(list(r.cards,id=>cardIds.has(id))&&r.cards.length&&unique(r.cards));
+   check(words(r.ref,40)&&/^[a-zA-Z0-9_-]+$/.test(r.ref));
+   const [id,d,skill,...more]=r.ref.split('-');
+   if(r.kind==='paper')check(paper(r.ref)&&s.heldBook?.k===r.ref);
+   else if(r.kind==='table')check(/^[0-4]$/.test(r.ref));
+   else if(r.kind==='chapter')check(/^(?:[0-9]|1[0-9]|2[01])$/.test(r.ref));
+   else if(r.kind==='unit')check(['begin','duo','turn','eights','roles','lead','together','solo','ask','practice'].includes(r.ref));
+   else if(r.kind==='guide')check(/^[a-zA-Z][a-zA-Z0-9_-]*$/.test(r.ref));
+   else{
+    check(cardIds.has(id)&&r.cards.includes(id)&&!more.length);
+    if(r.kind==='restore')check(!d&&r.ref===id);
+    else if(r.kind==='train')check(index(+d,23)&&skill===undefined);
+    else check(side(d)&&(r.kind==='review'?index(+skill,6):['flash','coach'].includes(r.kind)&&skill===undefined));
+   }
+  }
   if('workshops' in s)check(list(s.workshops,x=>{
    fields(x,'at chapter step cards variant ok retry');
    return time(x.at)&&index(x.chapter,5)&&index(x.step,40)&&x.cards.length>0&&x.cards.length<=10&&
@@ -377,7 +404,9 @@
   if('tables' in s){
    check(object(s.tables));
    for(const [id,t] of Object.entries(s.tables)){
-    fields(t,'step focus order tries','pick checked done later need deferredAt');
+    fields(t,'step focus order tries','pick checked done later need deferredAt reading compared');
+    if('reading' in t)check(words(t.reading,600));
+    if('compared' in t)check(t.compared===true);
     check(/^[0-4]$/.test(id)&&index(t.step,4)&&index(t.focus,[2,3,3,5,10][id])&&permutation(t.order,4));
     check(list(t.tries,row=>{fields(row,'step pick at');return [1,2,3].includes(row.step)&&index(row.pick,4)&&time(row.at)}));
     if('pick' in t)check(t.step>0&&index(t.pick,4));
@@ -397,6 +426,11 @@
    for(const a of r.results){answer(a,a,itemSize(r.k,a),true);spent.push(a.family)}
   }
   if(s.book!==null){check(!attempts.has(s.book.k));book(s.book,spent)}
+  if(s.heldBook){
+   check(s.book===null&&s.heldBook.outside&&!attempts.has(s.heldBook.k));
+   book(s.heldBook,spent);
+  }
+  if((s.book||s.heldBook)?.k==='D5'||attempts.has('D5'))check(s.runs.some(r=>r.k==='D'&&r.results.length===3));
   check(unique(spent)&&same(spent,s.spent));
   const passed=new Set(),used=new Set(spent);
   for(const e of s.history){

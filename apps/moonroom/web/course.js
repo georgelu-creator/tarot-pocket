@@ -1,6 +1,6 @@
 'use strict';
 /* The path records visits and practice conditions. Unfinished choices stay inside the mounted lesson. */
-window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,progress,save,bridge,roleNotes})=>{
+window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,progress,save,bridge,roleNotes,suits,numbers})=>{
 
   const {chapters,why}=window.Curriculum, labs=window.SpreadLessons;
   const cards=chapters.flatMap(c=>c.ids);
@@ -32,17 +32,7 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
   const chapter=k=>chapters.find(c=>c.ids.includes(k));
   const link=(k,txt)=>primary('route',txt||title(k),k);
   const part=k=>blocks.findIndex(b=>b[2].includes(k));
-  function hero(k){
-    const art=cards.includes(k)?k:({duo:'p08',eights:'w08',turn:'p08',roles:'w08',ask:'m00'})[k]||'c05';
-    const badge=k==='begin'?'零基础 · 第一课':part(k)<0?'拓展精读':'第 '+(part(k)+1)+' 站 · '+blocks[part(k)][0];
-    const side=['w08','m00','p08'].filter(x=>x!==art);
-    return `<article class="study-hero route-hero"><div><small>${badge}</small>
-      <h2>${k==='begin'?'从看图到解牌阵':title(k)}</h2>
-      <p>${esc(goal(k))}</p>${link(k,k==='begin'?'从零开始':cards.includes(k)?'开始观察':'继续学习')}</div>
-      <div class="route-deck" aria-hidden="true">${face(side[0])}${face(side[1])}${face(art)}</div></article>`;
-  }
-  const path=window.ChapterPath({blocks,stages,done,next:nextGuide,record,title,button,icon,face,esc,progress,dueNow,primary,more});
-  const map=()=>path.map()+(!nextGuide()?after():'');
+  const path=window.ChapterPath({blocks,stages,done,next:nextGuide,record,title,button,icon,face,esc,progress,dueNow,primary,more,notes});
   function onward(){
     return primary('campus','继续今天课程','today');
   }
@@ -427,17 +417,19 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
       button('guideOpen','<span><small>一起试读</small>'+esc(heading(k))+'</span>'+icon('arrow'),'guide-opener',k,'aria-expanded="false"')+
       '<div hidden></div></section>';
   }
-  function basics(i){
-    const k=primer[i];
-    return `<div class="study-head">${button('journey',icon('back')+'旅程','study-link')}<h1>初学指南</h1><small>${i+1} / ${primer.length}</small></div>
-      <div class="course-page">
-        <small>随时查阅，课程会留在上次学到的地方。</small><details class="guide-index"><summary>按问题找练习 ${icon('arrow')}</summary>
-          ${primer.map((key,j)=>button('basic',esc(heading(key)),'guide-topic',j,j===i?'aria-current="step"':'')).join('')}
-        </details>
-        <h2>${esc(heading(k))}</h2>
-        <section class="read-clinic guide-full" data-guide="${k}"><div></div></section>
-        ${i+1<primer.length?primary('basic','接着看 · '+heading(primer[i+1]),i+1):primary('campus','继续今天课程','today')}
-        <div class="study-foot">${i?button('basic','上一题','study-link',i-1):''}${button('journey','回到学习旅程','study-link')}</div></div>`;
+  // Each reading belongs to the topic where its final example becomes
+  // available. No separate syllabus or advancement counter.
+  function notes(i){
+    const keys=primer.filter(k=>{
+      if(!guideRows[k]||window.CoursePractice.some(t=>t.units.includes(k)))return false;
+      const last=Math.max(0,...guideRows[k][1].map(id=>chapters.indexOf(chapter(id))));
+      return i===(k==='history'?0:last);
+    });
+    const cards=chapters[i].ids.filter(k=>k[0]!=='m');
+    const roots=[...new Set(cards.flatMap(id=>[suits[id[0]],numbers[+id.slice(1)]]))].filter(Boolean);
+    const base=roots.length?'<details class="topic-notes" data-structure><summary>本课牌名怎么拆</summary>'+
+      roots.map(line=>'<p>'+esc(line)+'</p>').join('')+'</details>':'';
+    return base+(keys.length?'<details class="topic-notes"><summary>本课试读 · '+keys.length+' 题</summary>'+keys.map(opener).join('')+'</details>':'');
   }
   function teach(box){
     const k=box.dataset.guide;
@@ -450,7 +442,7 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
       <div class="guide-practice"></div>`;
     const practice=node.querySelector('.guide-practice');
     // These coached variations can be replayed freely. Only existing independent
-    // exercises can earn credit. No answers or progress are written here.
+    // exercises can earn credit. A single-card judgment is assisted practice.
     let queue=shuffled(cases),round=0,order;
     function present(){
       const [scene]=queue[round];
@@ -470,6 +462,11 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
       }else if(action==='guidePick'){
         const [,correct,...why]=queue[round],chosen=order[Number(control.dataset.value)];
         const ok=chosen===correct;
+        if(art.length===1&&k!=='history'){
+          const id=art[0],family='note-'+k+'-'+cases.indexOf(queue[round]);
+          if(!window.CourseLine.rehearse({source:'topic',ids:[id],family,side:k==='turn'?'r':'u',
+            skill:k==='turn'?4:5,ok,retry:false}))return;
+        }
         for(const answer of practice.querySelectorAll('.guide-answer')){
           answer.setAttribute('aria-pressed',String(answer===control));
           answer.classList.toggle('missed',!ok&&answer===control);
@@ -503,7 +500,9 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
       opener.scrollIntoView({block:content.hidden?'nearest':'start'});
     }else sessions.get(box)?.(action,control);
   }
-  const guide={primer,subject,opener,basics,teach,click:guideClick};
+  // The history note asks only about dates supplied in the text. Its
+  // illustration is not a card-identification task and earns no credit.
+  const guide={opener,click:guideClick,requires:k=>k==='history'?[]:guideRows[k]?.[1]||[]};
   const spots=[
     [22,84,'地上的倒杯','三只杯横在地上，旁边有红色和绿色的痕迹。'],
     [78,83,'还立着的杯子','两只杯都立着，杯口朝上。'],
@@ -615,7 +614,7 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
       ['过度打磨','改细线耽误交稿','反复改一条线挤掉了查错的时间，打磨开始妨碍交稿。']
     ]
   };
-  function mount({show,open,root,onward}){
+  function mount({show,open,root,onward,prepare}){
     let key='',step=0,selection=-1,choices=[],aided=false,lab,caseNo=-1,flipped=false,revision=-1,mark='',repeat=false;
     let revealed=new Set(),paused=false,decision=-1,swap=0,rethink='';
     const act=(text,to=step+1)=>primary('advance',text,to);
@@ -626,7 +625,7 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
         roles:'试着用权杖八解释一件事',lead:'按牌位，自己把三句话连起来'
       })[key]);
       const end=blocks[part(key)][2].at(-1)===key,missing=end&&path.missing(part(key));
-      const trial=missing?'章末练习前，先学「'+esc(title(missing))+'」':icon('practice')+'章末测试 · 换个故事试一试';
+      const trial=missing?'合读练习前，先学「'+esc(title(missing))+'」':icon('practice')+'情境辨析 · 换个故事试一试';
       return (end?button('finishTrial',trial+icon('arrow'),'chapter-invite'):'')+
         finish(key==='lead'?'换一组牌，一起试读':'完成练习，继续今天课程');
     };
@@ -957,6 +956,13 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
       quiz.leave();
       if(cards.includes(k))return open(k);
       if(!Object.hasOwn(names,k))return onward();
+      const pool=cards.filter(learned);
+      const fresh=labs.findIndex((_,i)=>i>=2&&!progress.seen.includes(i));
+      const selected=k==='lead'?0:k==='together'?1:fresh>=2?fresh:progress.seen[0];
+      const fixed={begin:['c05'],duo:['c05','p08'],eights:['p08','w08'],roles:['w08'],turn:['p08'],ask:['w08']};
+      const required=['lead','together','solo'].includes(k)?labs[selected].ids:
+       k==='practice'&&pool.length<3?cards.filter(id=>!learned(id)).slice(0,3-pool.length):fixed[k]||[];
+      if(prepare&&window.CourseLine.missing(required,learned).length)return prepare({kind:'unit',ref:k,cards:required});
       if(k==='practice'&&cards.filter(learned).length<3){
         const missing=3-cards.filter(learned).length;
         return show(page(k,panel('还差 '+missing+' 张','本项随机组合已经初识的三张牌。可以先看固定示范，或再学一张。')+
@@ -982,8 +988,7 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
       }
       if(active()){
         repeat=!newCase();
-        const unseen=labs.findIndex((_,i)=>i>=2&&!progress.seen.includes(i));
-        caseNo=k==='lead'?0:k==='together'?1:unseen>=2?unseen:progress.seen[0];
+        caseNo=selected;
         lab=k==='practice'?randomLab():labs[caseNo];
       }
       render();
@@ -1049,5 +1054,5 @@ window.CreateCourse=({label,face,button,primary,icon,esc,learned,record,dueNow,p
     }
     return {begin,click,attempt:quiz.start,pause(){quiz.leave();pause()},leave(){quiz.leave();key='';choices=[];lab=null;paused=false}};
   }
-  return {guide,mount,map,path,expansion:path.expansion,hero,onward,next:more,more,goal,title,chapter,stages,blocks,cards};
+  return {guide,mount,path,expansion:path.expansion,title,chapter,blocks,cards};
 };

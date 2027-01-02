@@ -4,7 +4,73 @@ const casesD=[
  ['少年宫合唱团刚换排练厅，有老成员失落，新成员又怕跟不上。下次排练只有四十分钟。','c05','s08','m14'],
  ['社区花圃多年靠一位志愿者照管。他要搬家了，三位邻居愿意帮忙，却还没有排值班表。','w10','p04','p06']
 ];
-const rubricLabels=['核心义与方向','可见画面依据','情境与位置','三牌之间的逻辑','边界与可选行动'];
+// The original three cases are immutable. All five new cases are held
+// out, including the unpositioned one. Only an archived D unlocks D5.
+const appliedHands=[
+ ['河道巡查小组这周有两次临时加班。小岑还替同事顶了夜班，周六要不要再带新人出发？',
+  ['p02','s04r'],'先讲处境，再用第二张回应。提出出发前需要核对的一件事。',
+  '看两枚币如何周转，再看休息能否真正恢复。坚持或暂缓，都要交代排班和体力的依据。'],
+ ['地方电台只剩一个播音室，直播与录播团队刚开始共用。两边的交班记录对不上。下一次碰面怎样谈？',
+  ['w08r','s06','c02'],'三张无指定位置。用一个画面联想串起另外两张，说明可以试什么、还得问什么。',
+  '可以从两人相对举杯开始谈交接，再用飞杖与渡船检视节奏和过渡期。不要擅自为三张牌规定时间顺序。'],
+ ['字幕组正在合译一部纪录片。已经统一了术语，导演却说对白失去了各人的口气。接下来的一场戏怎样试译？',
+  ['p03','c07r','s13'],'分别说明现状、阻碍和建议。逆位放在阻碍上，怎样改变你对第二张的判断？',
+  '共同标准帮助合作，也可能过早收窄表达。可比较一段不同语气的译稿，再说明哪些用词不能随意更换。'],
+ ['社区剧场只够排一部新戏。方案 A 是邀请青年导演从零创作，方案 B 是修改一部有演出记录的旧作。六周后要试演，如何比较？',
+  ['m14','w11','s08r','w10','p07'],'把每条路线的当前发展和趋势连起来。比较两边各要承担的代价，给出会改变建议的条件。',
+  '让节制把资源约束放在中心。把侍从与十杖连成一条线；另一边从束缚变化看到等待评估。趋势不能替剧场决定排期。'],
+ ['旧街区互助厨房要不要恢复夜间供餐？过去由熟人轮值，停办前发生过一次公开争执。发起人希望新搬来的邻居也能参与。',
+  ['p06','p04r','m17','c06','s03','w03','s09','c03r','m18','m20'],'先读中心与阻力，连起基础、过去和趋势，再区分发起人的态度、外界和担忧。覆盖十个位置，用两处相互制约的证据提出一次可核实的行动。',
+  '先看分配和资源流动，再比较过去的熟人温情与新成员能否真正参与。区分发起人的失眠与外界信息，不能据此断定有人被排斥。用一次小范围试供和回访检验读法。']
+];
+function openTask(it){
+ const j=it.n-3;
+ if(j>=0){
+  const [story,cards,ask,guide]=appliedHands[j];
+  return {story,cards,ask,guide,index:j,layout:tableCases[j],free:j===1};
+ }
+ const [story,...cards]=casesD[it.n];
+ return {story,cards,index:2,layout:tableCases[2],free:false,ask:'请结合三处图像提出解读、串起位置，并说明不能确定什么。'};
+}
+function openBoard(q){
+ const {grid:cells,title,positions}=q.layout,cols=Math.max(...cells.map(x=>x[0]));
+ const rows=q.cards.map((c,j)=>{
+  const side=c.endsWith('r')?'r':'u',pos=q.free?'第 '+(j+1)+' 张':positions[j];
+  return '<div style="min-width:0;grid-column:'+cells[j][0]+';grid-row:'+cells[j][1]+'"><img width="72" height="120" style="max-width:100%;height:auto;'+(side==='r'?'transform:rotate(180deg)':'')+'" src="assets/cards/'+c.slice(0,3)+'.webp" alt="'+label(c.slice(0,3))+'"><small style="display:block">'+pos+' · '+sideName(side)+'</small></div>';
+ });
+ return note(q.story)+'<h2>'+title+'</h2><div style="display:grid;grid-template-columns:repeat('+cols+',minmax(0,1fr));gap:5px;text-align:center">'+rows.join('')+'</div>'+
+  list('放大各张牌',q.cards.map((c,i)=>'<p>'+(q.free?'第 '+(i+1)+' 张':positions[i])+' · '+label(c.slice(0,3))+'</p>'+art(c.slice(0,3),c.endsWith('r')?'r':'u')).join(''));
+}
+function topicSide(id){
+ const group=chapters.find(t=>t.ids.includes(id)).ids;
+ return group.indexOf(id)%2?'r':'u';
+}
+function stageSide(id,stage){
+ const node=window.CourseLine.nodes[id],first=stage===node.stage;
+ const prev=run('T'+node.topic)?.results.find(x=>x.kind==='recall'&&x.id===id);
+ const mirror=(prev?.d||topicSide(id))==='u'?'r':'u';
+ if(first)return mirror;
+ const errors=Object.values(s.mistakes).filter(x=>x.id===id&&[1,4,5].includes(x.skill)).sort((a,b)=>b.at-a.at);
+ if(errors.length)return errors[0].side;
+ const sides=s.runs.flatMap(x=>x.results.filter(r=>r.id===id&&r.kind==='recall'&&r.terms?.some(Boolean)&&!r.assisted&&!r.outside).map(r=>r.d));
+ const balance=sides.filter(d=>d==='u').length*2-sides.length;
+ return balance?(balance>0?'r':'u'):(stage-node.stage)%2?topicSide(id):mirror;
+}
+// Old papers retain their original scenario, evidence and marks. New
+// administrations keep the same family, so an exposed item cannot return.
+const distinctScenes={
+ 'w12/1':['植物园想让盲人游客也能逛香草区。志愿者刚想到把气味做成路线，便带着第一版嗅闻盒去找人试用。要表现促使他动身的那个新念头，选哪处？','杖端的嫩叶是刚萌生的点子，马匹的动作则表现他已经出发。试用结果尚未得知。'],
+ 'm15/4':['他总以为晚餐只能参加推销会才能领。今天他第一次拿了餐券就走，门口也没人拦。哪处最能说明他用上了原有的离开余地？','松开的颈圈容得下抽身的动作。领餐后离开是一次具体尝试，不能推出往后再也不会受影响。'],
+ 'w08/3':['货轮已经看得清引航员手中的旗子，最后一段航道却还没走完。要表示快要抵达和已经靠岸之间的差别，该看哪里？','最低的杖接近地面却还在空中。目的地在眼前，最后一步仍未完成。'],
+ 'w13/0':['周五闭馆前，她把练了几个月的口琴曲吹给最后一排听，又把副歌改成大家都能跟着哼的一段。哪处细节能表达她愿意把喜欢的事传出去？','花面朝外，像把音乐送到听众面前。能跟着哼，仍由每个人自己选择。'],
+ 's03/2':['他删掉家里那段语音的开头与结尾，只留下父亲说“你从来没有帮过忙”的那一秒。要表现话落下那一刻的冲击，用哪处画面？','剑穿过红心，可以对应听到这句话的瞬间。它说明话的分量，不能证明父亲概括得对。'],
+ 'w14/3':['守林员退休多年，山道冲毁后，两支素有分歧的巡护队都愿意由他主持会面。哪处纹样能说明大家为什么认他这个人？','狮子在座椅靠背上，像多年积累的威信。愿意坐到一起，还不等于谈成修路方案。'],
+ 'm18/3':['排练结束，他没跟大家去吃夜宵，而是在空舞台又站了一会儿。那一刻他第一次想到，自己也许愿意从幕后走到台前。用哪处图像表现这个刚出现的念头？','水中生物只露出一部分，适合表示一个念头才进入意识。站上舞台试一试与决定转行仍有距离。']
+};
+const caseAt=it=>{
+ const row=bank[it.id].cases[it.n],scene=distinctScenes[it.id+'/'+it.n];
+ return it.recast&&scene?[row[0],...scene]:row;
+};
 const fixedC=[
  ['w01','图中手握的东西刚冒新芽。若把它读成尝试的冲动，对应哪个元素？','火','木杖上的新芽可联想到起意、行动。'],
  ['w08','八件物体同时穿过晴空。课程用哪种元素连接它们的速度和行动性？','火','飞行的物件是权杖，天空在这里是背景。'],
@@ -31,12 +97,135 @@ const fixedC=[
  ['s10','工作室已退租，钥匙交还。有人想在别处重开，还没找到场地。哪处图像适合谈仍未落实的转机？','远处天际的亮色','远处透亮，近处的结束仍不能抹掉。','背上密集的剑','倒在地上的人'],
  ['p05','两个人一起赶夜路，活动室亮着灯，却不知道能不能进去。哪处图像支持附近可能有资源？','透出亮光的窗户','光提示可以询问，不能证明一定开放。','两个人的衣着','夜里落下的雪']
 ];
+// The item number is also its immutable scoring edition. Never present
+// a different prompt to an already saved sheet or regrade a prior answer.
+const appliedC=[
+ ["w01","窑炉才点着，师傅却说这批器物已经烧成。按花色的元素，怎样纠正这句话？","火已点起，试烧刚开始","新芽只显示有了动能，成品还需要时间。","土已成形，可以交货","风已定向，规格敲定","水已交融，合作成熟"],
+ ["w08","空中有风，远处有水。若给这张牌配音，哪种节奏更合主符号的元素和运动方向？","火线传递，连续推进","杖属火，多根杖同向飞行，适合表现接连推进。","风向多变，反复辩论","水面回旋，重温感受","土层沉积，缓慢成形"],
+ ["c02","修复壁画时，两只器皿的颜色被换成了红色。要保留原花色的元素与相互性，旁白怎么写？","水在两人间流动，彼此回应","颜色不决定花色，两只杯的相对关系提示情感交流。","火从高处点燃，共同出发","风把约定写清，划定职责","土把财物交接，核清数额"],
+ ["c08","有人把登山者当作追逐成绩的主角。回看被留下的花色，哪种提问更贴近这次出走？","水 · 什么已不能满足内心","离开的是杯阵，山路提供方向，问题仍指向情感满足。","土 · 哪笔投入接近收成","火 · 如何加快赶路速度","风 · 怎样证明论点成立"],
+ ["s03","雨声很响，导演想让它独占画面。若保留刺穿中心的主符号，哪种冲突更贴花色与元素？","风 · 一句评语戳中了痛处","花色由剑指明。说话和判断能造成切身的痛。","水 · 两人相互承接情绪","土 · 周转资金暂时不足","火 · 两队争夺出场次序"],
+ ["s06","渡船要重新装货，哪项改动会删掉本牌花色的主要依据？","卸下剑，失去风的标记","水域是环境，随船的剑才是识别花色的物件。","收起篙，失去火的标记","移走包裹，失去土的标记","擦去水纹，失去水的标记"],
+ ["p07","农场主想用这幅图解释该不该再等一季。哪项记录最能检验本花色元素关注的事情？","土 · 比对工时与实际收成","带星的币指向可盘点的投入和产出，不能由画面断定来季丰歉。","水 · 比对家人对土地的感情","火 · 比对试种新品的热情","风 · 比对两种宣传的论点"],
+ ["p02","海报只保留前景，背景的波浪被遮住了。哪组记录仍能从人物调度的花色得到支持？","土 · 两笔开支的先后安排","两枚币交替转动，资源调配的证据还在。","水 · 两段关系的亲疏变化","风 · 两份论证的逻辑矛盾","火 · 两支队伍的竞争意愿"],
+ ["m01","小剧团借到了灯具、布景和排练场。若要演出这张牌的原型，下一个镜头是什么？","导演用现有道具做出试演","上下相接的动作和桌上的器物，把意念落实成操作。","导演闭门等候新的理解","评委按规则给成片打分"],
+ ["m08","驯养员要让受惊的动物靠近检查台。哪种处理能同时保留人物和野兽各自的力量？","稳定自己的呼吸，逐步引导","接触狮口而无武器，强调有自制力的温和引导。","用围栏分区，明确场地规则","远离现场，独自搜集线索"],
+ ["m12","调解暂时无进展。怎样让暂停发生这张大牌特别强调的变化？","互换立场，替对方讲述经历","倒悬与光圈把暂停和换视角连起来。","汇总证词，按比例分摊损失","试调预算，平衡两类开支"],
+ ["m21","课程最后一天，哪项作业更像画中花环与四角合在一起的含义？","把各组作品编成完整展览","环形和四角提示整合与收尾。","抽一个陌生题目即兴出发","听取召集决定是否要加入"],
+ ["p08","展板把工匠手边正在刻的那枚裁掉了，右侧和脚边都还在。要复原数字与练习的关系，应怎样补图？","补正在做的一枚，连成八枚","六枚列在一侧，脚边一枚，手边正在制作的一枚使总数为八，过程与成品同时可见。","补两枚已完工的，连成九枚","保留七枚，把空处当作停工","只留右边六枚，强调交付"],
+ ["c05","舞台上用四只杯复原这张牌。三只已倒，身后只有一只立着。怎样修正才能保住原牌的数量和未尽资源？","身后再立一只，形成三倒两立","总数为五，补回的是仍可使用的部分，不能把它算进已失去的三只。","身前再倒一只，形成四倒一立","扶起一只倒杯，形成两倒两立","撤去身后那只，留下三只倒杯"],
+ ["s11","画面只剩年轻人、剑与风动的衣角。若要把他改画成同花色下一阶，应作哪种变动？","让侍从骑马上前，变为骑士","立姿持剑、警觉观察对应侍从，接着才到骑乘行动的骑士。","让骑士坐上王座，变为王后","让王后改持令牌，变为国王","让国王下马观察，变为侍从"],
+ ["p12","演员误把这张牌演成站着研究样品的侍从。保留币和谨慎气质，哪处改动能纠正阶位？","跨上停稳的马，演骑士","骑士的身份来自骑乘，马停下不代表退回侍从。","转向田野端坐，演王后","坐上石座发令，演国王","低头检查样品，演侍从"],
+ ["w10","一位照护者把夜班交给亲属后，终于能休息，仍负责白天。哪条观察支持逆位的减负读法？","负担已分摊，责任仍有保留","夜班确实换了人，既有卸重又没有完全撒手。","工作换了名字，负荷仍相同","退出所有照护，责任已转出"],
+ ["c04","读书会连发几次书单都没回应，这次她问能否旁听十分钟。现在能读到哪一步？","从封闭转向试探性接触","询问是开放的迹象，不能把试探直接读成决定。","从犹豫转向固定参加","从接触转向主动回避"],
+ ["s02","负责人已经有两份完整报价，却把比价会第三次撤出日程。哪项细节支持逆位的僵持加深？","有可用信息仍回避比较","主动撤会使选择继续停滞，缺的并非第三份报价。","新报价改变了原先偏好","双方已经同意折中方案"],
+ ["p04","器材室开放了两台相机外借，保留押金和归还日期。哪种逆位变化有实际依据？","从独占转向有限共享","借出是松动，押金与归期仍保留管理边界。","失去对器材去向的控制","把外借权重新收回内部"],
+ ["w03","戏剧节的邀请已发到外地。若把等待回函这件事画成“看向已离开手边的行动”，应保留哪处？","水面上远行的船","船离开岸边，对应已送出的行动，还不能证明对方接受。","脚下所站的高地","握在手边的木杖"],
+ ["c06","多年后邻居把旧院里的花送给故人。哪个细节能把念旧和此刻的赠予同时画出来？","递向另一人的花杯","杯里的花与递出的动作同时在场，单看旧院没有此刻的交换。","围住院子的屋墙","远处离去的人影"],
+ ["s10","展厅已经封场，后续场地仍在洽谈。海报想画出未来可能有变化，哪处最适合留作微弱的希望？","地平线上的亮色","亮色在远方，表示有转机的余地，不能说明新场地已定。","贴近地面的人物","密集落下的宝剑"],
+ ["p05","风雪夜里，临时住所的门还没试过。哪处能支持“可以去问问”，又不足以保证会被接纳？","透出灯光的窗户","窗光说明附近有可询问之处，画中没有获准进入的证据。","互相跟随的脚步","厚重凌乱的衣服"]
+];
+const stageProblems=[
+ ["w04","戏班要拍下众人一起庆祝落成的时刻。保留哪个构图，才能看出行动有了安稳的落脚处？","四根杖围出迎宾的场地","四提供支撑，杖的行动有了阶段性的落点。","六根杖迎接凯旋的骑手","三根杖陪人远望海上的船","两根杖分列城墙的两端"],
+ ["s01","法官在争辩前写下第一条判断标准。哪组结构线索能解释“先立一个清楚的判断”？","一把剑，风的起点","一表示起始，剑与风常指思辨。","一只杯，水的起点","一枚币，土的起点","一根杖，火的起点"],
+ ["c03","合唱团演出后，三位成员相约庆祝。换掉哪个部分会使这幅图从分享喜悦转为共同施工？","把三只杯换成三枚币","保留三人的协同，花色从感受转向实作。","把三只杯换成三把剑","把三只杯换成三根杖","把三只杯换成两只杯"],
+ ["p06","捐助人要检视实物分配是否均衡。看图时哪项能同时说明花色与数量？","六枚币，资源如何流动","实物的给与和接受由星币与分配动作支撑。","六把剑，判断如何过渡","六只杯，记忆如何传递","六根杖，赞誉如何出现"],
+ ["s12","信使还在拼命赶路。若让他停下来主持评议，又保留原花色，哪条改编最直接？","持剑骑士改为持剑国王","坐骑承载疾行，国王承担裁断，同为宝剑。","持剑骑士改为权杖国王","持剑侍从改为持剑骑士","持剑王后改为圣杯王后"],
+ ["p13","把画中人物变成同阶、通过倾听与情感容纳来照料他人的角色。应怎样换牌？","星币王后换成圣杯王后","保留王后的内在照料，物质滋养改为水的情感承接。","星币王后换成星币骑士","星币王后换成宝剑王后","星币王后换成圣杯国王"],
+ ["m11","故事从冲突走向审视责任。这张大牌所在的叙事段，哪一站也在同一段？","倒吊人 · 换个角度再看","本课把 VIII 至 XIV 放在调整与考验一段，XI 与 XII 相邻。","战车 · 确定前进方向","审判 · 回应新的召唤"],
+ ["m17","要把星星放回课程的大牌故事中，哪两站正好夹住这次重建信心的时刻？","高塔和月亮之间","XVI 之后是 XVII，再到 XVIII，信心和不确定可以先后出现。","隐士和正义之间","月亮和审判之间"]
+];
+const topicProblems={
+ c05:[2,"馆藏录音修复时，六秒磁带已经化成粉。哪处痕迹最适合解释为什么这六秒只能标记缺失？"],
+ p08:[0,"老师想知道新学徒的刀法有没有越来越稳。只留最近一件看不出来，画里哪一处提供了比对条件？"],
+ w08:[3,"冲线裁判已抬手，电子计时板还没亮。看哪一处，能区分“眼看就到”和“已经落定”？"],
+ s03:[1,"一整页评语里，她只记得父亲也说过的那句“你做不到”。要突出那一下为什么格外疼，选哪一处？"],
+ m00:[2,"新来的船员还在说笑，同行的小伙伴已经拽他衣角了。暂不判断前方是否危险，哪里表现了这一下提醒？"],
+ w01:[1,"店里空出一个时段，几个人都提了想法，只有一人当场认领试办。画里什么动作对应认领？"],
+ c01:[3,"邻里互寄语音后，楼下多了孩子们自发办的故事会。要表现被关心以后萌发的事物，看哪里？"],
+ s01:[0,"这份旧地图一直被当作标准，直到一项测量推翻了它。哪一处适合表现对既有权威的突破？"],
+ p01:[3,"修路款到账，最难通行的那一段还要实地勘测。画里什么适合代指后面的难关？"],
+ w02:[1,"旅行社列了五条线路，他决定自己带队试走第六条。哪处更像他接下了开路的活？"],
+ w03:[0,"两年前寄出去的种子，今年第一次收到有人说发了芽。要表现努力仍有生命力，选哪处？"],
+ w04:[2,"老队员站在入口挥动手中的彩带，新成员这才敢进场。看哪里最能抓住欢迎的动作？"],
+ w06:[1,"领奖报道只给队长一个人加上了称号。哪一处能把荣誉归在这个人身上？"],
+ c02:[0,"他们谈的明明是天气，却同时感到气氛一下热了起来。哪处最能表现这种超出礼节的火热？"],
+ c03:[2,"伴奏刚到副歌，朋友们就跟着节拍旋转。若只画出跟拍的动作，应选哪里？"],
+ c06:[3,"老房子拆迁前，她带走的只有一缕平常的花香。想强调童年的单纯欢喜，应看哪里？"],
+ c09:[2,"藏家愿意让大家参观，却想把这份享受先留给自己。哪处姿势更适合这种保留？"],
+ c10:[0,"一家人搬去各自的新家，仍有每年相聚的共同心愿。画面上什么把分散的好事联成一体？"],
+ p02:[3,"当事人没有改预算，是上游运费时高时低。若只圈出外来的变化，选哪处？"],
+ p03:[1,"评委已经看过设计图，下一项要检查石匠现场能否把纹样刻出来。应追踪画中哪一处？"],
+ p06:[2,"一屋子人都来申请补贴，分配者此刻在关注谁？要判断注意落在哪个申请人身上，先看什么？"],
+ p04:[1,"他同意公开账目，但随身那笔周转金仍不肯交给别人。哪处最像把财物贴身护住？"],
+ p05:[3,"他们还没找到落脚处，先把仅有的干衣裹紧。只谈已经采取的自保动作，圈哪里？"],
+ p07:[0,"园主暂时不追加肥料，先研究今年的挂果情况。如果重点是评估者此刻的专注，应看哪里？"],
+ p09:[3,"她花了三周挑选刺绣图样，只为穿上自己喜欢的衣服。哪处比财物的多少更能体现审美？"],
+ p10:[1,"老字号要教下一辈记账，第一次有人主动想接过账册。若看接班一方的回应，选哪里？"],
+ w10:[0,"舞台调度要把结伴搬运改成独自承担。把哪处道具分给其他演员，画面的重担就会明显减轻？"],
+ w05:[2,"乐手的分歧来自各自的流派。暂不看争执动作，画里哪些外观差别可以表现各自的背景？"],
+ w07:[1,"电话、门铃和警报同一刻响起。要说明难题是一齐从外面涌来的，哪处最贴切？"],
+ w09:[0,"比赛才开始，他以前受的伤就隐隐作痛。只找过往付出在身体上留下的证据，选哪里？"],
+ s05:[2,"一名谈判者不再参与竞价。暂不判断输赢，哪件留在身后的东西能代表他放弃了角逐？"],
+ s07:[3,"记者没在辩论台上争论，趁换场先离开会场。哪一处最能说明他走的方向？"],
+ c04:[2,"同事把新样递过来，他说现在不想接。哪一处只说明此刻的姿势，不能据此说永远拒绝？"],
+ c07:[0,"邀请函有一个亮眼的项目，主办单位和内容却都保密。哪处同时有吸引力和遮掩？"],
+ s02:[3,"两个部门都想调他走，他决定本周先留在原岗位。哪处更能表示他暂时维持原处？"],
+ s08:[1,"她已想好办法，但合同限定她不能直接发出指令。画中哪处对应动手受到的实际限制？"],
+ s09:[2,"插画师想表现心事挤掉了休息，准备裁去画面下半部。裁掉哪个细节会让观众很难看出他刚离开睡姿？"],
+ s04:[1,"排练暂停，指挥把注意放回一次呼吸。要借用一个主动收束心神的手势，选哪处？"],
+ s06:[3,"船的路线还会变，但新住处的大概位置已经能辨认了。看哪里支持下一站初露轮廓？"],
+ c08:[0,"她确定要离开现在的社团，还说不准下一个去处。天上哪个细节能表现清晰和模糊共存？"],
+ s10:[3,"纠纷刚告一段落，调解员只说接下来也许能平静几天。哪一片背景适合谈平复而非重新开始？"],
+ w11:[1,"大家都想知道新天线能做什么。要表现人物追着新发现看的神态，选哪里？"],
+ c11:[0,"他本来要画一组静物，却发现准备用作道具的容器里有个小生命正和他对望。哪个局部让静物变成了一次相遇？"],
+ s11:[2,"记者的警觉来自周围局势不断翻动。若用天气而非人物来表现变化，选哪处？"],
+ p11:[1,"喧闹的展厅里，实习生看一枚样章看得忘记了时间。人物哪处神态能表现这种专注？"],
+ p12:[0,"接班人答应亲自把修复件送到库房。画里哪样东西适合代表他接下的具体托付？"],
+ c12:[2,"他愿意去道歉，又怕步子太急惊动对方。坐骑哪个动作最能表现收着力气接近？"],
+ w12:[3,"勘探员很兴奋，但从未走过这片地貌。远处哪一处能说明新环境还要适应？"],
+ s12:[2,"会还没散，他已赶着去宣布方案。要表现行动冲得太快，画里哪一步最明显？"],
+ s13:[0,"她问完关键问题就停住，等证人自己说完。用哪一处手势能把发言机会让回去？"],
+ c13:[3,"热线员认真听完哭诉，却不替来电者做决定。画里哪两种东西接触又各有界线？"],
+ w13:[1,"这位负责人已经做了十年，仍坚持每季试一种新做法。手边什么最像仍能继续萌发的动力？"],
+ p13:[2,"她把阅读角布置成一年四季都适合孩子安坐的地方。若用头顶的环境表现长期照料，选哪处？"],
+ p14:[1,"仓库有足够物资，但要等有权限的人决定怎么调度。哪件手持物适合指向调配权？"],
+ w14:[3,"开会时负责人注意到角落里传来轻响。若表现大局之外也有小动静，画里该往哪看？"],
+ c14:[0,"一位同事还没说完，他就表示愿意继续听。手中哪个容器的状态更贴近这份接纳？"],
+ s14:[3,"同一位仲裁员在听完新证词后改变了判断。座椅上哪种纹样适合表现观点也能蜕变？"],
+ m01:[1,"每次演完小戏，观众的提问又成了下一场的素材。头顶哪种形状接得上这个往复过程？"],
+ m02:[0,"两位口述者对同一天有相反记忆，档案员把两份证词并列保留。背景哪处最合适？"],
+ m03:[2,"一片试验田要持续灌溉才能长起来。题目要找供给的来源，而非成熟的作物，看哪里？"],
+ m04:[1,"协调人听完各方意见后拍板排期。要突出亲自行使决定权的动作，选哪处？"],
+ m05:[0,"毕业典礼上，老师用大家都认得的手势送出祝福。画中哪一个动作对应这种传递？"],
+ m06:[2,"两个专业都合适，真正让他心里发热的却只有一个。若看枝头的象征，哪处能表示这股渴望？"],
+ m07:[3,"第一次独自外派后，她开始看见家乡之外的世界。若要指出已经离开的熟悉范围，圈哪里？"],
+ m08:[2,"面对紧张的动物，她用柔软的引导带慢慢建立联系。哪处像把人和动物温和连起来的线？"],
+ m09:[0,"维修员面对整座停电的剧场，只能先查近处的线路。哪处能同时提醒我们看得见和看得有限？"],
+ m10:[3,"团队每周换岗，却一直保留同一本交接手册。四角的哪个细节最适合当作稳定的参照？"],
+ m11:[1,"面试时两人背景不同，评委决定使用相同标准。哪一处能同时容纳分量不同的两方？"],
+ m12:[2,"排练时导演刻意不比画动作，让演员自己摸索。画里哪处能象征暂时放下亲手干预？"],
+ m13:[1,"原来的头衔不再能让他优先入场。哪里能看出象征身份的东西已经脱离原来的位置？"],
+ m14:[3,"社团把训练量和休息调匀以后，新人渐渐有了起色。岸边哪处生命迹象适合比喻这种结果？"],
+ m15:[0,"两家看似互相独立的店，其实都受制于同一份独家合同。画面上哪里能把两方的牵制追到一处？"],
+ m16:[3,"突变发生后，负责人再也左右不了自己的去向。若只看人的身体状态，哪处显示失去掌控？"],
+ m17:[1,"讨论陷入细枝末节，她决定离开桌边，站远些看全局。画里哪个小生命换了一个更高的视点？"],
+ m18:[0,"夜行人把一块模糊的亮斑看成了熟人的脸。哪处最适合讨论形状与想象如何叠在一起？"],
+ m19:[2,"第一次做出风筝的孩子笑着向大家展示。若找不用言语也能分享喜悦的表情和动作，圈哪处？"],
+ m20:[1,"名单上念到自己的名字，他起身示意愿意承担新工作。哪处表现听到之后的主动回应？"],
+ m21:[0,"纪录片的结尾回到了开头那条街，整段旅程这才合拢。哪个轮廓适合表现前后相接？"]
+};
+function transferQuestion(row,skill=3,side='u'){
+ const [id,prompt,key,why,...wrong]=row;
+ return {id,prompt,skill,side,answers:[key,...wrong].map(v=>[v,v===key,why])};
+}
 function cQuestion(i){
+ if(i>=24)return transferQuestion(appliedC[i-24],i<40?3:i<44?4:5,i>=40&&i<44?'r':'u');
  const [id,prompt,key,why,...wrong]=fixedC[i];
  const opts=i<8?['火','水','风','土']:[14,15].includes(i)?['侍从','骑士','王后','国王']:[key,...wrong];
  return {id,prompt,skill:i<16?3:i<20?4:5,side:i>=16&&i<20?'r':'u',answers:opts.map(v=>[v,v===key,why])};
 }
-const titles={I:'入学诊断',A:'A · 正位闭卷',B:'B · 逆位闭卷',C:'C · 结构与迁移',D:'D · 独立解阵'};
+const titles={I:'入学诊断',A:'A · 正位闭卷',B:'B · 逆位闭卷',C:'C · 结构与迁移',D:'D · 独立解阵',D5:'D · 补测五种布局'};
 const title=k=>titles[k]||({T:'主题小考 ',S:'阶段考 ',M:'换题补考 ',W:'第 7 天 ',L:'第 30 天 '}[k[0]]+(k[0]==='T'?+k.slice(1)+1:k.slice(1)));
 const run=k=>s.runs.find(r=>r.k===k);
 const reserveIndex=k=>({A:0,B:4,MA:1,MB:5,WA:2,WB:6,LA:3,LB:7})[k];
@@ -67,11 +256,13 @@ function waitUntil(k){
 }
 function allowed(k){
  if(waitUntil(k)>now())return false;
- if(run(k)||s.book)return false;
+ if(run(k)||s.book||s.heldBook)return false;
  if(k==='I')return true;
  if(k[0]==='T')return chapters[+k.slice(1)].ids.every(met);
  if(k[0]==='S')return chapters.slice(0,stageEnds[k[1]-1]).every(t=>t.ids.every(met));
+ if(k==='D5')return reliable()&&ids.every(met)&&run('D')?.results.length===3;
  if(k.length===2){
+  if(!ids.every(met))return false;
   const old=run(k[1]);if(!old)return false;
   if(k[0]==='M')return reliable()&&(!old.valid||old.results.some(r=>r.points!==3||!r.proof));
   const start=startDate(k[1]);
@@ -81,9 +272,16 @@ function allowed(k){
 }
 const reusedPortrait=(id,d)=>s.history.some(e=>e.id===id&&e.side===d&&e.skill===1&&e.family==='portrait/'+id+'/'+d&&(e.mode==='recall'||e.mode==='test'||e.valid));
 function exams(){
+ if(s.heldBook){
+  const b=s.heldBook,it=b.items[b.pos];
+  const cards=b.identify?it.names:paperCards(b,it);
+  if(needs('paper',b.k,cards))return;
+  s.book=b;delete s.heldBook;if(save())return paper();
+  return;
+ }
  if(s.book)return paused();
  const exam=k=>{
-  if(run(k))return btn('report',title(k)+'　查看报告',k);
+  if(run(k))return btn('report',title(k)+'　查看报告',k)+(k==='D'&&run(k).results.length===3?exam('D5'):'');
   const ready=allowed(k),until=waitUntil(k);
   const repeated=['A','B'].includes(k)?ids.filter(id=>reusedPortrait(id,k==='A'?'u':'r')).length:0;
   const showWait=until>now()&&ids.every(met)&&(k.length===1||run(k[1])&&(k[0]==='M'?run(k[1]).results.some(x=>x.points!==3||!x.proof):startDate(k[1])&&now()>=startDate(k[1])+(k[0]==='W'?7:30)*E.day));
@@ -91,12 +289,12 @@ function exams(){
    (showWait?note('刚看过相关内容。最早 '+new Date(until).toLocaleString('zh-CN')+' 可以独立作答。保留题还未使用。'):'');
  };
  draw(head('独立考试','从诊断到闭卷')+
- '<p>不确定从哪学？先用 6 张牌找起点。已经学过的内容可以直接测。</p>'+
+ '<p>不确定从哪学？先用 6 张牌找起点。诊断可以遇到新牌，不计掌握，也不解锁练习。已经学过的内容可以直接测。</p>'+
  exam('I')+note('可暂停。查阅牌库、牌阵说明、速查表或解读后，本卷后续作答只计练习。')+
  list('答题和计分说明','<p>可分次作答，交整卷前不揭答案。暂停后可退出考试页，保留题一经展示就不再用于新卷。打字只用于客观回忆和开放作答，跳过保留未测。</p>')+
  list('主题小考 · 完成本主题后开放',chapters.map((_,i)=>exam('T'+i)).join(''))+
- '<h2>阶段考</h2><p>累计 13、41、57、78 张。逐张回忆，另有结构与情境练习。</p>'+grid(stageEnds.map((_,i)=>exam('S'+(i+1))).join(''))+
- '<h2>期末</h2><p>完成 78 张初识后开放。A、B 各三场，每场 26 张。</p>'+list('补考与延迟卷怎么算','<p>首考、补考与延迟卷分开记录。看过答案或提示后，相关保留卷会等满 24 小时再开放。看过报告也会重新计时。只做辨认仍会使用这份试卷，回忆单列为未测。</p>')+link('home','回课程练习')+link('exams','刷新开放时间')+
+ '<h2>阶段考</h2><p>累计 13、41、57、78 张。正逆交错，首次阶段考换方向回忆。结构与情境抽测，未测项保留。</p>'+grid(stageEnds.map((_,i)=>exam('S'+(i+1))).join(''))+
+ '<h2>期末</h2><p>完成 78 张初识后开放。A、B 各三场，每场 26 张。D 卷从双牌到十牌，每种布局各一题，可逐题暂存。</p>'+list('补考与延迟卷怎么算','<p>首考、补考与延迟卷分开记录。看过答案或提示后，相关保留卷会等满 24 小时再开放。看过报告也会重新计时。只做辨认仍会使用这份试卷，回忆单列为未测。</p>')+link('home','回课程练习')+link('exams','刷新开放时间')+
  ['A','B','C','D'].map(exam).join('')+
  ['A','B'].map(k=>`<h2>${k} 卷后续</h2><p>${startDate(k)?(baseline(k)?'':'前两次时间异常，从恢复时重新等待。')+'7 日 '+stamp(startDate(k)+7*E.day)+' · 30 日 '+stamp(startDate(k)+30*E.day):'交卷后按真实时间开放。'}</p>`+['M','W','L'].map(n=>exam(n+k)).join('')).join(''),{current:'exams'});
 }
@@ -147,23 +345,23 @@ function makeItems(k){
  // Persist the focus, not an answer derived again on resume. Old
  // papers have n=-1 and keep the original marking for their whole life.
  const item=(id,d='u',kind='recall',n=-1)=>({id,d,kind,
-  n:kind==='topic'?E.shuffle([0,1,2,3])[0]:n});
- if(k==='D')return casesD.map((x,j)=>item(x[1],'u','open',j));
- if(k==='C')return E.shuffle(fixedC.map((x,j)=>item(x[0],cQuestion(j).side,'fixed',j)));
- if(k==='I')return E.shuffle(['c05','p08','w08','s03','m00','c02'].map((id,j)=>item(id,j%2?'r':'u')));
+  n:kind==='topic'?4+topicProblems[id][0]:n});
+ if(k==='D'||k==='D5')return appliedHands.map((x,j)=>item(x[1][0].slice(0,3),x[1][0].endsWith('r')?'r':'u','open',3+j));
+ if(k==='C')return E.shuffle(appliedC.map((x,j)=>item(x[0],cQuestion(24+j).side,'fixed',24+j)));
+ if(k==='I')return E.shuffle(['c05','p08','w08','s03','m00','c02'].map((id,j)=>item(id,j%2?'r':'u','recall',6)));
  if(k[0]==='T'){
   const group=chapters[+k.slice(1)].ids;
-  const old=E.shuffle(chapters.slice(0,+k.slice(1)).flatMap(t=>t.ids).filter(met)).slice(0,Math.min(2,12-2*group.length));
-  return [...E.shuffle(group.concat(old)).map(id=>item(id)),...E.shuffle(group).map(id=>item(id,'u','topic'))];
+  const old=E.shuffle(chapters.slice(0,+k.slice(1)).flatMap(t=>t.ids).filter(id=>met(id)&&!s.runs.some(r=>r.results.some(x=>x.id===id&&x.kind==='recall'&&x.n===5)))).slice(0,Math.min(2,12-2*group.length));
+  return [...E.shuffle(group.concat(old)).map(id=>group.includes(id)?item(id,topicSide(id),'recall',0):item(id,topicSide(id)==='u'?'r':'u','recall',5)),...E.shuffle(group).map(id=>item(id,'u','topic'))];
  }
  if(k[0]==='S'){
   const group=chapters.slice(0,stageEnds[k[1]-1]).flatMap(t=>t.ids);
   const scenes=stageScenes.slice((k[1]-1)*2,k[1]*2);
   const turns=E.shuffle(reversalScenes[k[1]-1]).slice(0,2);
-  const held=new Set([...scenes,...turns].map(row=>row[0]));
-  const structures=E.shuffle(group.filter(id=>!held.has(id))).slice(0,2);
-  return [...E.shuffle(group).map(id=>item(id)),
-   ...structures.flatMap((id,j)=>[item(id,'u','structure'),item(turns[j][0],'r','direction',turns[j][1])]),
+  const offset=(k[1]-1)*2;
+  const structures=stageProblems.slice(offset,offset+2).map(x=>x[0]);
+  return [...E.shuffle(group).map(id=>item(id,stageSide(id,Number(k[1])),'recall',Number(k[1]))),
+   ...structures.flatMap((id,j)=>[item(id,'u','structure',offset+j),item(turns[j][0],'r','direction',turns[j][1])]),
    ...scenes.map(([id],i)=>item(id,'r','situation',19+i))];
  }
  const n=reserveIndex(k);
@@ -173,9 +371,22 @@ function makeItems(k){
 function extraQuestion(it){
  if(it.kind==='situation'){
   const [id,prompt,keys,why]=stageScenes.find(row=>row[0]===it.id);
+  if(it.id==='m21'&&it.recast)return {prompt:'接力队跑过了四段山路，最后一棒却停在离起跑点几十米的岔路。逆位要说整条路线还没接起来，圈哪处？',skill:5,spots:keys,answers:keys.map((j,i)=>[pins(id)[j][2],!i,pins(id)[j][4]+' 外圈回到起点才闭合。四段都有人跑，不代表接力已经回到了出发处。'])};
   return {prompt,skill:5,spots:keys,answers:keys.map((j,i)=>[pins(id)[j][2],!i,pins(id)[j][4]+' '+why])};
  }
  if(it.kind==='fixed')return cQuestion(it.n);
+ if(it.kind==='topic'&&it.n>=4){
+  const [target,prompt]=topicProblems[it.id];
+  if(it.n!==target+4)throw Error('本题的图像依据与存档不符');
+  const points=pins(it.id);
+  return {prompt,skill:2,spots:[0,1,2,3],answers:points.map(([,,detail,,why],j)=>[detail,j===target,
+   why+(j===target?'':' 题目要找的是「'+points[target][3]+'」。')])};
+ }
+ if(it.kind==='structure'&&it.n>=0){
+  const problem=stageProblems[it.n];
+  if(problem[0]!==it.id)throw Error('阶段题与存档不符');
+  return transferQuestion(problem);
+ }
  if(it.kind==='structure'){
   const id=it.id,c=deck[id],major=id[0]==='m';
   const opts=major?['启程与尝试 0–VII','调整与考验 VIII–XIV','转化与整合 XV–XXI']:['火','风','水','土'];
@@ -192,17 +403,40 @@ function extraQuestion(it){
   return {prompt:it.kind==='topic'?'哪处画面最能支持「'+a[n][3]+'」？':'逆位时，要观察「'+a[n][3]+'」是否受阻，应先找哪处画面？',skill:it.kind==='topic'?2:4,spots:[0,1,2,3],answers:a.map((x,i)=>[x[2],i===n,x[4]])};
  }
 }
+// Only placement may present unfamiliar cards. A fallback recognition
+// question must be answerable within the same completed lessons.
+function paperCards(b,it){
+ // All members of a comparison must be known, including alternatives
+ // embedded in a stage task after importing a course without its v1 file.
+ if(it.kind==='open')return openTask(it).cards.slice();
+ if(it.kind==='structure'&&it.n>=0){
+  return [
+   ['w02','w03','w04','w06'],['s01','c01','p01','w01'],
+   ['c03','p03','s03','w03','c02'],['p06','s06','c06','w06'],
+   ['s12','s14','w14','s11','s13','c13'],['p13','c13','p12','s13','c14'],
+   ['m07','m11','m12','m14','m20'],['m09','m11','m16','m17','m18','m20']
+  ][it.n];
+ }
+ return [it.id];
+}
+function recognitionNames(id,k){
+ const pool=ids.filter(x=>x!==id&&(k==='I'||met(x)));
+ const near=E.shuffle(pool.filter(x=>x[0]===id[0]));
+ const rest=E.shuffle(pool.filter(x=>x[0]!==id[0]));
+ return E.shuffle([id,...near.concat(rest).slice(0,3)]);
+}
 function begin(k){
  if(!s.book&&run(k))return report(k);
  if(!allowed(k))return exams();
  const items=makeItems(k);
  for(const it of items){
   const q=extraQuestion(it);
+  if((it.kind==='reserved'&&distinctScenes[it.id+'/'+it.n])||
+     (it.kind==='situation'&&it.id==='m21'))it.recast=true;
   it.order=E.shuffle(Array.from({length:q?q.answers.length:4},(_,j)=>j));
   if(it.kind==='reserved')it.meanings=E.shuffle([0,1,2,3]);
   if(it.kind==='recall'){
-   const near=ids.filter(x=>x!==it.id&&x[0]===it.id[0]);
-   it.names=E.shuffle([it.id,...E.shuffle(near).slice(0,3)]);
+   it.names=recognitionNames(it.id,k);
   }
   it.family=it.kind==='reserved'?'reserve2/'+it.id+'/'+it.n:'paper2/'+k+'/'+it.id+'/'+it.kind;
  }
@@ -244,7 +478,7 @@ const observed={
 function recallView(id,d,n){
  const pair=Array.isArray(n)?n:[null,[0,3],[1,2],[1,3]][n%4];
  const clues=pair.map(i=>(observed[id]?.[i]||pins(id)[i][2]).replace('太阳正面朝外','圆形人脸向外').replace('施予者','站立者'));
- return note(d==='r'?'看两条线索，写牌名和两处逆位变化。锁定后看原图与情境。':'看两条线索，写牌名和两个核心词。锁定后看原图与情境。')+
+ return note('看这'+['','','两','三','四'][pair.length]+'条线索，写牌名和'+(d==='r'?'两处逆位变化。':'两个核心词。'))+
   '<ol>'+clues.map(t=>'<li>'+t+'</li>').join('')+'</ol>';
 }
 // The order in the saved exam controls both the ring and the corresponding
@@ -309,6 +543,23 @@ function watchReference(b){
 }
 function paper(){
  const b=s.book,it=b.items[b.pos],len=b.items.length;
+ // A course-only restore may have lost its *separate* legacy proof
+ // of instruction. Keep the draft and prior locked answers; learning
+ // during this attempt is a lookup, so the remaining work is practice.
+ if(it&&b.k!=='I'){
+  const cards=paperCards(b,it);
+  if(b.identify&&it.names.some(x=>!met(x))){
+   if(b.pick===undefined&&!it.names.every(met)){
+    const replace=recognitionNames(it.id,b.k);
+    if(replace.length===4){it.names=replace;if(!save())return}
+   }
+   cards.push(...it.names);
+  }
+  if(line.missing(cards,met).length){
+   recordReference(b);s.heldBook=b;s.book=null;
+   return needs('paper',b.k,cards);
+  }
+ }
  watchReference(b);
  referenceNow(b);
  if(!it)return draw(head(title(b.k),'已完成 '+len+' 项')+go('paperSubmit','交整卷并查看报告')+link('pause','暂存'),{menu:false});
@@ -321,9 +572,8 @@ function paper(){
  let html=head(title(b.k)+' · '+(b.pos+1)+' / '+len,kind==='open'?'独立解读':sideName(d)+' · '+(q?'选择依据':b.first?'新情境':'看图作答'))+progress(b.pos,len);
  html+='<p data-paper-outside role="status" class="ca-tint"'+(b.outside?'':' hidden')+'>'+(b.outside?referenceNotice:'')+'</p>';
  if(kind==='open'){
-  const [story,...cards]=casesD[n];
-  html+=note(story)+`<div class="ca-trio">${cards.map((c,j)=>`<div>${art(c)}${['现状','阻碍','建议'][j]}</div>`).join('')}</div>
-   <label>请结合三处图像提出解读、串起位置，并说明不能确定什么。<textarea maxlength="1800" rows="7"></textarea></label>`+go('paperOpen','锁定解读');
+  const hand=openTask(it);
+  html+=openBoard(hand)+'<label>'+hand.ask+'<textarea maxlength="1800" rows="7"></textarea></label>'+go('paperOpen','锁定解读');
  }else{
   // Keep the full masked portrait for graduation. Training pairs do not
   // occur in the flash, makeup or delayed recall pools.
@@ -332,9 +582,13 @@ function paper(){
   if(delayed)html=html.replace('看图作答','根据细节作答');
   const spots=kind==='reserved'&&b.first&&b.cue===undefined?[0,1,2,3]:q?.spots;
   const visual=spots&&it.help[2]!=='文字辅助';
-  if(!spots)html+=delayed?recallView(id,d,practice?(b.k[0]==='S'?[2,3]:[0,1]):n):art(id,d,true)+orientation(d);
+  if(!spots){
+   const stageClues=[[2,3],[0,2,3],[0,1,3],[1,2,3]];
+   const hints=b.k[0]==='S'?stageClues[n-1]||[2,3]:n===5?[0,1,2,3]:b.k==='I'&&n===6?[0,1,2]:[0,1];
+   html+=delayed?recallView(id,d,practice?hints:n):art(id,d,true)+orientation(d);
+  }
   if(q||b.first||b.identify){
-   const story=b.identify?'这幅图是哪张牌？':b.cue!==undefined?'刚选的细节是「'+pins(id)[b.cue][2]+'」。它与本课哪条象征解释相连？':q?q.prompt:bank[id].cases[n][1]+(bank[id].cases[n][1].endsWith('？')?'':' 哪处画面细节最能呼应这段经历？');
+   const story=b.identify?'这幅图是哪张牌？':b.cue!==undefined?'刚选的细节是「'+pins(id)[b.cue][2]+'」。它与本课哪条象征解释相连？':q?q.prompt:caseAt(it)[1]+(caseAt(it)[1].endsWith('？')?'':' 哪处画面细节最能呼应这段经历？');
    const aim=!q&&!b.identify&&b.cue===undefined&&id==='m01'&&n===3?' 这里看创意怎样回到原处。':'';
    if(b.cue!==undefined)html+='<small>这一步回到原牌，按课内图像联想作答。故事里可以有不同的比喻。</small>';
    html+=`<h2>${story}${aim}</h2>`;
@@ -366,7 +620,7 @@ function submit(){
  const {k}=b,at=now(),valid=b.valid&&reliable();
  const results=b.items.map((it,i)=>{
   const v=b.answers[i],{id,d,family,kind,n}=it,q=extraQuestion(it);
-  const base={id,d,family,kind,n,...v,previous:it.previous};
+  const base={id,d,family,kind,n,...v,previous:it.previous,...(it.recast?{recast:true}:{})};
   const at=v.recalledAt||v.at,help=v.help||aids(id,d,at);
   const priorRecall=kind==='reserved'&&v.outside&&[afterRecall,afterImage].includes(help[5]);
   const priorImage=priorRecall&&help[5]===afterImage;
@@ -375,11 +629,12 @@ function submit(){
   const recallFamily=kind==='recall'?family:kind==='reserved'&&n%4?'case-recall/'+id+'/'+n:'portrait/'+id+'/'+d;
   const reused=kind==='reserved'&&n%4===0&&reusedPortrait(id,d);
   const credit=independent&&!aided(1)&&!aided(0)&&!reused;
+  const aidedCheckpoint=kind==='recall'&&k!=='I'&&(aided(0)||aided(1)||aided(4));
   if(kind!=='open'){nameShown(id);if(kind!=='fixed')expose(id,d,[1,2,4,5],'交卷解析')}
   const attempt={at,mode:'test',source:k,assessment:family};
   if(v.identified){
    const named=id===v.identified;
-   log(id,d,0,family,'recognition',named,{at:v.at,assisted:aided(0)});
+   if(k!=='I')log(id,d,0,family,'recognition',named,{at:v.at,assisted:aided(0)});
    return {...base,identified:v.identified,correct:named,points:0};
   }
   if(q){
@@ -389,7 +644,7 @@ function submit(){
   }
   if(kind==='open')return {...base,marks:[]};
   const g=E.grade(label(id),concepts(id,d),v.terms||[]);
-  if(!v.skipped&&v.terms?.some(Boolean)){
+  if(k!=='I'&&!v.skipped&&v.terms?.some(Boolean)){
    if(v.terms[0])log(id,d,0,recallFamily,'test',g.named,{...attempt,assisted:aided(0),certified:independent});
    if(v.terms.slice(1).some(Boolean)){
     const deferred=unresolved(g,v.terms,id,d);
@@ -400,7 +655,7 @@ function submit(){
   }
   let proof=false,disputed=false;
   if(kind==='reserved'&&v.choice!==undefined){
-   const row=bank[id].cases[n];
+   const row=caseAt(it);
    disputed=row[3]?.status==='open';
    const match=canCount(row,v.choice);
    proof=credit&&!aided(2)&&!aided(5)&&match&&v.concept===v.choice&&g.points===3&&!disputed;
@@ -413,7 +668,7 @@ function submit(){
     }
    }
   }
-  return {...base,g,points:kind==='reserved'&&!credit?0:g.points,assisted:kind==='reserved'&&!credit,proof,disputed};
+  return {...base,g,points:kind==='reserved'&&!credit||aidedCheckpoint?0:g.points,assisted:kind==='reserved'&&!credit||aidedCheckpoint,proof,disputed};
  });
  s.runs.push({k,at,started:b.started,valid,results});s.book=null;checkReference=null;save();report(k);
  if(!blocked)window.TP?.closePaper?.(b.started);
@@ -434,7 +689,7 @@ function report(k){
  // Reports expose the roster and the answer key again, even when opened days later.
  for(const row of rows){
   if(row.kind==='open'){
-   for(const id of casesD[row.n].slice(1)){nameShown(id);expose(id,'u',[1,2,4,5],'解阵报告')}
+   for(const card of openTask(row).cards){const id=card.slice(0,3);nameShown(id);expose(id,card.endsWith('r')?'r':'u',[1,2,4,5],'解阵报告')}
    continue;
   }
   nameShown(row.id);
@@ -454,7 +709,7 @@ function report(k){
  if(detailed){
   const choices=rows.filter(x=>x.choice!==undefined&&!x.disputed);
   const concepts=choices.filter(x=>x.concept!==undefined);
-  const hits=choices.filter(x=>canCount(bank[x.id].cases[x.n],x.choice)).length+concepts.filter(x=>x.concept===x.choice).length;
+  const hits=choices.filter(x=>canCount(caseAt(x),x.choice)).length+concepts.filter(x=>x.concept===x.choice).length;
   html+=note('回忆实答 '+answered.length+' / '+rows.length+' 张 · 回忆待测 '+(rows.length-answered.length)+' 张'+(answered.length?' · 原始得分 '+attempted+' / '+answered.length*3:''));
   if(choices.length)html+=note('图像与解释辨认 '+hits+' / '+(choices.length+concepts.length)+' 项。点选不折算回忆分。');
  }
@@ -471,9 +726,17 @@ function report(k){
  if(consulted.length)html+=note('有 '+consulted.length+' 项涉及查阅。查阅后作答的部分只计练习，之前锁定的部分保留原记录。');
  html+=`<p>提示、重复或时间异常 ${rows.filter(x=>x.assisted&&!x.skipped&&x.terms?.some(Boolean)).length} 项，跳过或仅识别 ${rows.filter(x=>x.skipped||x.identified||x.g&&!x.terms?.some(Boolean)).length} 项。${k==='I'?'诊断用于找起点，不计毕业。':''}</p>`;
  if(k==='I')html+=startingPoint(rows);
+ if(k==='D'&&rows.length===3)html+=note('旧卷只测固定三牌。其他布局与逆位应用未测，原分数保留。')+(run('D5')?btn('report','查看五种布局报告','D5'):allowed('D5')?btn('begin','接着测五种布局','D5'):'');
+ if(/^[TS]/.test(k)){
+  const sampled=rows.filter(x=>x.kind==='recall'&&x.terms?.some(Boolean)&&!x.assisted&&!x.outside&&![0,1,4].some(i=>x.help?.[i])&&r.valid);
+  html+=note(['u','r'].map(d=>{
+   const tested=sampled.filter(x=>x.d===d);
+   return sideName(d)+'无提示回想 '+tested.filter(x=>x.g.points===3).length+' / '+tested.length+'，未独立测 '+(recall.length-tested.length)+' 张';
+  }).join('。')+'。只显示这次抽测，不能代替延迟考核。');
+ }
  html+=rows.map((v,j)=>{
   const {id,d,kind,n}=v;
-  if(kind==='open')return openReport(v,j,r.valid);
+  if(kind==='open')return openReport(v,j,r.valid,k);
   const q=extraQuestion(v),choice=v.choice,answers=q?.answers;
   let part=v.identified?'<p>仅作识别 · 选了'+label(v.identified)+'，牌名应为'+label(id)+'。无提示回忆待测。</p>':v.g?feedback(v.g,v.terms||[],id,d)+note(facts(id,d)):'';
   if(q){
@@ -486,12 +749,12 @@ function report(k){
    part+=note(locked+'查阅后的作答只计练习。');
   }
   if(kind==='reserved'){
-   const [pin,scene,why,rule]=bank[id].cases[n];
+   const [pin,scene,why,rule]=caseAt(v);
    if(v.help?.[2]==='文字辅助')part+=note('看过文字辅助。独立看图仍待测。');
    if(v.assisted&&v.terms?.some(Boolean))part+=note('原答已保留。有提示、同题重复、曾查看练习或设备时间异常时，只计练习。');
    part+=`<p>${scene}</p><p>选择 · ${pins(id)[choice]?.[2]||'未答'}　${pins(id)[choice]?.[4]||''}</p><p>对应解读 · ${pins(id)[v.concept]?.[3]||'未答'}。参考 · ${pins(id)[pin][2]}，${pins(id)[pin][3]}。${why}</p>`+
     (rule?note((rule.status==='both'?'另一条同样成立的依据 · ':'区分线索 · ')+rule.feedback):'')+
-    (choice===undefined?'':note((canCount(bank[id].cases[n],choice)?'图像吻合':'所选图像与本题焦点有区别')+' · '+(v.concept===undefined?'对应解读待测':v.concept===choice?'图像与解释相符':'所选细节更接近「'+pins(id)[choice][3]+'」')))+
+    (choice===undefined?'':note((canCount(caseAt(v),choice)?'图像吻合':'所选图像与本题焦点有区别')+' · '+(v.concept===undefined?'对应解读待测':v.concept===choice?'图像与解释相符':'所选细节更接近「'+pins(id)[choice][3]+'」')))+
     (v.disputed?note('本题有多种解读，图像依据待独立核对。'):'')+`<small>此前接触 · ${stamp(v.previous)}</small>`;
   }
   const outcome=v.skipped?'未测':v.identified?v.correct?'认对':'认错':q?v.correct?'符合':'待补':!v.terms?.some(Boolean)?'回忆待测':v.assisted?'练习 '+v.g.points+'/3':v.points+'/3';
@@ -501,24 +764,32 @@ function report(k){
  }).join('');
  draw(html+btn('exams','返回考试')+link('home','继续课程'));
 }
-function openReport(v,j,valid){
- const [story,...cards]=casesD[j];
+function criteria(q){
+ return ['核心义与方向','可见画面依据',q.free?'回应情境，不虚构牌位':'情境与位置',
+  ['两张如何彼此回应','三张之间的联系','三牌之间的逻辑','两条路径与代价','十个位置的综合判断'][q.index],'边界与可选行动'];
+}
+function openReport(v,j,valid,k){
+ const q=openTask(v),names=criteria(q);
  const marks=v.marks,both=marks.length===2;
  const match=both&&marks[0].scores.join()===marks[1].scores.join();
  const practice=v.outside||!valid;
  const status=!v.answer?'未测':practice?'练习 · 不计独立解读':!both?'待双评':!match?'评分分歧，待复核':E.rubric(marks[0].scores).pass?'双评记录达标':'待补';
- return list((j+1)+' · '+status,note(story)+cards.map((c,i)=>`<p>${['现状','阻碍','建议'][i]} · ${label(c)}　${roleNotes[c][['state','obstacle','advice'][i]]}</p>`).join('')+
-  `<p>原答 · ${esc(v.answer||'未作答')}</p>`+
+ const criteriaRows=names.map((text,i)=>'<p>'+text+' · '+(marks.map(m=>m.scores[i]).join(' / ')||'未评')+'</p>').join('');
+ const review=q.guide?note(q.guide):q.cards.map((c,i)=>'<p>'+q.layout.positions[i]+' · '+label(c)+'　'+roleNotes[c][['state','obstacle','advice'][i]]+'</p>').join('');
+ return list((j+1)+' · '+q.layout.title+' · '+status,openBoard(q)+'<p>'+q.ask+'</p><p>原答 · '+esc(v.answer||'未作答')+'</p>'+
   (practice&&v.answer?note(v.outside?'查阅后的解读只计练习。':'设备时间有变化，这次解读只计练习。'):'')+
-  (both||practice?marks.map(m=>`<p>${m.scores.join(' / ')}　${esc(m.why)}</p>`).join(''):v.answer?btn('mark','由独立评分人 '+(marks.length+1)+' 记录',j):'')+
-  '<small>本机仅记录两次评分，不能验证评分人身份，也不计入客观记牌成绩。</small>');
+  criteriaRows+marks.map(m=>'<p>'+esc(m.why)+'</p>').join('')+
+  (!both&&!practice&&v.answer?btn('mark','由独立评分人 '+(marks.length+1)+' 记录',k+'-'+j):'')+
+  '<small>仅记录两次评分，不能验证评分人身份，也不计入客观记牌成绩。</small>'+
+  list('对照一种读法',review)+link('table','回到这类布局补练',q.index));
 }
-function mark(j){
- if(!run('D').valid||run('D').results[j].outside)return report('D');
- for(const id of casesD[j].slice(1))nameShown(id);save();
- const v=run('D').results[j];
- draw(head('五项各 0 至 2 分','独立评分 '+(v.marks.length+1))+note(casesD[j][0])+grid(casesD[j].slice(1).map(id=>art(id)).join(''))+
-  `<p>${esc(v.answer)}</p><p>0 为缺失或错误，1 为部分合理，2 为具体可核。比如指出“有杯仍立着”再联系仍有成员愿意参加，才同时给出证据和情境。</p>`+
-  rubricLabels.map(x=>`<label>${x}<select><option value="">待评</option><option>0</option><option>1</option><option>2</option></select></label>`).join('')+
-  '<label>具体依据<textarea rows="4" maxlength="480"></textarea></label>'+go('markSave','锁定独立记录',j)+link('report','稍后核对','D'));
+function mark(j,k='D'){
+ const v=run(k)?.results[j];
+ if(!v||!run(k).valid||v.outside||!v.answer||v.marks.length>=2)return report(k);
+ const q=openTask(v);
+ for(const c of q.cards)nameShown(c.slice(0,3));save();
+ draw(head('五项各 0 至 2 分','独立评分 '+(v.marks.length+1))+openBoard(q)+'<p>'+q.ask+'</p><p>'+esc(v.answer)+'</p>'+
+  '<p>0 为缺失或错误，1 为部分合理，2 为具体可核。检查逆位解释与图像是否吻合，接纳有证据的不同读法。</p>'+
+  criteria(q).map(x=>'<label>'+x+'<select><option value="">待评</option><option>0</option><option>1</option><option>2</option></select></label>').join('')+
+  '<label>具体依据<textarea rows="4" maxlength="480"></textarea></label>'+go('markSave','锁定独立记录',k+'-'+j)+link('report','稍后核对',k));
 }

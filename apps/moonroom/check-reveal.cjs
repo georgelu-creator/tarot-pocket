@@ -48,6 +48,11 @@ function fixture() {
     // Load the same reference deck that the application loads before the course.
     vm.runInNewContext(fs.readFileSync(path.join(dist, 'reading-deck.js'), 'utf8'), {window});
     assert.equal(window.TAROT_READING_DECK.cards.length, 78);
+    // Use the shipped eligibility rules. The roster stays one card so this
+    // fixture isolates a stale reveal from ordinary paper prerequisites.
+    const roster=window.Curriculum;
+    vm.runInNewContext(fs.readFileSync(path.join(dist,'curriculum.js'),'utf8'),{window});
+    window.Curriculum=roster;
     vm.runInNewContext(code, {
       window, location:{pathname:'/'}, localStorage, Date:clock,
       performance:{timeOrigin:0,now:()=>time}

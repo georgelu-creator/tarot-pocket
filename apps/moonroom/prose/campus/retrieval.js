@@ -169,7 +169,7 @@ const revisitPins={
 const sourceKey=(id,name)=>'trail1/'+id+'/'+name;
 function trailTask(id,t){
  const f=fieldnotes[id],i=t.i,d=t.d;
- const row=(name,skill,prompt,options,props={})=>({family:sourceKey(id,name),skill:t.reviewSkill??skill,prompt,options,...props});
+ const row=(name,skill,prompt,options,props={})=>({family:sourceKey(id,name),skill,prompt,options,...props});
  if(i===1||i===2){
   const j=(t.anchor+i-1)%3;
   const part=fieldTask(id,i===1?'image':'word',j);
@@ -532,6 +532,10 @@ function trailPage(a,keep=false,lecture=false){
 }
 const trailIs=e=>!!e?.family?.startsWith('trail1/');
 function trailReview(id,d,skill){
+ // The transfer and matching tasks assess application upright and
+ // directional change reversed. For the opposite pair use the dedicated
+ // bank; relabelling a task must never be able to pay off another skill.
+ if((d==='u'&&skill===4)||(d==='r'&&skill===5))return false;
  const key=id+d+skill;
  const previous=s.history.findLast(e=>e.id===id&&e.side===d&&e.skill===skill&&e.mode!=='skip');
  const pool=skill===2?[2,11]:skill===3?[4,12]:[9,d==='u'?6:8,13];
