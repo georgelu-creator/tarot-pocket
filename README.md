@@ -50,7 +50,9 @@ A missed answer gets specific feedback and a different case to try. Use **保存
 
 **Keep practice and assessment separate.** Completing a lesson records an introduction. Hints, familiar examples, skips and self-checks earn no independent recall credit. Each orientation needs fresh recall at least a day apart. Application also requires picture evidence in a new setting. Readings illustrate symbolic interpretations and cannot establish future events.
 
-**Test yourself.** Topic and stage papers sample both orientations. The two final recall papers each cover 78 cards in three sittings. Retakes and follow-ups after 7 and 30 days draw on separate cases. Paper C tests structure in new situations. Paper D asks you to interpret five layouts with mixed orientations. Written interpretations require a person to assess them. An older three-case result remains on record and can be supplemented with the five layouts.
+**Test yourself.** Topic and stage papers sample both orientations. The two final recall papers each cover 78 cards in three sittings. Retakes and follow-ups after 7 and 30 days draw on separate cases. Paper C tests structure in new situations. Paper D asks you to interpret five layouts with mixed orientations. You can continue the course as soon as you submit. An older three-case result remains on record and can be supplemented with the five layouts.
+
+**Review an interpretation.** In your D or D5 report, open a response to assess it yourself or let others review the original answer. Self-assessment is optional and separate. Two matching verdicts settle the response even when the individual scores differ. A split needs a third review. Earlier scores, reasons and the worked example appear after the decision. Reviews stay on this device. The app cannot verify who filled them in. They do not change objective scores.
 
 ## Take it offline and keep your progress
 
@@ -65,7 +67,7 @@ A missed answer gets specific feedback and a different case to try. Use **保存
 
 | Target | Source | What it builds |
 | --- | --- | --- |
-| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-d432aff94109d5`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-d432aff94109d5) · [`9ba53f2`](https://github.com/georgelu-creator/tarot-pocket/commit/9ba53f2bdfedaf329516394ee228d2857970889d) | Web build `d432aff94109d5` |
+| [Live website](https://tarot.georgelu.cn/) | [`release/moonroom-d3a71cd8e3f28f`](https://github.com/georgelu-creator/tarot-pocket/tree/release/moonroom-d3a71cd8e3f28f) · [`4ed765a`](https://github.com/georgelu-creator/tarot-pocket/commit/4ed765ab67a55fc217ea1d7d088133a719f5a5ce) | Web build `d3a71cd8e3f28f` |
 | Standalone H5 | [`release/h5-navigation-20261230`](https://github.com/georgelu-creator/tarot-pocket/tree/release/h5-navigation-20261230) · [`0475424`](https://github.com/georgelu-creator/tarot-pocket/commit/0475424965d9ed3e52e4e36aab853db166a7af3a) | Touch card fan and spread navigation for the mobile web client. Source only. |
 | `main` | [Development guide](docs/DEVELOPMENT.md) | Earlier 2.3.5 code and the GitHub Pages compatibility entry, which forwards to the live website. |
 
@@ -76,13 +78,13 @@ The release branches preserve separate snapshots. Earlier snapshots include the 
 Use Node.js 24 to build and Python 3 to preview. The web build uses Node's built-in modules.
 
 ```sh
-git clone --single-branch --branch release/moonroom-d432aff94109d5 https://github.com/georgelu-creator/tarot-pocket.git tarot-web
+git clone --single-branch --branch release/moonroom-d3a71cd8e3f28f https://github.com/georgelu-creator/tarot-pocket.git tarot-web
 cd tarot-web
 node apps/moonroom/build.cjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/moonroom/dist
 ```
 
-Open [localhost](http://127.0.0.1:8080/) and look for `d432aff94109d5` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
+Open [localhost](http://127.0.0.1:8080/) and look for `d3a71cd8e3f28f` in `apps/moonroom/dist/sw.js`. Local preview and the live domain have separate storage.
 
 ### Build the standalone H5 client
 
